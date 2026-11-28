@@ -3,11 +3,11 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-11-28T00:12:35.000Z",
+    "registryUpdatedAt": "2026-11-28T20:09:44.000Z",
     "boardSync": {
-      "at": "2026-11-28T00:12:35.000Z",
-      "appliedEventCount": 572,
-      "lastEventId": "0ef90aa1e1e8"
+      "at": "2026-11-28T20:09:44.000Z",
+      "appliedEventCount": 575,
+      "lastEventId": "166ee466a0e3"
     }
   },
   "counters": {
@@ -3188,7 +3188,7 @@
       "title": "First-time cards for every mechanic",
       "status": "review",
       "priority": "medium",
-      "prs": "#737, #738, #740, #741, #742, #743",
+      "prs": "#737, #738, #740, #741, #742, #743, #745, #747",
       "note": ""
     },
     {
@@ -3396,7 +3396,7 @@
       "title": "Wire Shards and Hunter into play behind the lab flag",
       "status": "review",
       "priority": "low",
-      "prs": "#733",
+      "prs": "#733, #746",
       "note": ""
     },
     {

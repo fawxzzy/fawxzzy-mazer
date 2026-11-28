@@ -4,7 +4,7 @@
   "boardId": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "state": "active",
-  "updatedAt": "2026-11-28T00:12:35.000Z",
+  "updatedAt": "2026-11-28T20:09:44.000Z",
   "provenance": {
     "immutableParent": "182d86a062b74d720c521e7451153d6e51257b19",
     "immutableParentTree": "450915cc55f2949bbfe66bd9c53c0a63eff2783c",
@@ -16,9 +16,9 @@
     "deferredCardCount": 24,
     "harvest": "2026-11-10 owner-requested backfill: cards harvested from the owner tracker, final audit ledger, the previous board reconciliation, merged and open pull requests, chat closeouts and project notes; internal-only and unevidenced items were left out.",
     "boardSync": {
-      "at": "2026-11-28T00:12:35.000Z",
-      "appliedEventCount": 572,
-      "lastEventId": "0ef90aa1e1e8"
+      "at": "2026-11-28T20:09:44.000Z",
+      "appliedEventCount": 575,
+      "lastEventId": "166ee466a0e3"
     },
     "archivedCardCount": 108
   },
@@ -5120,11 +5120,11 @@
     {
       "id": "MAZER-HAZ-011",
       "status": "review",
-      "updatedAt": "2026-11-27T07:06:16.000Z",
+      "updatedAt": "2026-11-28T19:31:27.000Z",
       "sourceId": "mazer-owner-work-registry",
       "sourceRef": "config/mazer-owner-work-registry.json#MAZER-HAZ-011",
       "title": "Wire Shards and Hunter into play behind the lab flag",
-      "description": "H5 Hunter and H8 Shards cores are merged but not called by play. Wire them behind ?lab=hazards after Zac's phone sign-off of Pulse Gate, with Shards from level 291 as recommended for the placement contract. Board update 2026-11-27: Shards UI v1 live behind ?lab=hazards: HUD chip, caged star, unlock burst, first hint PR #733 merged (70618acd). Deployed: production build mq816qc0q. Checked only in headless Chromium, not on a real phone.",
+      "description": "H5 Hunter and H8 Shards cores are merged but not called by play. Wire them behind ?lab=hazards after Zac's phone sign-off of Pulse Gate, with Shards from level 291 as recommended for the placement contract. Board update 2026-11-27: Shards UI v1 live behind ?lab=hazards: HUD chip, caged star, unlock burst, first hint PR #733 merged (70618acd). Deployed: production build mq816qc0q. Checked only in headless Chromium, not on a real phone. Board update 2026-11-28: Hazard and shard layer now on by default in the browser build (L100+ shards, Pulse Gate, Switch); ?lab=off turns it off per load. Live, headless only. PR #746 merged (65f05aab). Deployed: production build p36ja9kq6. Checked only in headless Chromium, not on a real phone.",
       "cardType": "feature",
       "priority": "low",
       "dependencies": [],
@@ -6169,11 +6169,11 @@
     {
       "id": "MAZER-ONB-001",
       "status": "review",
-      "updatedAt": "2026-11-28T00:12:35.000Z",
+      "updatedAt": "2026-11-28T20:09:44.000Z",
       "sourceId": "mazer-owner-work-registry",
       "sourceRef": "config/mazer-owner-work-registry.json#MAZER-ONB-001",
       "title": "First-time cards for every mechanic",
-      "description": "One card per mechanic on first interaction (Wrap, Switch, Shard, Pulse Gate, level-1 tips), themed text skin, Guide rows hidden until met, All tips and Show tips again. Behind ?lab=firsttime. Board update 2026-11-28: PR 742 merged: Guide rows hidden until met with New pill, All tips and Show tips again, level-1 hint as neon card with Reach these coach and trail tip; flag firsttime; headless only PR #742 merged (4e787708). Merged, not deployed. Checked only in headless Chromium, not on a real phone. Board update 2026-11-28: PR 743 merged: Shard and Pulse Gate first-time cards behind hazards plus firsttime flags, old hint and intro suppressed while cards on; headless only PR #743 merged (ad5c5b76). Merged, not deployed. Checked only in headless Chromium, not on a real phone. Board update 2026-11-28: Deployed first-time cards batch PRs 735 737 738 740 741 742 743 live on mazer.fawxzzy.com, features behind lab flags, headless only Deployed: production build hpb5fetqa. Checked only in headless Chromium, not on a real phone.",
+      "description": "One card per mechanic on first interaction (Wrap, Switch, Shard, Pulse Gate, level-1 tips), themed text skin, Guide rows hidden until met, All tips and Show tips again. Behind ?lab=firsttime. Board update 2026-11-28: Deployed first-time cards batch PRs 735 737 738 740 741 742 743 live on mazer.fawxzzy.com, features behind lab flags, headless only Deployed: production build hpb5fetqa. Checked only in headless Chromium, not on a real phone. Board update 2026-11-28: First-time cards default ON in the browser build (PR 745, ?lab=off per-load kill switch); shards stay behind ?lab=hazards PR #745 merged (444692e1). Deployed: production build 4yj53lwc2. Checked only in headless Chromium, not on a real phone. Board update 2026-11-28: Help screen (menu row after Guide, short answers, Contact us form) on by default for everyone; ?lab=off per-load kill switch. Live 2026-11-28, headless phone emulation only. PR #747 merged (aaa9271d). Deployed: production build mk8nd3al3. Checked only in headless Chromium, not on a real phone.",
       "cardType": "feature",
       "priority": "medium",
       "dependencies": [],
