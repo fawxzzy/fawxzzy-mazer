@@ -23,6 +23,7 @@ import {
   resolveGeometryBudgetLoopPlan,
   resolveGeometryBudgetWrapRungs
 } from '../../src/legacy-runtime/legacyGeometryBudget';
+import { LEGACY_MODE_SELECT_COMING_SOON_LABEL, LEGACY_MODE_SELECT_TITLE } from '../../src/legacy-runtime/legacyModeSelectPlan';
 import { resolveLegacyNavigationTarget } from '../../src/legacy-runtime/legacyMaze';
 import { resolveFirstTimeCard } from '../../src/legacy-runtime/legacyFirstTimeCards';
 import { BLEED_GATE_FIRST_LEVEL, isBleedGateLevel } from '../../src/legacy-runtime/legacyBleedGates';
@@ -75,7 +76,7 @@ const exportsOf = (module: string): Record<string, unknown> | null => {
 
 describe('guide structure', () => {
   test('rows are unique, ordered and short enough to wrap in two lines at 14px on 320 wide', () => {
-    expect(LEGACY_GUIDE_ROWS.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'levels', 'online', 'menu', 'menu-play', 'sound']);
+    expect(LEGACY_GUIDE_ROWS.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'menu-play', 'sound']);
     expect(new Set(LEGACY_GUIDE_ROWS.map((r) => r.id)).size).toBe(LEGACY_GUIDE_ROWS.length);
     for (const r of LEGACY_GUIDE_ROWS) {
       expect(r.heading.length, r.id).toBeLessThanOrEqual(12);
@@ -143,7 +144,7 @@ describe('guide copy only names things that exist', () => {
     // Owner, 2026-11-11: the "Level N" caption above the level numeral and the rank-up caption are removed, so no
     // rank letter is shown anywhere and the Guide must not mention ranks.
     expect(allText).not.toMatch(/rank/i);
-    expect(row('levels').text).not.toMatch(/ranks? flash/);
+    expect(row('modes').text).not.toMatch(/ranks? flash/);
     expect(MENU_SCENE).not.toContain('FlowBeat');
     expect(allText).not.toMatch(/compass/i);
     expect(allText).not.toMatch(/teleport/i);
@@ -342,10 +343,12 @@ describe('guide copy only names things that exist', () => {
     expect(incrementLegacyProgressionOrdinal('1')).toBe('2');
     expect(incrementLegacyProgressionOrdinal('9')).toBe('10');
     expect(resolveLegacyProgressionDifficultyProfile(400).band).not.toBe(resolveLegacyProgressionDifficultyProfile(1).band);
-    // The copy says harder mazes can have shortcuts and loops: generation really plans them
-    // (never in the early levels, for some seeds late, and never for every seed).
-    expect(row('levels').text).toMatch(/shortcuts and loops/);
-    expect(row('levels').text).toMatch(/^Endless mode:/);
+    // The Modes row names the picker Play opens, the one playable mode and the locked rest, and promises no dates.
+    expect(row('modes').text).toBe('Play opens a mode picker. Endless is ready; the rest are coming soon.');
+    expect(row('modes').text).not.toMatch(/\d|Hazards|Sprint|Daily/);
+    expect(LEGACY_MODE_SELECT_TITLE).toBe('Choose a mode');
+    expect(LEGACY_MODE_SELECT_COMING_SOON_LABEL.toLowerCase()).toBe('coming soon');
+    // Generation still plans shortcuts and loops for harder mazes (never early, for some seeds late, never for every seed).
     expect(read('src/legacy-runtime/legacyGameModes.ts')).toContain("label: 'Endless'");
     const seeds = Array.from({ length: 200 }, (_, index) => 1337 + (index * 104729));
     const plans = (level: number) => seeds.map((seed) => resolveGeometryBudgetLoopPlan(level, seed, 1275));
@@ -437,9 +440,9 @@ describe('guide icons are tied to the draw functions the board uses', () => {
     }
   });
 
-  test('Chip wiring closed every chip-wiring todo: goal, start, you, trail, wrap, bleed-gate, levels, online and menu share a board draw; move and sound are guide-local', () => {
+  test('Chip wiring closed every chip-wiring todo: goal, start, you, trail, wrap, bleed-gate, modes, online and menu share a board draw; move and sound are guide-local', () => {
     const byStatus = (status: string): string[] => LEGACY_GUIDE_ROWS.filter((r) => r.icon.status === status).map((r) => r.id);
-    expect(byStatus('shared-with-board')).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'levels', 'online', 'menu']);
+    expect(byStatus('shared-with-board')).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu']);
     expect(byStatus('guide-local')).toEqual(['move', 'menu-play', 'sound']);
     expect(byStatus('todo-wiring')).toEqual([]);
     expect(LEGACY_GUIDE_ROWS.filter((r) => r.icon.lane === 'chip-wiring').map((r) => r.id)).toEqual([]);
@@ -466,7 +469,7 @@ describe('the scene paints exactly what the guide data declares', () => {
   test('icons declared shared-with-board call the board draw function itself, not a copy', () => {
     const icon = method('\n  drawLegacyGuideIcon(');
     const shared = LEGACY_GUIDE_ROWS.filter((r) => r.icon.status === 'shared-with-board');
-    expect(shared.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'levels', 'online', 'menu']);
+    expect(shared.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu']);
     // goal and start: one helper that paints a chip tile and then calls drawBoardMarkers itself.
     expect(icon).toContain("this.drawLegacyGuideBoardMarker(graphics, 'goal',");
     expect(icon).toContain("this.drawLegacyGuideBoardMarker(graphics, 'start',");
@@ -543,7 +546,7 @@ describe('Help rows (MAZER-ONB-001 family, only while the Help flag is on)', () 
   });
 
   test('flag on: the Menu row names Help and a Help row follows "In a maze"; nothing else moves', () => {
-    expect(withHelp.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'levels', 'online', 'menu', 'menu-play', 'help', 'sound']);
+    expect(withHelp.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'menu-play', 'help', 'sound']);
     expect(withHelp.find((r) => r.id === 'menu')).toBe(LEGACY_GUIDE_HELP_MENU_ROW);
     expect(withHelp.find((r) => r.id === 'help')).toBe(LEGACY_GUIDE_HELP_ROW);
     expect(buildLegacyGuideSheetModel('pause', { help: true }).rows).toBe(withHelp);
