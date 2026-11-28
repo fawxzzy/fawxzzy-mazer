@@ -1388,7 +1388,7 @@ const OPTIONS_GUIDE_EXPECTED_LABELS = Object.freeze([
   'Your trail',
   'Wrap',
   'Switch',
-  'Levels',
+  'Modes',
   'Online',
   'Menu',
   'In a maze',
