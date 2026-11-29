@@ -81,7 +81,8 @@ export const isShardIntroCard = (card: { readonly kind: HazardUnitKind } | null 
 
 /**
  * The record a player who reached `level` by the schedule would carry (every earlier kind met and introduced). The
- * shard counts as met only once a lock level lies before `level` (`resolveScheduledStage` counts it from 102).
+ * shard counts as met only once a lock level lies before `level` (`resolveScheduledStage` counts it from level 11, so a
+ * preview at level 10 is a player about to meet the shard and still sees its first-time card).
  */
 export const resolveHazardPreviewSeedRecord = (level: unknown): HazardExposureRecord => {
   const at = toHazardScheduleLevel(level);
