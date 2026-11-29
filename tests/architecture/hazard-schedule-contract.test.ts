@@ -192,3 +192,60 @@ describe('hazard schedule manifest v2 (first-time cards spec slice 6, D4)', () =
     expect(read(v2.contract.doc)).toBe(doc);
   });
 });
+
+describe('hazard schedule manifest v3 (shards only, from level 10)', () => {
+  const MANIFEST_V2 = 'docs/contracts/mazer-hazard-schedule.v2.json';
+  const MANIFEST_V3 = 'docs/contracts/mazer-hazard-schedule.v3.json';
+  const SCHEMA_V3 = 'docs/contracts/mazer-hazard-schedule.v3.schema.json';
+  const v1 = readJson(MANIFEST);
+  const v2 = readJson(MANIFEST_V2);
+  const v3 = readJson(MANIFEST_V3);
+  const schemaV3 = readJson(SCHEMA_V3);
+
+  test('the v3 manifest satisfies its schema, and the validator still rejects a broken one', () => {
+    expect(validate(schemaV3, v3)).toEqual([]);
+    const broken = JSON.parse(JSON.stringify(v3));
+    broken.shardLock.entryAlwaysLocks = false;
+    delete broken.liveKinds;
+    broken.version = 2;
+    expect(validate(schemaV3, broken).length).toBeGreaterThanOrEqual(3);
+  });
+
+  test('v3 gates the Pulse Gate / Sentry / Hunter off and moves the shard entry to 10; v1 and v2 stay the signed history', () => {
+    expect(v3.supersedes).toBe(MANIFEST_V2);
+    expect(v3.liveKinds).toEqual(['shard']);
+    expect(v3.intro.map((entry: any) => [entry.level, entry.unit])).toEqual([[10, 'shard']]);
+    expect(v3.dormantIntro.map((entry: any) => [entry.level, entry.unit])).toEqual([[10, 'pulseGate'], [20, 'sentry'], [35, 'hunter']]);
+    expect(v3.dormantIntro).toEqual(v2.intro.slice(0, 3));
+    expect(v2.intro.map((entry: any) => entry.level)).toEqual([10, 20, 35, 100]);
+    expect(v1.intro.map((entry: any) => entry.level)).toEqual([10, 20, 35, 60]);
+    expect(v3.shardLock).toMatchObject({
+      curve: 'A',
+      salt: '0x4c4f434b',
+      chanceBelowEntry: 0,
+      entryLevel: 10,
+      entryAlwaysLocks: true,
+      chanceAtEntry: 0.7,
+      fullFromLevel: 100,
+      firstLockLevel: 10,
+      lockLevelsBelowFull: 79
+    });
+    // Everything the shard layer and live kinds do not touch is the signed record unchanged.
+    for (const key of ['manifestId', 'kinds', 'tail', 'caps', 'fairness', 'rejected']) {
+      expect(v3[key], key).toEqual(v2[key]);
+    }
+    expect(v3.forever.shardsOnEveryLevelFrom).toBe(v3.shardLock.fullFromLevel);
+    expect(v3.flag.buildDefaultEnabled).toBe(HAZARD_LAYER_BUILD_DEFAULT);
+    expect(v3.exposure.stages).toEqual({ min: 0, max: 1 });
+  });
+
+  test('v3 is signed by the owner decision and the product contract carries the amendment', () => {
+    expect(v3.contract.signedBy).toContain('Zac');
+    const doc = read(PRODUCT_CONTRACT);
+    expect(doc).toContain('## Amendment 2026-11-29, manifest v3 (shards only, from level 10)');
+    expect(doc).toContain(MANIFEST_V3);
+    expect(doc).toContain('endless progression is a locked end tile plus collecting shards');
+    expect(v3.contract.signedWords).toContain('endless progression = locked end tile + collect shards');
+    expect(read(v3.contract.doc)).toBe(doc);
+  });
+});

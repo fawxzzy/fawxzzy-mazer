@@ -16,6 +16,7 @@
 
 import {
   HAZARD_EXPOSURE_KIND_ORDER,
+  HAZARD_LIVE_UNIT_KINDS,
   HAZARD_TAIL,
   advanceHazardExposureOnClear,
   allocateHazardUnitsForRecord,
@@ -45,10 +46,13 @@ export type { HazardUnitKind };
 export const HAZARD_EXPOSURE_STORAGE_KEY = 'mazer.hazard-exposure.v1';
 
 /**
- * Kinds drawn in play today. H3 wires the Pulse Gate; H4/H5/H8 append theirs. Order does not matter
- * (everything below re-sorts by the schedule).
+ * Kinds drawn in play today AND live in the schedule (HAZARD_LIVE_UNIT_KINDS: the shard alone since manifest v3). H3 wired
+ * the Pulse Gate (gated off, dormant); H4/H5 are not drawn; H8 wired the shard. Order does not matter (everything below
+ * re-sorts by the schedule).
  */
-export const HAZARD_ONBOARDING_LIVE_KINDS: readonly HazardUnitKind[] = Object.freeze(['pulseGate', 'shard']);
+export const HAZARD_ONBOARDING_LIVE_KINDS: readonly HazardUnitKind[] = Object.freeze(
+  HAZARD_LIVE_UNIT_KINDS.filter((kind) => kind === 'pulseGate' || kind === 'shard')
+);
 
 /** How long a card / pip stays up if the player does not move first (the first move dismisses the card). */
 export const HAZARD_INTRO_CARD_SHOW_MS = 4500;

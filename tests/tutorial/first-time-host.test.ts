@@ -8,6 +8,7 @@ import {
   FIRST_TIME_AUTO_DISMISS_MS,
   FIRST_TIME_COACH_LINGER_MS,
   FIRST_TIME_MIN_SHOWN_MS,
+  LEGACY_FIRST_TIME_LIVE_CARD_IDS,
   type FirstTimeCard,
   type FirstTimeCardId
 } from '../../src/legacy-runtime/legacyFirstTimeCards';
@@ -89,6 +90,11 @@ const fakeNotices = () => {
 
 const MAZE = { width: 9, height: 15, goal: { x: 4, y: 0 } };
 
+// The host machinery is exercised with every touch card live. The Pulse Gate card is built but NOT in the shipped live list
+// (Pulse Gates are gated off, hazard manifest v3): tests/tutorial/first-time-cards.test.ts pins the shipped list, and the
+// 'shipped list' test below proves a Pulse Gate touch fires nothing with it.
+const RIG_LIVE_CARD_IDS: readonly FirstTimeCardId[] = [...LEGACY_FIRST_TIME_LIVE_CARD_IDS, 'mechanic.pulse-gate'];
+
 /** A rig: real session (flag on, memory or spy storage), fake notices, a 15-row board laid out 40 px per row. */
 const rig = (options: {
   search?: string;
@@ -109,7 +115,7 @@ const rig = (options: {
         deviceStorage: storage,
         resolveSceneStorage: () => storage,
         scope: next,
-        liveCardIds: options.liveCardIds,
+        liveCardIds: options.liveCardIds ?? RIG_LIVE_CARD_IDS,
         isSeenElsewhere: options.isSeenElsewhere,
         now: () => '2026-11-27T00:00:00.000Z'
       });
@@ -507,7 +513,8 @@ describe('first-time host: Shard and Pulse Gate touches (pure)', () => {
     expect(resolveLegacyFirstTimeOwnedHazardKinds(false, cardsOn)).toEqual([]);
     expect(cardsOn).not.toHaveBeenCalled(); // hazard layer off: the first-time flag is never read
     expect(resolveLegacyFirstTimeOwnedHazardKinds(true, () => false)).toEqual([]);
-    expect(resolveLegacyFirstTimeOwnedHazardKinds(true, cardsOn)).toEqual(['shard', 'pulseGate']);
+    expect(resolveLegacyFirstTimeOwnedHazardKinds(true, cardsOn)).toEqual(['shard']); // shipped list: the Pulse Gate card is not live
+    expect(resolveLegacyFirstTimeOwnedHazardKinds(true, cardsOn, RIG_LIVE_CARD_IDS)).toEqual(['shard', 'pulseGate']);
     expect(resolveLegacyFirstTimeOwnedHazardKinds(true, cardsOn, ['mechanic.wrap', 'mechanic.pulse-gate'])).toEqual(['pulseGate']);
   });
 
@@ -614,6 +621,15 @@ describe('first-time host: the Shard card (slice 7)', () => {
 
 describe('first-time host: the Pulse Gate card (slice 8)', () => {
   const GATES = [{ x: 3, y: 7 }];
+
+  it('with the shipped live list a Pulse Gate touch fires nothing (Pulse Gates are gated off)', () => {
+    const r = rig({ liveCardIds: LEGACY_FIRST_TIME_LIVE_CARD_IDS });
+    r.frame();
+    r.place({ x: 1, y: 7 });
+    r.step({ x: 2, y: 7 }, { gates: fakeGates(GATES) });
+    expect(r.show()).toBeNull();
+    expect(r.notices.shown).toHaveLength(0);
+  });
 
   it('fires on the first move next to a Pulse Gate with the Guide Pulse Gate row copy and rings that gate', () => {
     const r = rig();

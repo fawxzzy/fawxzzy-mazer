@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
   LegacyMazeWorkerHost,
   resolveLegacyMazeGenerationJobKey,
@@ -12,6 +12,10 @@ import {
 import { resolveLegacyHazardOverlay } from '../../src/legacy-runtime/legacyHazardOverlay';
 import { createLegacyHazardGateController } from '../../src/legacy-runtime/legacyHazardGateController';
 import { createLadderJobInput, findGateFixture, PHONE_ASPECT } from './legacy-hazard-gate-fixture';
+
+// The Pulse Gate / Sentry / Hunter machinery is gated off in the live game (hazard manifest v3). This file tests that dormant
+// machinery, so it runs with the three kinds switched live; the shard stays off, as in the v1/v2 schedule it was built against.
+vi.mock('../../src/mazer-core/hazards/liveKinds', () => ({ HAZARD_LIVE_UNIT_KINDS: Object.freeze(['pulseGate', 'sentry', 'hunter']) }));
 
 // Slice H3: the hazard overlay runs inside the maze worker. The scene sends `enabled` in the job
 // (a worker cannot read the query string or localStorage, GEN-020); the overlay travels next to the

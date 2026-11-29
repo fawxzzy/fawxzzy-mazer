@@ -17,8 +17,9 @@
  * (`resolveFirstTimeCardPlacement`).
  *
  * Live cards: LEGACY_FIRST_TIME_LIVE_CARD_IDS. Slice 2 made the wrap card live (legacyFirstTimeHost.ts shows it), slice 3 the
- * Switch, slice 9 the trail tip and the level-1 goal coach, slices 7 and 8 the Shard and Pulse Gate cards; each later slice
- * adds its card id.
+ * Switch, slice 9 the trail tip and the level-1 goal coach, slice 7 the Shard (locked gate) card; each later slice adds its
+ * card id. The Pulse Gate card (slice 8) is built but NOT live: Pulse Gates are gated off in the game (hazard manifest v3,
+ * 2026-11-29, the hazard live-kinds list), so nothing can touch it.
  */
 import type { TutorialToken } from '../tutorial/tutorialRegistry.ts';
 import {
@@ -246,12 +247,12 @@ export const LEGACY_FIRST_TIME_CARDS: readonly FirstTimeCard[] = Object.freeze([
 
 /**
  * Card ids the scene may fire (legacyFirstTimeHost.ts). Each card slice adds its id here: slice 2 the wrap card, slice 3 the Switch,
- * slice 9 the trail tip and the level-1 goal coach, slices 7 and 8 the Shard (locked gate) and Pulse Gate cards. Those two
- * can only be touched with `?lab=hazards` on as well (only then do shards and Pulse Gates exist). Everything stays behind
- * `?lab=firsttime` (build default off).
+ * slice 9 the trail tip and the level-1 goal coach, slice 7 the Shard (locked gate) card. That card can only be touched with
+ * the hazard layer on as well (only then do shards exist). `mechanic.pulse-gate` is deliberately absent: Pulse Gates do not
+ * ship (hazard manifest v3), and the host test pins that. Re-enabling them means a new signed manifest plus this list.
  */
 export const LEGACY_FIRST_TIME_LIVE_CARD_IDS: readonly FirstTimeCardId[] = Object.freeze([
-  'mechanic.wrap', 'mechanic.switch', 'tip.trail', 'level-1.goal', 'mechanic.locked-gate', 'mechanic.pulse-gate'
+  'mechanic.wrap', 'mechanic.switch', 'tip.trail', 'level-1.goal', 'mechanic.locked-gate'
 ] as FirstTimeCardId[]);
 
 export const resolveFirstTimeCard = (id: FirstTimeCardId): FirstTimeCard => LEGACY_FIRST_TIME_CARDS.find((card) => card.id === id)!;

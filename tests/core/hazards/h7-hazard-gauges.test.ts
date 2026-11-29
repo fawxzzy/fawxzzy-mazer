@@ -3,7 +3,7 @@
 // then run a small slice of the shipped ladder through the band report and require full agreement
 // with H2 plus the integrity assertions. The full L10..300 band job is
 // `npx vite-node --script scripts/analysis/progression-gauges.ts hazards --assert` (too slow for unit CI).
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { createLegacyMaze, resolveLegacyWalkableGridNeighbors } from '../../../src/legacy-runtime/legacyMaze';
 import { GEOMETRY_BUDGET_SATURATION_LEVEL } from '../../../src/legacy-runtime/legacyGeometryBudget';
 import { measureHazardGauges, type GaugeGate, type GaugePoint, type GaugeSentry } from '../../../scripts/analysis/lib/hazardGauges';
@@ -11,6 +11,10 @@ import { evaluateHazardBands, hazardMenuTape, measureHazardLevel, shippedFreeze 
 import { LADDER_BOARDS } from '../../../scripts/analysis/lib/progressionLadderSampling';
 import { createTestRng } from './fixtures';
 import { oracleSolve } from './oracle';
+
+// The Pulse Gate / Sentry / Hunter machinery is gated off in the live game (hazard manifest v3). This file tests that dormant
+// machinery, so it runs with the three kinds switched live; the shard stays off, as in the v1/v2 schedule it was built against.
+vi.mock('../../../src/mazer-core/hazards/liveKinds', () => ({ HAZARD_LIVE_UNIT_KINDS: Object.freeze(['pulseGate', 'sentry', 'hunter']) }));
 
 const neighbours4 = (grid: boolean[][], p: GaugePoint): GaugePoint[] => [
   { x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 }

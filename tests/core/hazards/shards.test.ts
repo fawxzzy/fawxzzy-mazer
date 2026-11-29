@@ -332,10 +332,11 @@ describe('tail route-target schedule', () => {
         expect(plan.target === null).toBe(level < saturationLevel);
       }
     }
-    // Manifest v2: shards from the first lock level (102); 100 and 101 roll no lock, nor does 103.
-    expect(resolveShardRoutePlan(102, { saturationLevel: 288 }).count).toBe(1);
-    expect(resolveShardRoutePlan(101, { saturationLevel: 288 }).count).toBe(0);
-    expect(resolveShardRoutePlan(103, { saturationLevel: 288 }).count).toBe(0);
+    // Manifest v3: shards from the entry level 10 (always a lock), open levels in between, every level from 100.
+    expect(resolveShardRoutePlan(10, { saturationLevel: 288 }).count).toBe(1);
+    expect(resolveShardRoutePlan(13, { saturationLevel: 288 }).count).toBe(0);
+    expect(resolveShardRoutePlan(101, { saturationLevel: 288 }).count).toBe(1);
+    expect(resolveShardRoutePlan(103, { saturationLevel: 288 }).count).toBe(1);
   });
 
   test('strict per-level rise with disjoint bands from saturation to L2000', () => {

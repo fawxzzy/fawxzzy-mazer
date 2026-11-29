@@ -13,7 +13,7 @@ import { resolveLegacyHazardOverlay } from '../../src/legacy-runtime/legacyHazar
 import { runLegacyMazeGenerationJob } from '../../src/legacy-runtime/legacyMazeGenerationJob';
 import { createLegacyShardRun, type LegacyShardInstallOptions } from '../../src/legacy-runtime/legacyShardRun';
 import { ShardPlayPresenter, type ShardFrameInput } from '../../src/render/shardPlayPresenter';
-import { createLadderJobInput, findGateFixture, PHONE_ASPECT } from './legacy-hazard-gate-fixture';
+import { createLadderJobInput, PHONE_ASPECT } from './legacy-hazard-gate-fixture';
 
 vi.mock('phaser', () => ({
   default: {
@@ -63,7 +63,8 @@ const proto = MenuScene.prototype as unknown as Record<string, (...args: unknown
 const call = <T>(scene: Scene, name: string, ...args: unknown[]): T => proto[name]!.call(scene, ...args) as T;
 
 const createScene = (shards: Record<string, unknown> | null) => {
-  const { maze } = findGateFixture(10, undefined, { needWait: true });
+  // Level 10 is the first shard level (manifest v3). A plain ladder board: these tests need a maze, not a gate.
+  const maze = runLegacyMazeGenerationJob(createLadderJobInput(10, PHONE_ASPECT, 1));
   const calls: Record<string, number> = {};
   const count = (name: string) => () => { calls[name] = (calls[name] ?? 0) + 1; };
   const scene = Object.create(MenuScene.prototype) as Scene;

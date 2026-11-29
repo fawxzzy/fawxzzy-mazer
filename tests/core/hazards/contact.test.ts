@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
   PLAY_INVULNERABLE_TICKS,
   computeHazardOverlay,
@@ -16,6 +16,10 @@ import {
 import { createLegacyMaze } from '../../../src/legacy-runtime/legacyMaze';
 import { createLegacyMazeHazardGraph } from '../../../src/legacy-runtime/legacyHazardGraphAdapter';
 import { asciiFixture, createTestRng } from './fixtures';
+
+// The Pulse Gate / Sentry / Hunter machinery is gated off in the live game (hazard manifest v3). This file tests that dormant
+// machinery, so it runs with the three kinds switched live; the shard stays off, as in the v1/v2 schedule it was built against.
+vi.mock('../../../src/mazer-core/hazards/liveKinds', () => ({ HAZARD_LIVE_UNIT_KINDS: Object.freeze(['pulseGate', 'sentry', 'hunter']) }));
 
 // A wrapping corridor: x = 0 and x = 6 are floor on the same row, so a step left
 // from x = 0 lands on x = 6 (production wrap) and the reverse.
