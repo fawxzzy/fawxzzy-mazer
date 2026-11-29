@@ -142,10 +142,11 @@ describe('first-time card registry', () => {
     expect(resolveFirstTimeCard('level-1.controls').touches).toEqual([]);
   });
 
-  it('ships wrap (slice 2), Switch (slice 3), the trail tip and the level-1 goal coach (slice 9), Shard (slice 7) and Pulse Gate (slice 8) live; the Shard and Pulse Gate bodies are the Guide hazard rows', () => {
+  it('ships wrap (slice 2), Switch (slice 3), the trail tip and the level-1 goal coach (slice 9) and Shard (slice 7) live; the Pulse Gate card (slice 8) is built but gated off (manifest v3); the Shard and Pulse Gate bodies are the Guide hazard rows', () => {
     expect(LEGACY_FIRST_TIME_LIVE_CARD_IDS).toEqual([
-      'mechanic.wrap', 'mechanic.switch', 'tip.trail', 'level-1.goal', 'mechanic.locked-gate', 'mechanic.pulse-gate'
+      'mechanic.wrap', 'mechanic.switch', 'tip.trail', 'level-1.goal', 'mechanic.locked-gate'
     ]);
+    expect(LEGACY_FIRST_TIME_LIVE_CARD_IDS).not.toContain('mechanic.pulse-gate');
     const shardCard = resolveFirstTimeCard('mechanic.locked-gate');
     expect(shardCard.notice).toMatchObject({ heading: 'Shard', body: resolveLegacyGuideHazardRow('shard').text, actionLabel: 'Got it' });
     expect(shardCard.coach).toMatchObject({ target: 'next-untaken-shard', label: 'Take this next' });
@@ -156,7 +157,9 @@ describe('first-time card registry', () => {
       expect(decideFirstTimeTouch(createFirstTimeCardsState(), { touches: [touch], nowMs: 0, isSeen: () => false }).fire?.id)
         .toBe('mechanic.locked-gate');
     }
-    expect(decideFirstTimeTouch(createFirstTimeCardsState(), { touches: ['pulse-gate-adjacent'], nowMs: 0, isSeen: () => false }).fire?.id)
+    // Built but not live: the shipped list fires nothing on a Pulse Gate touch; with the card listed it still fires.
+    expect(decideFirstTimeTouch(createFirstTimeCardsState(), { touches: ['pulse-gate-adjacent'], nowMs: 0, isSeen: () => false }).fire).toBeNull();
+    expect(decideFirstTimeTouch(createFirstTimeCardsState(), { touches: ['pulse-gate-adjacent'], liveCardIds: [...LEGACY_FIRST_TIME_LIVE_CARD_IDS, 'mechanic.pulse-gate'], nowMs: 0, isSeen: () => false }).fire?.id)
       .toBe('mechanic.pulse-gate');
   });
 

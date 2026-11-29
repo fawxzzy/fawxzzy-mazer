@@ -11,7 +11,7 @@
  * shard intro card, so this notice and its coach mark never show; the card fires on the first shard pickup or locked-star
  * step instead, and `introsShown: ['shard']` (a player who already had this hint) counts that card as seen.
  * The level shards start at is never written here: it comes from the hazard schedule (HAZARD_INTRO_SCHEDULE entry plus
- * the curve-A lock roll, manifest v2: the first lock level, 102).
+ * the curve-A lock roll, manifest v3: level 10, which always locks).
  *
  * Level Preview (`?lab=hazards&level=N`) runs on in-memory storage with no history, so a preview at the shard level
  * would build as a brand-new player (stage 0: no shards). `seedHazardPreviewStorage` reads a never-written record as
@@ -34,7 +34,7 @@ const SHARD_KIND: HazardUnitKind = 'shard';
 
 /**
  * The first level shards appear on, read from the hazard schedule (one place to change the cadence): the first lock
- * level at or after the shard entry (manifest v2: entry 100, first lock 102).
+ * level at or after the shard entry (manifest v3: entry 10, which always locks, so the first lock level is 10).
  */
 export const resolveShardFirstLevel = (): number | null => (
   HAZARD_INTRO_SCHEDULE.some((entry) => entry.unit === SHARD_KIND) ? resolveHazardKindFirstLevel(SHARD_KIND) : null

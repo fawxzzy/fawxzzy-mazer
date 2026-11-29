@@ -4,7 +4,7 @@
 // src/mazer-core/hazards: production movement (resolveLegacyWalkableGridNeighbors),
 // the brute-force oracle in tests/core/hazards/oracle.ts (absolute-time layers,
 // its own gate and patrol formulas), and a plain BFS for chokepoints.
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { maskLegacyBleedGatedCells } from '../../src/legacy-runtime/legacyHazardGraphAdapter';
 import { resolveLegacyHazardOverlay } from '../../src/legacy-runtime/legacyHazardOverlay';
 import {
@@ -17,6 +17,10 @@ import type { HazardSpec } from '../../src/mazer-core/hazards';
 import { HAZARD_CAPS } from '../../src/mazer-core/hazards';
 import { LADDER_BOARDS, generateLadderMaze, hashLadderMaze, seedForIndex } from '../../scripts/analysis/lib/progressionLadderSampling';
 import { oracleSolve, type OracleHazards } from '../core/hazards/oracle';
+
+// The Pulse Gate / Sentry / Hunter machinery is gated off in the live game (hazard manifest v3). This file tests that dormant
+// machinery, so it runs with the three kinds switched live; the shard stays off, as in the v1/v2 schedule it was built against.
+vi.mock('../../src/mazer-core/hazards/liveKinds', () => ({ HAZARD_LIVE_UNIT_KINDS: Object.freeze(['pulseGate', 'sentry', 'hunter']) }));
 
 type Maze = ReturnType<typeof generateLadderMaze>;
 

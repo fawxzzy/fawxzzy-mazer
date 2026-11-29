@@ -40,16 +40,16 @@ describe('hazard exposure record: migration and tampered saves', () => {
     }
   });
 
-  test('tampered fields are cleaned: stage clamped to 0..4, unknown kinds dropped, intros in schedule order', () => {
+  test('tampered fields are cleaned: stage clamped to 0..1 (v3 has one live kind), unknown kinds dropped, intros in schedule order', () => {
     const cases: Array<[unknown, number]> = [
       [99, HAZARD_EXPOSURE_STAGE_MAX],
       [-1, 0],
       [Number.NaN, 0],
       [Number.POSITIVE_INFINITY, 0],
-      ['4', 4],
-      [' 2 ', 2],
+      ['4', 1],
+      [' 1 ', 1],
       ['two', 0],
-      [2.9, 2],
+      [1.9, 1],
       [[3], 0],
       [{ stage: 3 }, 0],
       [true, 0],
@@ -65,7 +65,9 @@ describe('hazard exposure record: migration and tampered saves', () => {
       tierPipThrough: -5,
       extra: 'dropped'
     });
-    expect(record).toEqual({ v: 1, stage: 2, introsShown: ['pulseGate', 'shard'], tierPipThrough: 0 });
+    // A v2-era stage 2 (met the Pulse Gate and the Sentry) clamps to 1, and a shown Pulse Gate card is dropped: those kinds are
+    // gated off (manifest v3), so the record only tracks the live kind, the shard.
+    expect(record).toEqual({ v: 1, stage: 1, introsShown: ['shard'], tierPipThrough: 0 });
     expect(normalizeHazardExposureRecord({ introsShown: 'pulseGate' }).introsShown).toEqual([]);
     expect(normalizeHazardExposureRecord({ tierPipThrough: '66' }).tierPipThrough).toBe(0);
     expect(normalizeHazardExposureRecord({ tierPipThrough: 1e12 }).tierPipThrough).toBe(1_000_000);
@@ -100,16 +102,17 @@ describe('hazard exposure record: migration and tampered saves', () => {
     expect(toHazardScheduleLevel(12.7)).toBe(12);
   });
 
-  test('a migrated level-99 save with no record meets the Pulse Gate first, then one kind per level', () => {
+  test('a migrated level-99 save with no record meets the shard first, as one shard, and nothing else after it', () => {
     let record = parseHazardExposureRecord(null);
     const met: Array<string | null> = [];
     for (let level = 99; level <= 103; level += 1) {
       const allocation = allocateHazardUnitsForRecord(record, level, SATURATION);
       met.push(allocation.firstEncounter);
+      expect([allocation.gates, allocation.sentries, allocation.hunters], `L${level}`).toEqual([0, 0, 0]);
       record = advanceHazardExposureOnClear(record, { clearedLevel: level, saturationLevel: SATURATION });
     }
-    expect(met).toEqual(['pulseGate', 'sentry', 'hunter', 'shard', null]);
-    expect(record.stage).toBe(4);
+    expect(met).toEqual(['shard', null, null, null, null]);
+    expect(record.stage).toBe(1);
   });
 
   test('a new player tracks the schedule exactly across L1..100 (mazes stay a pure function of seed and level)', () => {
@@ -125,7 +128,7 @@ describe('hazard exposure record: migration and tampered saves', () => {
   });
 
   test('advance is monotone, never above the cleared level, and returns the same object when nothing changes', () => {
-    for (let stage = 0; stage <= 4; stage += 1) {
+    for (let stage = 0; stage <= 1; stage += 1) {
       for (let level = 1; level <= 90; level += 1) {
         const before = withStage(stage);
         const after = advanceHazardExposureOnClear(before, { clearedLevel: level, saturationLevel: SATURATION });
@@ -142,21 +145,21 @@ describe('hazard exposure record: migration and tampered saves', () => {
   });
 
   test('a progression reset never regresses: the stored stage and shown cards survive a lower level', () => {
-    // Through the first shard lock level (102, manifest v2) so the veteran has met every kind.
-    const veteran = playThrough(createEmptyHazardExposureRecord(), 1, 102);
+    // Through the shard entry level (10, manifest v3) so the veteran has met the one live kind.
+    const veteran = playThrough(createEmptyHazardExposureRecord(), 1, 10);
     const shown: HazardExposureRecord = { ...veteran, introsShown: [...HAZARD_EXPOSURE_KIND_ORDER] };
     // Back to level 1: the maze is plain (the read-time clamp), the record is untouched.
     expect(resolveHazardExposureStage(shown, 1)).toBe(0);
-    const replayed = playThrough(shown, 1, 102);
-    expect(replayed.stage).toBe(4);
+    const replayed = playThrough(shown, 1, 10);
+    expect(replayed.stage).toBe(1);
     expect(replayed.introsShown).toEqual(HAZARD_EXPOSURE_KIND_ORDER);
     expect(parseHazardExposureRecord(serializeHazardExposureRecord(replayed))).toEqual(replayed);
   });
 
   test('merge is max-wins with a union of shown cards, in either order', () => {
-    const a: HazardExposureRecord = { v: 1, stage: 3, introsShown: ['sentry'], tierPipThrough: 36 };
-    const b: HazardExposureRecord = { v: 1, stage: 1, introsShown: ['pulseGate', 'sentry'], tierPipThrough: 51 };
-    const expected = { v: 1, stage: 3, introsShown: ['pulseGate', 'sentry'], tierPipThrough: 51 };
+    const a: HazardExposureRecord = { v: 1, stage: 1, introsShown: [], tierPipThrough: 36 };
+    const b: HazardExposureRecord = { v: 1, stage: 0, introsShown: ['shard'], tierPipThrough: 51 };
+    const expected = { v: 1, stage: 1, introsShown: ['shard'], tierPipThrough: 51 };
     expect(mergeHazardExposureRecords(a, b)).toEqual(expected);
     expect(mergeHazardExposureRecords(b, a)).toEqual(expected);
   });
@@ -164,15 +167,15 @@ describe('hazard exposure record: migration and tampered saves', () => {
 
 describe('hazard exposure record: account-sync safety', () => {
   test('serialisation is canonical and round-trips', () => {
-    const record: HazardExposureRecord = { v: 1, stage: 2, introsShown: ['sentry', 'pulseGate'], tierPipThrough: 36 };
+    const record: HazardExposureRecord = { v: 1, stage: 1, introsShown: ['shard'], tierPipThrough: 36 };
     const text = serializeHazardExposureRecord(record);
-    expect(text).toBe('{"v":1,"stage":2,"introsShown":["pulseGate","sentry"],"tierPipThrough":36}');
+    expect(text).toBe('{"v":1,"stage":1,"introsShown":["shard"],"tierPipThrough":36}');
     expect(serializeHazardExposureRecord(parseHazardExposureRecord(text))).toBe(text);
   });
 
   test('a reordered or older fingerprint canonicalises to the fresh one; non-objects pass through', () => {
-    const fresh = serializeHazardExposureRecord({ v: 1, stage: 2, introsShown: ['pulseGate', 'sentry'], tierPipThrough: 0 });
-    const reordered = '{"tierPipThrough":0,"introsShown":["sentry","pulseGate"],"extra":true,"stage":"2","v":1}';
+    const fresh = serializeHazardExposureRecord({ v: 1, stage: 1, introsShown: ['shard'], tierPipThrough: 0 });
+    const reordered = '{"tierPipThrough":0,"introsShown":["shard","pulseGate"],"extra":true,"stage":"1","v":1}';
     expect(canonicalizeHazardExposureFingerprint(reordered)).toBe(fresh);
     expect(canonicalizeHazardExposureFingerprint(fresh)).toBe(fresh);
     for (const opaque of ['', 'nope', '[1,2]', 'null', '7']) {

@@ -17,6 +17,11 @@ import { createLadderJobInput, PHONE_ASPECT } from './legacy-hazard-gate-fixture
  * First-time cards spec D8 / K3 (slice 5): the wrap path behind an unlit Switch counts as BLOCKED for every
  * hazard placed through the adapter, so a locked-gate (shard) level is solvable without ever lighting the Switch.
  * Steps 1-6 of section 3, K3, over the 81 levels from 100 to 282 that carry both a Switch and a lock.
+ *
+ * Manifest v3 (2026-11-29) moved the shard entry to level 10 and made every level from 100 lock, so the 81 pinned levels
+ * (chosen under the v2 roll) are now a SUBSET of the levels that carry both a Switch and shards. They stay as the sample:
+ * step 1 re-derives them from the v2 roll (history), slice 6 proves the production roll is the v3 curve and that every
+ * pinned level is a lock level in production.
  */
 
 // K3: the levels where the Switch roll says "gate", the level can place one (P(wrap) > 0) and curve A says "lock".
@@ -27,18 +32,25 @@ const SWITCH_AND_LOCK_LEVELS: readonly number[] = [
   262, 263, 264, 265, 266, 267, 269, 270, 271, 272, 273, 274, 276, 277, 278, 279, 280, 282
 ];
 
-// Independent re-derivation of curve A (spec section 3, approved D4): the F1 hash with salt 0x4c4f434b ("LOCK"),
-// chance 0 below 100, 30% at 100 rising linearly to 100% at 283. Written out here, not imported, so the pinned list,
-// this copy and the production roll (schedule.ts, slice 6) all have to agree.
-const curveALock = (level: number): boolean => {
+// The v2 curve A (spec section 3, approved D4): the F1 hash with salt 0x4c4f434b ("LOCK"), chance 0 below 100, 30% at 100
+// rising linearly to 100% at 283. Kept only to re-derive the pinned sample below (it was chosen under this roll).
+const hashUnit = (level: number): number => {
   let value = (level ^ 0x4c4f434b) >>> 0;
   value ^= value >>> 16;
   value = Math.imul(value, 0x7feb352d) >>> 0;
   value ^= value >>> 15;
   value = Math.imul(value, 0x846ca68b) >>> 0;
   value ^= value >>> 16;
-  const chance = level < 100 ? 0 : Math.min(1, 0.3 + (0.7 * (level - 100)) / 183);
-  return (value >>> 0) / 0x100000000 < chance;
+  return (value >>> 0) / 0x100000000;
+};
+const curveAV2Lock = (level: number): boolean => hashUnit(level) < (level < 100 ? 0 : Math.min(1, 0.3 + (0.7 * (level - 100)) / 183));
+
+// Manifest v3, written out here and not imported so the production roll (schedule.ts) has to agree: level 10 always locks,
+// 70% at 11 rising linearly to 100% at 100, 100% from there. Nothing below 10.
+const curveV3Lock = (level: number): boolean => {
+  if (level < 10) return false;
+  if (level === 10) return true;
+  return hashUnit(level) < Math.min(1, 0.7 + (0.3 * (level - 11)) / 89);
 };
 
 // A gate level from the wrap fade start up to the felt ceiling keeps one wrap for its Switch (MAZER-GEN-031), so
@@ -115,10 +127,10 @@ const hiddenPathProblems = (
 };
 
 describe('hidden-path solvability (first-time cards spec D8 / K3, slice 5)', () => {
-  test('step 1: the 81 levels are exactly the Switch roll x curve A in 100..282', () => {
+  test('step 1: the 81 pinned levels are exactly the Switch roll x the v2 curve A in 100..282', () => {
     const recomputed: number[] = [];
     for (let level = 100; level <= 282; level += 1) {
-      if (isSwitchPlaceable(level) && curveALock(level)) recomputed.push(level);
+      if (isSwitchPlaceable(level) && curveAV2Lock(level)) recomputed.push(level);
     }
     expect(recomputed).toEqual([...SWITCH_AND_LOCK_LEVELS]);
     expect([SWITCH_AND_LOCK_LEVELS.length, SWITCH_AND_LOCK_LEVELS[0], SWITCH_AND_LOCK_LEVELS.at(-1)]).toEqual([81, 106, 282]);
@@ -127,15 +139,17 @@ describe('hidden-path solvability (first-time cards spec D8 / K3, slice 5)', () 
     expect(Object.keys(PINNED_SEEDS).map(Number)).toEqual([...SWITCH_AND_LOCK_LEVELS]);
   });
 
-  test('slice 6: the production lock roll (manifest v2) is curve A, and its lock levels x Switch-placeable are the 81', () => {
+  test('slice 6: the production lock roll (manifest v3) is the v3 curve, and every pinned level is a production lock level', () => {
     const fromProduction: number[] = [];
     for (let level = 1; level <= 400; level += 1) {
-      expect(isShardLockLevel(level), `L${level}`).toBe(curveALock(level));
+      expect(isShardLockLevel(level), `L${level}`).toBe(curveV3Lock(level));
       // The allocator follows the roll: shards exactly on lock levels.
       expect(allocateHazardUnits(level, { saturationLevel: GEOMETRY_BUDGET_SATURATION_LEVEL }).shards > 0, `L${level} shards`).toBe(isShardLockLevel(level));
-      if (level <= 282 && isShardLockLevel(level) && isSwitchPlaceable(level)) fromProduction.push(level);
+      if (level >= 100 && level <= 282 && isShardLockLevel(level) && isSwitchPlaceable(level)) fromProduction.push(level);
     }
-    expect(fromProduction).toEqual([...SWITCH_AND_LOCK_LEVELS]);
+    // From 100 every level locks, so production lock x Switch-placeable is every Switch level; the pinned 81 are a subset.
+    for (const level of SWITCH_AND_LOCK_LEVELS) expect(fromProduction, `L${level}`).toContain(level);
+    expect(fromProduction.length).toBeGreaterThanOrEqual(SWITCH_AND_LOCK_LEVELS.length);
   });
 
   test('steps 2-5: every pinned board carries a Switch, places its shards off the hidden path and is solvable without it', () => {

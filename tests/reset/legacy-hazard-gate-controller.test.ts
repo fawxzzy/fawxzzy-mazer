@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
   createLegacyHazardGateController,
   hasLegacyPlayerMetPulseGates,
@@ -8,6 +8,10 @@ import {
 import { resolveLegacyNavigationTarget } from '../../src/legacy-runtime/legacyMaze';
 import type { TimedGateSpec } from '../../src/mazer-core/hazards/graphContract';
 import { findGateFixture } from './legacy-hazard-gate-fixture';
+
+// The Pulse Gate / Sentry / Hunter machinery is gated off in the live game (hazard manifest v3). This file tests that dormant
+// machinery, so it runs with the three kinds switched live; the shard stays off, as in the v1/v2 schedule it was built against.
+vi.mock('../../src/mazer-core/hazards/liveKinds', () => ({ HAZARD_LIVE_UNIT_KINDS: Object.freeze(['pulseGate', 'sentry', 'hunter']) }));
 
 // Slice H3 (HAZ-004): Pulse Gate rules on real ladder mazes with their real overlay.
 

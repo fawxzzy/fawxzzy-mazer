@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
-  HAZARD_INTRO_SCHEDULE,
+  HAZARD_CATALOGUE_SCHEDULE,
   createEmptyHazardExposureRecord,
   type HazardExposureRecord
 } from '../../src/mazer-core/hazards';
@@ -56,8 +56,8 @@ const record = (patch: Partial<HazardExposureRecord> = {}): HazardExposureRecord
 });
 
 describe('hazard Guide rows (slice H6, HAZ-008 copy source)', () => {
-  test('one row per hazard kind, in the signed schedule order', () => {
-    expect(LEGACY_GUIDE_HAZARD_ROWS.map((row) => row.kind)).toEqual(HAZARD_INTRO_SCHEDULE.map((entry) => entry.unit));
+  test('one row per hazard kind in the catalogue (the copy stays for the gated-off kinds), in the signed order', () => {
+    expect(LEGACY_GUIDE_HAZARD_ROWS.map((row) => row.kind)).toEqual(HAZARD_CATALOGUE_SCHEDULE.map((entry) => entry.unit));
     expect(LEGACY_GUIDE_HAZARD_ROWS.map((row) => row.id)).toEqual(['hazard-gate', 'hazard-sentry', 'hazard-hunter', 'hazard-shard']);
     for (const row of LEGACY_GUIDE_HAZARD_ROWS) {
       expect(row.icon.glyph).toBe(row.id);
@@ -117,74 +117,74 @@ describe('level moments: intro cards and tier pips', () => {
       expect(moments.tierPip).toBeNull();
       expect(moments.allocation).toBeNull();
     }
-    expect(resolveHazardGuideKinds(record({ stage: 4, introsShown: [...ALL_KINDS] }), { enabled: false })).toEqual([]);
+    expect(resolveHazardGuideKinds(record({ stage: 1, introsShown: ['shard'] }), { enabled: false })).toEqual([]);
   });
 
-  test('the card shows once on the intro level of a live kind and carries the Guide copy', () => {
+  test('the card shows once on the intro level of the live kind (the shard, level 10) and carries the Guide copy', () => {
     const onboarding = createHazardOnboarding({ enabled: true, resolveStorage: memoryStorage, saturationLevel: SATURATION });
     expect(onboarding).not.toBeNull();
     const storage = memoryStorage();
     const live = createHazardOnboarding({ enabled: true, resolveStorage: () => storage, saturationLevel: SATURATION })!;
+    const shardRow = LEGACY_GUIDE_HAZARD_ROWS.find((row) => row.kind === 'shard')!;
     expect(live.levelStart(9).introCard).toBeNull();
     const first = live.levelStart(10);
-    expect(first.introCard).toEqual({
-      kind: 'pulseGate',
-      glyph: 'hazard-gate',
-      heading: LEGACY_GUIDE_HAZARD_ROWS[0]!.heading,
-      text: LEGACY_GUIDE_HAZARD_ROWS[0]!.text
-    });
-    expect(live.record().introsShown).toEqual(['pulseGate']);
+    expect(first.introCard).toEqual({ kind: 'shard', glyph: 'hazard-shard', heading: shardRow.heading, text: shardRow.text });
+    expect(live.record().introsShown).toEqual(['shard']);
     expect(live.levelStart(10).introCard).toBeNull();
-    expect(live.guideKinds()).toEqual(['pulseGate']);
+    expect(live.guideKinds()).toEqual(['shard']);
   });
 
-  test('kinds that are not drawn yet get no card and no Guide row, but the stage still advances on schedule', () => {
+  test('the live game never builds or announces a Pulse Gate, Sentry or Hunter, whatever the stored record says', () => {
+    expect([...HAZARD_ONBOARDING_LIVE_KINDS]).toEqual(['shard']);
+    for (const level of [10, 20, 35, 36, 51, 66, 100, 150, 300]) {
+      const moments = resolveHazardLevelMoments({ enabled: true, level, record: record({ stage: 1 }), saturationLevel: SATURATION });
+      expect(moments.tierPip, `L${level}`).toBeNull();
+      expect(moments.allocation).toMatchObject({ gates: 0, sentries: 0, hunters: 0 });
+      expect(moments.introCard === null || moments.introCard.kind === 'shard').toBe(true);
+    }
+    // A v2-era record that says the player met the gates and enemies: the Guide still lists only the shard.
+    const veteran = record({ stage: 1, introsShown: ['pulseGate', 'sentry', 'hunter', 'shard'] as never });
+    expect(resolveHazardGuideKinds(veteran, { enabled: true })).toEqual(['shard']);
+  });
+
+  test('kinds that are not drawn get no card and no Guide row, but the stage still advances on schedule', () => {
     const storage = memoryStorage();
-    const live = createHazardOnboarding({ enabled: true, resolveStorage: () => storage, saturationLevel: SATURATION, liveKinds: ['pulseGate'] })!;
-    // Through the first shard lock level (102, manifest v2).
-    for (let level = 1; level <= 102; level += 1) {
+    const live = createHazardOnboarding({ enabled: true, resolveStorage: () => storage, saturationLevel: SATURATION, liveKinds: [] })!;
+    // Through the shard entry level (10, manifest v3).
+    for (let level = 1; level <= 10; level += 1) {
       live.levelStart(level);
       live.levelCleared(level);
     }
-    expect(live.record().stage).toBe(4);
-    expect(live.record().introsShown).toEqual(['pulseGate']);
-    expect(live.guideKinds()).toEqual(['pulseGate']);
+    expect(live.record().stage).toBe(1);
+    expect(live.record().introsShown).toEqual([]);
+    expect(live.guideKinds()).toEqual([]);
     const all = resolveHazardGuideKinds(live.record(), { enabled: true, liveKinds: [...ALL_KINDS] });
-    expect(all).toEqual([...ALL_KINDS]);
+    expect(all).toEqual(['shard']);
   });
 
-  test('a migrated player behind the schedule sees the card of the next kind they actually meet', () => {
-    const moments = resolveHazardLevelMoments({
-      enabled: true,
-      level: 99,
-      record: record({ stage: 1, introsShown: ['pulseGate'] }),
-      saturationLevel: SATURATION,
-      liveKinds: [...ALL_KINDS]
-    });
-    expect(moments.introCard?.kind).toBe('sentry');
-    expect(moments.tierPip).toBeNull();
+  test('a migrated player behind the schedule sees the shard card on the first level they play', () => {
+    const behind = resolveHazardLevelMoments({ enabled: true, level: 99, record: record({ stage: 0 }), saturationLevel: SATURATION });
+    expect(behind.introCard?.kind).toBe('shard');
+    expect(behind.allocation).toMatchObject({ firstEncounter: 'shard', shards: 1 });
+    expect(behind.tierPip).toBeNull();
+    const met = resolveHazardLevelMoments({ enabled: true, level: 99, record: record({ stage: 1, introsShown: ['shard'] }), saturationLevel: SATURATION });
+    expect(met.introCard).toBeNull();
   });
 
-  test('R5 (first-time cards on): no intro card for a registry-owned kind, and nothing is marked in introsShown', () => {
-    const shardLevel = record({ stage: 3, introsShown: ['pulseGate', 'sentry', 'hunter'] });
+  test('R5 (first-time cards on): no intro card for the registry-owned shard, and nothing is marked in introsShown', () => {
     const owned = ['pulseGate', 'shard'] as const;
-    // Without the option (cards off): today's cards at L10 (Pulse Gate) and L102 (the first shard lock, manifest v2).
+    // Without the option (cards off): the old card at the first lock level, L10.
     expect(resolveHazardLevelMoments({ enabled: true, level: 10, record: record(), saturationLevel: SATURATION }).introCard?.kind)
-      .toBe('pulseGate');
-    expect(resolveHazardLevelMoments({ enabled: true, level: 102, record: shardLevel, saturationLevel: SATURATION }).introCard?.kind)
       .toBe('shard');
-    // With it: neither card; the allocation (what the maze builds) is the same object shape and first encounter.
-    const gate = resolveHazardLevelMoments({ enabled: true, level: 10, record: record(), saturationLevel: SATURATION, registryOwnedKinds: owned });
-    expect(gate.introCard).toBeNull();
-    expect(gate.tierPip).toBeNull();
-    expect(gate.allocation?.firstEncounter).toBe('pulseGate');
-    const shard = resolveHazardLevelMoments({ enabled: true, level: 102, record: shardLevel, saturationLevel: SATURATION, registryOwnedKinds: owned });
+    // With it: no card; the allocation (what the maze builds) has the same first encounter.
+    const shard = resolveHazardLevelMoments({ enabled: true, level: 10, record: record(), saturationLevel: SATURATION, registryOwnedKinds: owned });
     expect(shard.introCard).toBeNull();
+    expect(shard.tierPip).toBeNull();
     expect(shard.allocation?.firstEncounter).toBe('shard');
     // A kind the registry does not own keeps its card.
     expect(resolveHazardLevelMoments({
-      enabled: true, level: 10, record: record(), saturationLevel: SATURATION, registryOwnedKinds: ['shard']
-    }).introCard?.kind).toBe('pulseGate');
+      enabled: true, level: 10, record: record(), saturationLevel: SATURATION, registryOwnedKinds: []
+    }).introCard?.kind).toBe('shard');
     // Through createHazardOnboarding: nothing written at the intro level, so introsShown keeps meaning "had the old card".
     const storage = memoryStorage();
     const live = createHazardOnboarding({ enabled: true, resolveStorage: () => storage, saturationLevel: SATURATION, registryOwnedKinds: owned })!;
@@ -193,37 +193,11 @@ describe('level moments: intro cards and tier pips', () => {
     expect(live.record().introsShown).toEqual([]);
     // The stage still advances on the clear, so the Guide row appears from then on.
     live.levelCleared(10);
-    expect(live.guideKinds()).toEqual(['pulseGate']);
-  });
-
-  test('tier pips: at the 36/51 tail steps, only for a live unit, never twice, never on an intro', () => {
-    const met = record({ stage: 4, introsShown: [...ALL_KINDS] });
-    const at = (level: number, rec = met, liveKinds: readonly string[] = ['pulseGate']) => resolveHazardLevelMoments({
-      enabled: true,
-      level,
-      record: rec,
-      saturationLevel: SATURATION,
-      liveKinds: liveKinds as typeof ALL_KINDS[number][]
-    }).tierPip;
-    expect(at(36)).toMatchObject({ level: 36, tier: 1, unit: 'gateTier', label: 'Gate tier up', glyph: 'hazard-gate' });
-    expect(at(51)).toMatchObject({ level: 51, tier: 2, unit: 'gate', label: 'Gate +1' });
-    // 66 lands a sentry tier: no pip while sentries are not drawn; with sentries live it is tier 3.
-    expect(at(66)).toBeNull();
-    expect(at(66, met, [...ALL_KINDS])).toMatchObject({ tier: 3, unit: 'sentryTier', glyph: 'hazard-sentry' });
-    expect(at(37)).toBeNull();
-    expect(at(50)).toBeNull();
-    expect(at(51, record({ ...met, tierPipThrough: 51 }))).toBeNull();
-    expect(at(SATURATION + 3)).toBeNull();
-    const storage = memoryStorage();
-    storage.setItem(HAZARD_EXPOSURE_STORAGE_KEY, JSON.stringify(met));
-    const live = createHazardOnboarding({ enabled: true, resolveStorage: () => storage, saturationLevel: SATURATION })!;
-    expect(live.levelStart(36).tierPip?.level).toBe(36);
-    expect(live.levelStart(36).tierPip).toBeNull();
-    expect(live.record().tierPipThrough).toBe(36);
+    expect(live.guideKinds()).toEqual(['shard']);
   });
 
   test('a level-start model resolves well inside one frame (16 ms), even for a long-time player', () => {
-    const rec = record({ stage: 4, introsShown: [...ALL_KINDS], tierPipThrough: 36 });
+    const rec = record({ stage: 1, introsShown: ['shard'], tierPipThrough: 36 });
     const startedAt = performance.now();
     for (let index = 0; index < 200; index += 1) {
       resolveHazardLevelMoments({ enabled: true, level: 51, record: rec, saturationLevel: SATURATION });
@@ -254,8 +228,8 @@ describe('exposure storage', () => {
 
   test('the record is written in canonical form under its own key', () => {
     const storage = memoryStorage();
-    expect(writeHazardExposureRecord(storage, record({ stage: 1, introsShown: ['pulseGate'] }))).toBe(true);
-    expect(storage.data.get(HAZARD_EXPOSURE_STORAGE_KEY)).toBe('{"v":1,"stage":1,"introsShown":["pulseGate"],"tierPipThrough":0}');
+    expect(writeHazardExposureRecord(storage, record({ stage: 1, introsShown: ['shard'] }))).toBe(true);
+    expect(storage.data.get(HAZARD_EXPOSURE_STORAGE_KEY)).toBe('{"v":1,"stage":1,"introsShown":["shard"],"tierPipThrough":0}');
   });
 
   test('exposure is never part of the synced game-toggle settings', () => {

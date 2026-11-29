@@ -240,27 +240,25 @@ describe('computeHazardOverlay on a small maze', () => {
     expect(resolveHazardSeed(maze.seed, 40)).not.toBe(resolveHazardSeed(maze.seed, 41));
   });
 
-  test('never ships a blocker, and every shipped placement passes the fairness gate', () => {
-    for (const level of [10, 20, 35, 50, 80, 120]) {
+  test('live game (manifest v3, shards only): no Pulse Gate or Sentry is ever placed, so the overlay has no specs and no blocker', () => {
+    for (const level of [10, 20, 35, 50, 80, 120, 300]) {
       const result = run(level);
-      expect(result.specs.some((spec) => spec.kind === 'blocker')).toBe(false);
-      if (result.status === 'full') {
-        expect(result.degradeReasons).toEqual([]);
-      } else {
-        expect(result.degradeReasons.length).toBeGreaterThan(0);
-      }
+      expect(result.allocation).toMatchObject({ gates: 0, sentries: 0, hunters: 0 });
+      expect(result.specs, `L${level}`).toEqual([]);
+      expect(result.status).toBe('none');
+      expect(result.degradeReasons).toEqual([]);
+      expect(result.placement).toBeNull();
       const check = checkHazardFairness(graph, result.specs, { start, goal });
       expect(check.pass, `L${level}`).toBe(true);
-      expect(result.verdict?.pass).toBe(true);
     }
+    // The placement and fairness gate for the gated-off kinds is exercised in tests/reset/legacy-hazard-overlay.test.ts,
+    // which runs with the three kinds switched live.
   });
 
-  test('hunters and shards are allocated but deferred to their slices', () => {
-    const result = run(102);
-    expect(result.deferred).toEqual([
-      { unit: 'hunter', count: result.allocation.hunters, slice: 'H5' },
-      { unit: 'shard', count: 1, slice: 'H8' }
-    ]);
+  test('shards are allocated but deferred to their slice (H8): one on a lock level, none on an open level', () => {
+    expect(run(102).deferred).toEqual([{ unit: 'shard', count: 1, slice: 'H8' }]);
+    expect(run(10).deferred).toEqual([{ unit: 'shard', count: 1, slice: 'H8' }]);
+    expect(run(13).deferred).toEqual([]);
   });
 });
 

@@ -126,6 +126,9 @@ kind is met alone before it is mixed with the others.
   **Amended 2026-11-27 (manifest v2):** the Shard row above is history. Shards now enter at level 100 behind a per-level lock roll
   (curve A) and are first met on level 102. See "Amendment 2026-11-27, manifest v2" at the end of this file.
 
+  **Amended 2026-11-29 (manifest v3):** the whole table above is gated off in the live game. Only the Shard is live, entering at level 10.
+  Pulse Gates, Sentries and Hunters ship nowhere (code kept, dormant). See "Amendment 2026-11-29, manifest v3" at the end of this file.
+
   The draft's unlocks at 6/11/16 with spacing 5 are **rejected**. That pace spends the whole menu by about level 38 (the loadout doc's
   own ceiling) and stacks hazards onto the steepest part of the geometry ramp (L2-16). With unlocks at 10/20/35/60 the full cast appears
   within the first one or two sessions, where retention is decided. About 26 later units then spread over L36 to about L420, so something
@@ -275,3 +278,15 @@ The shard core is built and dormant (nothing outside `src/mazer-core/hazards` im
   - "Hazards only ever add" no longer holds for shards in 100..282 (a level without a lock carries none). Gates, enemies and tiers still only add; from 283 every level carries shards and the count still grows by one every 50 levels past saturation.
   - Hidden path (D8, slice 5): every hazard graph built through `createLegacyMazeHazardGraph` walls the two border openings of each Switch (`maskLegacyBleedGatedCells`), so shard placement, the route verdict and every other hazard read treat the wrap behind an unlit Switch as blocked. `tests/reset/legacy-shard-hidden-path-solvability.test.ts` proves it on the 81 levels in 100..282 that carry both a Switch and a lock.
 - Unchanged: hazards still ship only behind `?lab=hazards` (build default off). Nothing a player sees changes in the default build. The hazard seed mixes the schedule version, so hazard placements behind the lab switch differ from v1 on the same maze; the maze geometry does not.
+
+## Amendment 2026-11-29, manifest v3 (shards only, from level 10)
+
+- Signed by: Zac (owner). The 2026-11-25 endless decision: endless progression is a locked end tile plus collecting shards to unlock, and hazards, gate chains and time pressure do not fit endless. Restated 2026-11-29 after the live game showed Pulse Gates from level 10 and no shards until about level 102: shards and the locked end star first appear at level 10, and Pulse Gates, Sentries and Hunters do not appear in the live game.
+- Manifest: `docs/contracts/mazer-hazard-schedule.v3.json` (schema `mazer-hazard-schedule.v3.schema.json`) supersedes v2 for the allocator (`HAZARD_SCHEDULE_VERSION` 3). v1 and v2 stay unchanged as the signed history.
+- What changes:
+  - **Live kinds.** `src/mazer-core/hazards/liveKinds.ts` holds the one switch, `HAZARD_LIVE_UNIT_KINDS = ['shard']`. The allocator, the exposure stage, the onboarding kinds and the first-time card list all read it. Pulse Gate, Sentry and Hunter code, tests and the v1/v2 numbers stay, dormant (`dormantIntro` in the manifest). Bringing them back needs a new signed manifest (v4) and an edit to that one list.
+  - **Shard entry 100 -> 10.** The shard is first met on level 10, which always locks its star (one shard).
+  - **Curve A, compressed.** Chance 0.7 on the level after the entry, rising linearly to 1 at level 100, then held (`lowbias32(level ^ 0x4c4f434b) / 2^32 < chance`, same salt). 79 of the 90 levels in 10..99 lock; there are never two unlocked levels in a row; the first locks are 10, 11, 12, 14, 16. Why: the player should meet the mechanic on nearly every level from 10 (the reason for the change), while a few open stars keep the lock from becoming wallpaper. The v2 gradient (30% to 100% over 183 levels) is what hid shards for a hundred levels.
+  - **Exposure stages.** Two stages (0 = shard not met, 1 = met). A stored record from the v2 era with a higher stage clamps to 1; a player behind the schedule meets the shard on the first lock level at or after reaching it.
+  - **No tail.** The 36..288 gate/sentry/hunter tail is dormant with the kinds; only the shard count growth (one every 50 levels past saturation) remains.
+- Unchanged: board size, zoom, tile style, the hazard layer switch (`?lab=off` kills it), shard placement and solvability rules, the first-time card for the locked gate (`mechanic.locked-gate`). `mechanic.pulse-gate` is no longer a live card.

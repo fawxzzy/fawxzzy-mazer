@@ -41,14 +41,14 @@ import {
 
 export const HAZARD_EXPOSURE_RECORD_VERSION = 1 as const;
 
-/** Schedule order of the kinds; the index + 1 of a kind is the stage reached by meeting it. */
+/** Schedule order of the LIVE kinds (manifest v3: the shard only); the index + 1 of a kind is the stage reached by meeting it. */
 export const HAZARD_EXPOSURE_KIND_ORDER: readonly HazardUnitKind[] = Object.freeze(
   HAZARD_INTRO_SCHEDULE.map((entry) => entry.unit)
 );
 
 export interface HazardExposureRecord {
   readonly v: typeof HAZARD_EXPOSURE_RECORD_VERSION;
-  /** Kinds met, 0..4: rises by one per first-encounter level cleared. */
+  /** Live kinds met, 0..HAZARD_EXPOSURE_STAGE_MAX: rises by one per first-encounter level cleared. */
   readonly stage: number;
   /** Kinds whose intro card has been shown (show-once), always in schedule order. */
   readonly introsShown: readonly HazardUnitKind[];
