@@ -33,6 +33,8 @@ export interface InFlowNoticeProps {
   readonly icon?: MechanicIconId;
   /** Optional accent (CSS colour); defaults to the icon's board colour, else the tone's. */
   readonly accent?: string;
+  /** Optional shard tone (0xRRGGBB) for a shard icon's gem; omitted = the resting gold. */
+  readonly iconShardTone?: number;
   readonly tone?: StatusBannerTone;
   /** Button label (e.g. "Got it"). No label = no button. */
   readonly actionLabel?: string;
@@ -115,7 +117,7 @@ export const mountInFlowNotice = (props: InFlowNoticeProps, ownerDocument: Docum
       well.setAttribute('aria-hidden', 'true');
       const canvas = ownerDocument.createElement('canvas');
       const dpr = ownerDocument.defaultView?.devicePixelRatio ?? 1;
-      if (paintMechanicIconCanvas(canvas as never, props.icon, NOTICE_ICON_PX, dpr)) well.append(canvas);
+      if (paintMechanicIconCanvas(canvas as never, props.icon, NOTICE_ICON_PX, dpr, undefined, props.iconShardTone)) well.append(canvas);
       banner.prepend(well);
     }
   }

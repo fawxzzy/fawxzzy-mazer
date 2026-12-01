@@ -23,7 +23,7 @@ import { drawBoardMarkers } from '../../src/render/boardTileBake';
 import { drawChipCell, resolveChipGridGeometry } from '../../src/render/chipTileGraphics';
 import { drawHazardGatesToCanvasContext } from '../../src/render/hazardGateLayer';
 import { PhaserGraphicsTileContext } from '../../src/render/phaserTileContext';
-import { drawShardCageRing, drawShardGem, resolveShardCageDotRadius, SHARD_LOOK } from '../../src/render/shardLook';
+import { drawShardCageRing, drawShardGem, resolveShardCageDotRadius, resolveShardToneAtStep, SHARD_LOOK, SHARD_TONE_REST } from '../../src/render/shardLook';
 import { designTokens, phaserMaterialAliases } from '../../src/theme/tokens';
 
 vi.mock('phaser', () => ({
@@ -160,6 +160,20 @@ describe('new registry icons are the board painters themselves', () => {
     expect(record((g) => drawMechanicIconGlyph(g, 'shard', cx, cy, BADGE_RADIUS, env))).toEqual(expected);
   });
 
+  test('shard and locked star wear the shard tone: the resting gold by default, the live tone when the env passes one', () => {
+    const tone = resolveShardToneAtStep(120);
+    expect(tone).not.toBe(SHARD_TONE_REST);
+    const toned = { ...env, shardTone: tone };
+    const gem = record((g) => {
+      chip(g);
+      drawShardGem(g, cx, cy, cell * SHARD_LOOK.gem.halfHeightOfTile, cell * SHARD_LOOK.gem.halfWidthOfTile, 1, designTokens.strokePx.hairline, tone);
+    });
+    expect(record((g) => drawMechanicIconGlyph(g, 'shard', cx, cy, BADGE_RADIUS, toned))).toEqual(gem);
+    expect(gem).not.toEqual(record((g) => drawMechanicIconGlyph(g, 'shard', cx, cy, BADGE_RADIUS, env)));
+    const ring = record((g) => drawMechanicIconGlyph(g, 'locked-star', cx, cy, BADGE_RADIUS, toned));
+    expect(JSON.stringify(ring)).toContain(String(tone));
+  });
+
   test('locked star = goal marker dimmed by the cage opacity + the board cage ring (drawShardCageRing)', () => {
     const expected = record((g) => {
       chip(g);
@@ -170,7 +184,7 @@ describe('new registry icons are the board painters themselves', () => {
         start: undefined, goal: { x: 0, y: 0 }, phase: 0, reducedMotion: true
       });
       drawShardCageRing(g, cx, cy, cell * SHARD_LOOK.cage.radiusOfTile, SHARD_LOOK.cage.dots, resolveShardCageDotRadius(cell), 0,
-        phaserMaterialAliases['line.active'], SHARD_LOOK.cage.alpha);
+        SHARD_TONE_REST, SHARD_LOOK.cage.alpha);
     });
     const actual = record((g) => drawMechanicIconGlyph(g, 'locked-star', cx, cy, BADGE_RADIUS, env));
     expect(actual).toEqual(expected);
