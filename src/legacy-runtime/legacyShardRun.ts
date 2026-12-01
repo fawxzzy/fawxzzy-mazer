@@ -11,12 +11,25 @@
  * (`onStrictMiss: 'nearest'`, `inBand` false) instead of no shards. Shards count only in order
  * (`advanceShardProgress`); the star unlocks when the last one is taken (`isStarUnlocked`).
  *
+ * WHICH cells (placement contract v2, 2026-12-01): src/mazer-core/hazards/shardPlacementRules.ts decides (a dead end
+ * off the route, a real detour, clear of both ends, spaced keys, off the HUD chip). This file adds the one input
+ * the core cannot see: on L20-L140 mazes with Switches, the dead ends whose way out passes a Switch that makes the
+ * way home at least 15% shorter once lit (rule 8, `resolveLegacyShardSwitchFlavourCells`). The rule is a pure
+ * function of the maze: it never reads how the maze was generated, so the pathing can change under it.
+ *
  * Only built while the hazard layer is on (`?lab=hazards` or the build default); the scene keeps
  * `null` otherwise, so flag-off play never reaches this file. A placement that fails or throws ships
  * the level without shards (star unlocked), never a locked star the player cannot open.
  */
-import type { HazardGraph, HazardSpec } from '../mazer-core/hazards/graphContract';
-import { advanceShardProgress, computeShardLayer, isStarUnlocked, type ShardLayerStatus } from '../mazer-core/hazards/shards';
+import type { HazardCellId, HazardGraph, HazardSpec } from '../mazer-core/hazards/graphContract';
+import {
+  SHARD_SWITCH_FLAVOR_LEVELS,
+  SHARD_SWITCH_HOME_SAVING,
+  resolveShardPlacementProfile,
+  type ShardHudKeepOut,
+  type ShardPlacementProfileId
+} from '../mazer-core/hazards/shardPlacementRules';
+import { advanceShardProgress, computeShardLayer, isStarUnlocked, shardFloorDistances, type ShardLayerStatus } from '../mazer-core/hazards/shards';
 import { createLegacyMazeHazardGraph } from './legacyHazardGraphAdapter';
 import type { LegacyMazeSnapshot, LegacyPoint } from './legacyMaze';
 
@@ -24,6 +37,38 @@ import type { LegacyMazeSnapshot, LegacyPoint } from './legacyMaze';
 const specsOnGraph = (graph: HazardGraph, specs: readonly HazardSpec[]): readonly HazardSpec[] => (
   specs.filter((spec) => (spec.kind === 'patrol' ? spec.route.every((cell) => graph.isWalkable(cell)) : graph.isWalkable(spec.cell)))
 );
+
+/**
+ * Rule 8 (Switch flavour): dead ends on the placement graph whose shortest way out from the start passes a Switch
+ * tile, where lighting that Switch (opening its wrap; every other wrap stays walled) makes the way home from the key
+ * at least `SHARD_SWITCH_HOME_SAVING` shorter. Only L20-L140 mazes with Switches; [] otherwise. Safe: placement
+ * already walls the wrap, so lighting it can only shorten the shipped route.
+ */
+export const resolveLegacyShardSwitchFlavourCells = (
+  maze: Pick<LegacyMazeSnapshot, 'grid' | 'start' | 'goal' | 'bleedGates'>,
+  level: number
+): HazardCellId[] => {
+  const gates = maze.bleedGates ?? [];
+  if (gates.length === 0 || level < SHARD_SWITCH_FLAVOR_LEVELS.from || level > SHARD_SWITCH_FLAVOR_LEVELS.to) return [];
+  const { graph, start, goal } = createLegacyMazeHazardGraph(maze);
+  const fromStart = shardFloorDistances(graph, start);
+  const toGoal = shardFloorDistances(graph, goal);
+  const found = new Set<HazardCellId>();
+  for (const gate of gates) {
+    if (gate.x < 0 || gate.y < 0 || gate.x >= graph.width || gate.y >= graph.height) continue;
+    const switchCell = graph.cellId(gate.x, gate.y);
+    if (!graph.isWalkable(switchCell) || fromStart[switchCell]! < 0) continue;
+    const fromSwitch = shardFloorDistances(graph, switchCell);
+    const lit = createLegacyMazeHazardGraph({ ...maze, bleedGates: gates.filter((other) => other !== gate) });
+    const litHome = shardFloorDistances(lit.graph, lit.goal);
+    for (let cell = 0; cell < graph.cellCount; cell += 1) {
+      if (cell === start || cell === goal || graph.degree(cell) !== 1 || fromStart[cell]! < 0 || toGoal[cell]! <= 0) continue;
+      const onWayOut = fromStart[switchCell]! + fromSwitch[cell]! === fromStart[cell]!;
+      if (onWayOut && litHome[cell]! >= 0 && litHome[cell]! <= (1 - SHARD_SWITCH_HOME_SAVING) * toGoal[cell]!) found.add(cell);
+    }
+  }
+  return [...found].sort((a, b) => a - b);
+};
 
 /** What a step onto a cell did: took the next shard, took the last one (star unlocks), or nothing. */
 export type LegacyShardArrival = 'collected' | 'unlocked' | null;
@@ -35,6 +80,15 @@ export interface LegacyShardInstallOptions {
   readonly exposureStage?: number;
   /** The specs live in play (the gate controller's Pulse Gates). */
   readonly specs: readonly HazardSpec[];
+  /**
+   * Placement profile (shardPlacementRules): `play` (default) or `menu` (never strict, count capped by board area,
+   * no HUD zone). Install still returns 'off' outside play; the menu lane flips that gate and passes `menu`.
+   */
+  readonly placementProfile?: ShardPlacementProfileId;
+  /** Override the profile's HUD zone (tiles from the top-left), e.g. from the real chip layout; null = no zone. */
+  readonly hudKeepOut?: ShardHudKeepOut | null;
+  /** Placement contract (default v2). `'v1'` is the pre-2026-12-01 pick, kept for before/after sweeps. */
+  readonly placementRule?: 'v1' | 'v2';
 }
 
 export interface LegacyShardInstallResult {
@@ -122,6 +176,7 @@ export class LegacyShardRun {
       // Every gate starts unlit (new maze, Pause > Reset level), so the wrap behind it counts as blocked: the
       // adapter walls it for any maze that carries `bleedGates` (slice 5, adapter-wide).
       const { graph, start, goal } = createLegacyMazeHazardGraph(maze);
+      const profile = resolveShardPlacementProfile(options.placementProfile ?? 'play', graph);
       const result = computeShardLayer(graph, {
         start,
         goal,
@@ -130,7 +185,10 @@ export class LegacyShardRun {
         saturationLevel: options.saturationLevel,
         exposureStage: options.exposureStage,
         specs: specsOnGraph(graph, options.specs),
-        onStrictMiss: 'nearest'
+        onStrictMiss: 'nearest',
+        placementRule: options.placementRule ?? 'v2',
+        profile: options.hudKeepOut === undefined ? profile : { ...profile, hudKeepOut: options.hudKeepOut },
+        preferredCells: resolveLegacyShardSwitchFlavourCells(maze, options.level)
       });
       this.width = graph.width;
       this.status = result.status;

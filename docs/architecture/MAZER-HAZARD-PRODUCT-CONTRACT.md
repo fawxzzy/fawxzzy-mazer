@@ -160,6 +160,21 @@ kind is met alone before it is mixed with the others.
     (`onStrictMiss: 'nearest'`) instead of no shards. The per-level rise therefore holds for the target, not for every shipped
     route: timed gates quantize the witness ticks (period 6), and one shard cannot add more than the maze's deepest branch
     (the k = 1 block L288-L337 is the weakest). Evidence: `docs/playbook-notes/2026-11-27-mazer-shard-placement-anchor.md`.
+  - **Amended 2026-12-01 (Decision, owner-approved; placement contract v2, `mazer-shard-placement-v2`):** WHICH cells is
+    a pure rule in `src/mazer-core/hazards/shardPlacementRules.ts`, a function of the maze graph only (it never reads how
+    the maze was generated, so the pathing can be redesigned under it). (1) Each key in a dead end (one exit), off every
+    shortest start -> star route. (2) Below saturation the detour is in `[max(4, min(d/4, deepest branch/2)), 0.6 d]`.
+    (3) At least `max(8, 0.2 d)` steps and 4 tiles from the start and the star. (4) Keys at least `max(12, d / (2(k+1)))`
+    steps apart, each farther from the start than the last. (5) Off a top-left HUD zone (at most 8 tiles wide), dropped
+    if it would leave no cell that passes (1), (3) and (4). (6) From saturation the strict band above is unchanged: the
+    last key is a tie-break among cells that already land in it (the dead end farthest from the star), the rule also
+    steers the earlier keys (its tiers within a slack of each leg's aim), and with up to 8 keys an in-band attempt whose
+    keys double back is held while the remaining attempts look for one that walks outward. (7) Fallback: dead end, then any corridor cell, then the 2026-11-27
+    pick; placement never fails because of the rule. (8) L20-L140 Switch mazes prefer a dead end whose way out passes the
+    Switch, where lighting it shortens the way home by at least 15%. Same seed stream; layer contract
+    `mazer-shard-layer-v2`; `placementRule: 'v1'` keeps the old pick. A `menu` profile (never strict, key count capped by
+    board area, no HUD zone) exists for the menu lane and is not wired. Evidence:
+    `docs/playbook-notes/2026-12-01-mazer-shard-placement-v2.md`.
   - k grows by one every 50 levels.
   - The solver state gains the next-shard index, which costs a small multiple of the state space.
 - Shards keep "the board always on screen" and need no camera. A route that revisits corridors exceeds the 2F-R felt limit on a fixed

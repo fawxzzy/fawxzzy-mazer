@@ -19,5 +19,6 @@ export * from './sentry';
 export * from './serialization';
 export * from './shardSolvability';
 export * from './shards';
+export * from './shardPlacementRules';
 export * from './solvability';
 export * from './validation';

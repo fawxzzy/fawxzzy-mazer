@@ -14,10 +14,22 @@ import { GEOMETRY_BUDGET_SATURATION_LEVEL } from '../../src/legacy-runtime/legac
 import { resolveLegacyHazardOverlay } from '../../src/legacy-runtime/legacyHazardOverlay';
 import type { LegacyMazeSnapshot } from '../../src/legacy-runtime/legacyMaze';
 import { runLegacyMazeGenerationJob } from '../../src/legacy-runtime/legacyMazeGenerationJob';
-import { createLegacyShardRun, type LegacyShardInstallOptions } from '../../src/legacy-runtime/legacyShardRun';
+import { measureShardQuality } from '../../scripts/analysis/lib/shardPlacementQuality';
+import {
+  createLegacyShardRun,
+  resolveLegacyShardSwitchFlavourCells,
+  type LegacyShardInstallOptions
+} from '../../src/legacy-runtime/legacyShardRun';
 import { resolveShardFirstLevel } from '../../src/legacy-runtime/legacyShardHint';
 import { createLegacyMazeHazardGraph, maskLegacyBleedGatedCells } from '../../src/legacy-runtime/legacyHazardGraphAdapter';
-import { SHARD_ROUTE_BASE, allocateHazardUnits, shardFloorDistances, validateShardRoute } from '../../src/mazer-core/hazards';
+import {
+  SHARD_ROUTE_BASE,
+  SHARD_SWITCH_HOME_SAVING,
+  allocateHazardUnits,
+  resolveShardPlacementProfile,
+  shardFloorDistances,
+  validateShardRoute
+} from '../../src/mazer-core/hazards';
 import { createLadderJobInput, PHONE_ASPECT } from './legacy-hazard-gate-fixture';
 
 /*
@@ -207,5 +219,104 @@ describe('legacy shard run on the shipped play board', () => {
     } finally {
       resetLegacyBleedGates(maze);
     }
+  });
+});
+
+/*
+ * Placement contract v2 (2026-12-01) on the shipped play board: the keys a player gets on both boards, measured
+ * with the same quality reader the sweep uses (scripts/analysis/lib/shardPlacementQuality.ts).
+ */
+describe('placement contract v2 on the shipped play board', () => {
+  const shipped = (level: number, boardIndex: number) => {
+    const viewport = SHARD_SWEEP_VIEWPORTS[boardIndex]!;
+    return { viewport, maze: runLegacyMazeGenerationJob(createShippedPlayJobInput(level, viewport, shardSweepSeed(level, boardIndex, 0))) };
+  };
+
+  test('before saturation each key is a dead end off the route with a real detour, clear of the ends and the HUD chip', () => {
+    for (const level of [30, 100, 200]) {
+      for (const boardIndex of [0, 1]) {
+        const { viewport, maze } = shipped(level, boardIndex);
+        const info = installShardsLikePlay(maze, level).run.describe();
+        expect(info.status).toBe('placed');
+        const quality = measureShardQuality(maze, info.cells, viewport);
+        for (const shard of quality.shards) {
+          expect(shard, `L${level} ${viewport.name}`).toMatchObject({ deadEnd: true, onRoute: false, underHud: false });
+          expect(shard.detour).toBeGreaterThanOrEqual(4);
+          expect(shard.detour).toBeLessThanOrEqual(Math.floor(0.6 * quality.d));
+          expect(Math.min(shard.fromStart, shard.toGoal)).toBeGreaterThanOrEqual(Math.max(8, Math.ceil(0.2 * quality.d)));
+        }
+      }
+    }
+  });
+
+  test("placementRule 'v1' still installs the old pick on the same maze (before/after sweeps)", () => {
+    const { maze } = shipped(30, 0);
+    const v1 = installShardsLikePlay(maze, 30, 'v1').run.describe();
+    const v2 = installShardsLikePlay(maze, 30).run.describe();
+    expect(v1.status).toBe('placed');
+    expect(v1.digest).not.toBe(v2.digest);
+  });
+
+  test('rule 8: on an L20-L140 Switch maze the key takes a dead end whose way out passes the Switch', () => {
+    const level = 24;
+    const { maze } = shipped(level, 0);
+    expect(maze.bleedGates?.length ?? 0).toBeGreaterThan(0);
+    const flavour = resolveLegacyShardSwitchFlavourCells(maze, level);
+    expect(flavour.length).toBeGreaterThan(0);
+    const { graph, start, goal } = createLegacyMazeHazardGraph(maze);
+    const home = shardFloorDistances(graph, goal);
+    for (const cell of flavour) {
+      expect(graph.degree(cell)).toBe(1);
+      expect(cell).not.toBe(start);
+    }
+    // Every flavour cell has a Switch on its shortest way out whose lit wrap shortens the way home by at least 15%
+    // (checked per gate: the gate on the way out is the one that must give the saving).
+    const fromStart = shardFloorDistances(graph, start);
+    const gates = maze.bleedGates!.map((gate) => {
+      const switchCell = graph.cellId(gate.x, gate.y);
+      const lit = createLegacyMazeHazardGraph({ ...maze, bleedGates: maze.bleedGates!.filter((other) => other !== gate) });
+      return { switchCell, fromSwitch: shardFloorDistances(graph, switchCell), litHome: shardFloorDistances(lit.graph, lit.goal) };
+    });
+    for (const cell of flavour) {
+      const justified = gates.some(({ switchCell, fromSwitch, litHome }) => (
+        fromStart[switchCell]! >= 0
+        && fromStart[switchCell]! + fromSwitch[cell]! === fromStart[cell]!
+        && litHome[cell]! >= 0
+        && litHome[cell]! <= (1 - SHARD_SWITCH_HOME_SAVING) * home[cell]!
+      ));
+      expect(justified).toBe(true);
+    }
+    const key = installShardsLikePlay(maze, level).run.describe().cells[0]!;
+    expect(flavour).toContain(graph.cellId(key.x, key.y));
+    // Outside L20-L140 there is no flavour.
+    expect(resolveLegacyShardSwitchFlavourCells(maze, 141)).toEqual([]);
+    expect(resolveLegacyShardSwitchFlavourCells(maze, 19)).toEqual([]);
+    expect(resolveLegacyShardSwitchFlavourCells({ ...maze, bleedGates: [] }, level)).toEqual([]);
+  });
+
+  test('menu profile hook: still off in menu mode; on a play install it caps the keys and never runs the strict rung', () => {
+    const level = 400;
+    const { maze } = shipped(level, 1);
+    const options = { ...optionsFor(maze, level), placementProfile: 'menu' as const };
+    expect(createLegacyShardRun().install(maze, { ...options, mode: 'menu' })).toEqual({ status: 'off', count: 0 });
+    const run = createLegacyShardRun();
+    const result = run.install(maze, options);
+    const { graph } = createLegacyMazeHazardGraph(maze);
+    expect(result.status).toBe('placed');
+    expect(result.count).toBeLessThanOrEqual(resolveShardPlacementProfile('menu', graph).maxCount!);
+    const play = createLegacyShardRun();
+    play.install(maze, optionsFor(maze, level));
+    expect(run.describe().digest).not.toBe(play.describe().digest);
+  });
+
+  test('a HUD zone override moves keys out of it; null drops the zone', () => {
+    const level = 100;
+    const { maze } = shipped(level, 0);
+    const base = optionsFor(maze, level);
+    const wide = createLegacyShardRun();
+    wide.install(maze, { ...base, hudKeepOut: { cols: maze.grid[0]!.length, rows: Math.floor(maze.grid.length / 2) } });
+    for (const cell of wide.describe().cells) expect(cell.y).toBeGreaterThanOrEqual(Math.floor(maze.grid.length / 2));
+    const none = createLegacyShardRun();
+    expect(none.install(maze, { ...base, hudKeepOut: null }).status).toBe('placed');
   });
 });
