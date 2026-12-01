@@ -24,6 +24,7 @@ import { createLegacyShardRun } from '../../../src/legacy-runtime/legacyShardRun
 import { resolveShardFirstLevel } from '../../../src/legacy-runtime/legacyShardHint';
 import { allocateHazardUnits } from '../../../src/mazer-core/hazards';
 import { trackForLevel } from './progressionLadderSampling';
+import { measureShardQuality, type ShardQuality } from './shardPlacementQuality';
 
 export interface ShardSweepViewport {
   readonly name: string;
@@ -108,10 +109,12 @@ export interface ShardSweepRow {
   readonly width: number;
   readonly height: number;
   readonly computeMs: number;
+  /** Placement quality of the shipped keys (dead end, detour, route, spacing, HUD); null when nothing placed. */
+  readonly quality: ShardQuality | null;
 }
 
 /** Gate controller + shard run install over a built maze, as MenuScene.installLegacyHazardGateLayer does in play. */
-export const installShardsLikePlay = (maze: LegacyMazeSnapshot, level: number) => {
+export const installShardsLikePlay = (maze: LegacyMazeSnapshot, level: number, placementRule: 'v1' | 'v2' = 'v2') => {
   const gates = createLegacyHazardGateController();
   gates.install(maze, { mode: 'play', level, playerLevel: level });
   const run = createLegacyShardRun();
@@ -120,14 +123,20 @@ export const installShardsLikePlay = (maze: LegacyMazeSnapshot, level: number) =
     mode: 'play',
     level,
     saturationLevel: GEOMETRY_BUDGET_SATURATION_LEVEL,
-    specs: gates.liveGateSpecs()
+    specs: gates.liveGateSpecs(),
+    placementRule
   }, () => performance.now());
   return { result, run, gates, ms: performance.now() - startedAt };
 };
 
-export const sweepShardLevel = (level: number, viewport: ShardSweepViewport, seed: number): ShardSweepRow => {
+export const sweepShardLevel = (
+  level: number,
+  viewport: ShardSweepViewport,
+  seed: number,
+  placementRule: 'v1' | 'v2' = 'v2'
+): ShardSweepRow => {
   const maze = runLegacyMazeGenerationJob(createShippedPlayJobInput(level, viewport, seed));
-  const { result, run, gates, ms } = installShardsLikePlay(maze, level);
+  const { result, run, gates, ms } = installShardsLikePlay(maze, level, placementRule);
   const info = run.describe();
   return {
     level,
@@ -143,7 +152,8 @@ export const sweepShardLevel = (level: number, viewport: ShardSweepViewport, see
     bleedGates: maze.bleedGates?.length ?? 0,
     width: maze.grid[0]?.length ?? 0,
     height: maze.grid.length,
-    computeMs: Math.round(ms)
+    computeMs: Math.round(ms),
+    quality: info.cells.length > 0 ? measureShardQuality(maze, info.cells, viewport) : null
   };
 };
 
