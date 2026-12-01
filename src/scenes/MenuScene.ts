@@ -7693,7 +7693,8 @@ export class MenuScene extends Phaser.Scene {
       level,
       saturationLevel: GEOMETRY_BUDGET_SATURATION_LEVEL,
       exposureStage,
-      specs: gates.liveGateSpecs()
+      specs: gates.liveGateSpecs(),
+      placementProfile: this.mode === 'play' ? 'play' : 'menu'
     }, () => performance.now());
     if (this.mode !== 'play' && gates.demoReplayActive) {
       // A Pulse Gate menu board replays the gate witness, which knows nothing about shards: no shards there.
