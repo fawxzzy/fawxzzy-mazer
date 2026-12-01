@@ -27,7 +27,7 @@ import {
   type HazardExposureRecord,
   type HazardUnitKind
 } from '../mazer-core/hazards';
-import { MOTION_LOOP_MS } from '../render/motionScale';
+import { FIRST_TIME_AUTO_DISMISS_MS } from './legacyFirstTimeCards';
 import type { HazardExposureStorage } from './legacyHazardOnboarding';
 
 const SHARD_KIND: HazardUnitKind = 'shard';
@@ -66,11 +66,15 @@ export const resolveShardFirstNotice = (count: number): ShardNoticeCopy => ({
 /** Coach-mark label beside the first shard. */
 export const SHARD_COACH_LABEL = 'Take this first';
 
-/** After the gather and burst: the star is open. */
+/**
+ * After the gather and burst: the star is open. Shown once per device (legacyShardNoticeStore.ts). It stays up as long
+ * as a first-time card (2026-12-01: it was 2.4 s, too short to read); the presenter counts the time only while the card
+ * is on screen, so a pause or the Guide does not use it up.
+ */
 export const SHARD_UNLOCKED_NOTICE: ShardNoticeCopy = Object.freeze({
   title: 'Open',
   body: 'Star unlocked. Head for the end.',
-  autoDismissMs: MOTION_LOOP_MS.blink,
+  autoDismissMs: FIRST_TIME_AUTO_DISMISS_MS,
   tone: 'success'
 });
 

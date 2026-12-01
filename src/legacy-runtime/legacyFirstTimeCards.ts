@@ -102,8 +102,15 @@ export interface FirstTimeCard {
 export const FIRST_TIME_CARD_REVISION = 1;
 export const FIRST_TIME_LEVEL_CARD_CAP = 1;
 export const FIRST_TIME_SESSION_CARD_CAP = 2;
-/** R3 / S5: a card is only acked by a move or a level end once it has been up this long. */
+/** S5: a card is only acked by a level end once it has been up this long. */
 export const FIRST_TIME_MIN_SHOWN_MS = 800;
+/**
+ * R3 tuning (2026-12-01, the spec left it "for the build"): a move closes the card only once it has been up this long.
+ * At 800 ms a player who keeps walking saw cards flash in and vanish (reproduced: "Your trail" up 845 ms on level 12),
+ * which read as a glitch. A card now holds at least 3 s through moves, then the next move closes it; the 4.5 s timeout
+ * still closes it when the player stands still.
+ */
+export const FIRST_TIME_MOVE_DISMISS_MS = 3000;
 /** R3: the notice dismisses itself after this long (and that counts as seen). */
 export const FIRST_TIME_AUTO_DISMISS_MS = 4500;
 /** R4: the coach mark outlives a dismissed notice by this long (or until the anchor is reached / the level ends). */
@@ -356,10 +363,11 @@ export const resolveFirstTimeDismiss = (
 ): FirstTimeDismissResult => {
   const active = state.active;
   if (active === null) return { state, cardId: null, outcome: null };
-  const shownLongEnough = nowMs - active.shownAtMs >= FIRST_TIME_MIN_SHOWN_MS;
+  const shownMs = nowMs - active.shownAtMs;
+  const shownLongEnough = shownMs >= FIRST_TIME_MIN_SHOWN_MS;
   let outcome: FirstTimeDismissOutcome;
   if (reason === 'action' || reason === 'timeout') outcome = 'acked';
-  else if (reason === 'move') outcome = shownLongEnough ? 'acked' : 'kept';
+  else if (reason === 'move') outcome = shownMs >= FIRST_TIME_MOVE_DISMISS_MS ? 'acked' : 'kept';
   else if (reason === 'level-end') outcome = shownLongEnough ? 'acked' : 'unacked'; // S5: no flash-and-gone.
   else outcome = 'unacked'; // replaced / closed: the player may not have read it.
 

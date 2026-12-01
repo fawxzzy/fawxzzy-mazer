@@ -29,7 +29,9 @@ export const createLegacyInFlowNoticeHost = (deps: LegacyInFlowNoticeHostDeps = 
   let hidden = false;
 
   const close = (key?: string): void => {
-    if (key !== undefined && pendingKey === key) {
+    // A keyless close drops a pending show too (2026-12-01): the shard unlock card, asked for in the same frame a
+    // first-time card took the screen, otherwise mounted after the hold closed "everything" and the two stacked.
+    if (pendingKey !== null && (key === undefined || pendingKey === key)) {
       pendingKey = null;
       token += 1;
     }

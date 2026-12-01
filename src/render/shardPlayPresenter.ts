@@ -4,9 +4,23 @@
  * (coachMarkView.ts) and in-flow notice (legacyInFlowNoticeHost.ts), and the copy (legacyShardHint.ts).
  * MenuScene keeps only call sites; it builds this only while the hazard layer is on, so flag-off play
  * never constructs any of it.
+ *
+ * Unlock notice (2026-12-01, Zac: it "pops up in every level", the pop-ups "don't stay long enough"):
+ *  - Once per device: the seen flag is injected (legacyShardNoticeStore.ts) and read from the scene's own storage,
+ *    so Level Preview writes only its in-memory sandbox. It counts as seen once it has been on screen
+ *    SHARD_UNLOCK_NOTICE_SEEN_MS; a first-time card that pushes it off sooner puts it back in the queue.
+ *  - It stays up SHARD_UNLOCKED_NOTICE.autoDismissMs of ON-SCREEN time, counted here per frame (a pause or the Guide
+ *    hides it and stops the count), not by the DOM's wall-clock timer.
+ *  - After a first-time card lets go of the notice slot it waits SHARD_NOTICE_RELEASE_GAP_MS, so the card's slide-out
+ *    finishes before the next card flickers in (two cards briefly stacked at the same spot before).
  */
 import type Phaser from 'phaser';
 import { createLegacyInFlowNoticeHost, type LegacyInFlowNoticeHost } from '../legacy-runtime/legacyInFlowNoticeHost';
+import {
+  createLegacyShardUnlockNoticeStore,
+  type LegacyShardUnlockNoticeStore,
+  type ShardNoticeStorage
+} from '../legacy-runtime/legacyShardNoticeStore';
 import { resolveLegacyHeaderControlFrame } from '../legacy-runtime/legacyHeaderControl';
 import type { LegacyMazeSnapshot, LegacyPoint } from '../legacy-runtime/legacyMaze';
 import {
@@ -25,9 +39,10 @@ import {
 } from '../legacy-runtime/legacyShardHint';
 import { centerOfCell } from './boardTileBake';
 import { CoachMarkView } from './coachMarkView';
-import { SHARD_LOCKED_GOAL_BEACON_VISIBLE, SHARD_LOOK, type ShardPoint } from './shardLook';
+import { MOTION_DURATION_MS } from './motionScale';
+import { resolveShardTone, shardToneCss, SHARD_LOCKED_GOAL_BEACON_VISIBLE, SHARD_LOOK, type ShardPoint } from './shardLook';
 import { ShardSceneLayer, type ShardBoardLayout, type ShardHudFrame } from './shardSceneLayer';
-import { designTokens, phaserMaterialAliases } from '../theme/tokens';
+import { designTokens } from '../theme/tokens';
 import { LEGACY_GUIDE_ROWS, resolveLegacyGuideHazardRow } from '../legacy-runtime/legacyGuideContent';
 import { DEFAULT_BOARD_TILE_STYLE } from './boardTileStyle';
 import type { MechanicIconId } from './mechanicIcons';
@@ -90,7 +105,23 @@ export interface ShardPlayPresenterOptions {
   readonly depth: number;
   readonly crisp?: (text: Phaser.GameObjects.Text) => void;
   readonly notices?: LegacyInFlowNoticeHost;
+  /**
+   * The unlock notice's seen flag. Omitted = the scene's own storage (MenuScene.resolveBrowserLocalStorage: Level
+   * Preview's in-memory sandbox in preview, else the device); a scene without one keeps it in memory only.
+   */
+  readonly unlockNoticeStore?: LegacyShardUnlockNoticeStore;
 }
+
+/** The structural slice of the scene the default seen store reads (the scene's private storage resolver). */
+interface ShardPresenterSceneStorageView {
+  resolveBrowserLocalStorage?: () => ShardNoticeStorage | null | undefined;
+}
+
+/** On-screen time after which the unlock notice counts as seen (the first-time cards' S5 floor). */
+export const SHARD_UNLOCK_NOTICE_SEEN_MS = 800;
+
+/** Wait after a first-time card releases the notice slot before a shard card shows (its slide-out, then a beat). */
+export const SHARD_NOTICE_RELEASE_GAP_MS = MOTION_DURATION_MS.reveal;
 
 /** The coach ring round the first shard, as a share of the tile (just outside the gem's breath). */
 export const SHARD_COACH_RING_OF_TILE = 0.72;
@@ -112,8 +143,16 @@ export class ShardPlayPresenter {
   private hintRequested = false;
   private hintPending = false;
   private coachOn = false;
-  private unlockNoticeShown = false;
+  private readonly unlockNoticeStore: LegacyShardUnlockNoticeStore;
+  /** The unlock notice while it is up: on-screen time so far and whether it already counted as seen. */
+  private unlockNotice: { visibleMs: number; marked: boolean } | null = null;
+  /** True once the unlock notice was dismissed by the player or replaced this level (not shown again this level). */
+  private unlockNoticeSpent = false;
   private noticesHeld = false;
+  /** Set when a hold ends; the next frame turns it into `noticeGapUntilMs`. */
+  private holdReleased = false;
+  private noticeGapUntilMs = 0;
+  private lastFrameMs: number | null = null;
   private lastCaged: boolean | null = null;
   private noticeTop = 0;
   private viewHeight = 0;
@@ -126,6 +165,9 @@ export class ShardPlayPresenter {
     this.layer = new ShardSceneLayer(scene, { depth: options.depth, crisp: options.crisp });
     this.coach = new CoachMarkView(scene, { depth: options.depth, crisp: options.crisp });
     this.notices = options.notices ?? createLegacyInFlowNoticeHost();
+    const view = scene as unknown as ShardPresenterSceneStorageView | null;
+    this.unlockNoticeStore = options.unlockNoticeStore
+      ?? createLegacyShardUnlockNoticeStore(() => (typeof view?.resolveBrowserLocalStorage === 'function' ? view.resolveBrowserLocalStorage() : undefined));
   }
 
   /** Board-space objects for the zoom container (under the crisp cast). */
@@ -163,23 +205,30 @@ export class ShardPlayPresenter {
     this.hintRequested = false;
     this.hintPending = false;
     this.coachOn = false;
-    this.unlockNoticeShown = false;
+    this.dropUnlockNotice();
     this.lastCaged = null;
     this.notices.close();
   }
 
   /**
    * Pause > Reset level: a new attempt at the same maze. Every shard goes back, the star locks again, and the hint,
-   * the coach mark and the unlock notice close (the first-time hint does not come back: it was already shown).
+   * the coach mark and the unlock notice close (neither comes back once seen: the first-time hint was already shown,
+   * and the unlock notice's seen flag is the device's, not the attempt's).
    */
   restartAttempt(): void {
     this.run.restart();
     this.layer.reset();
     this.hintPending = false;
     this.coachOn = false;
-    this.unlockNoticeShown = false;
+    this.dropUnlockNotice();
     this.lastCaged = null;
     this.notices.close();
+  }
+
+  /** Forget the unlock notice of this level (it was closed by us); a seen flag already written stays. */
+  private dropUnlockNotice(): void {
+    this.unlockNotice = null;
+    this.unlockNoticeSpent = false;
   }
 
   /**
@@ -193,7 +242,11 @@ export class ShardPlayPresenter {
     }
     this.noticesHeld = held;
     if (held) {
+      // Not seen long enough = it goes back in the queue and shows again once the hold ends.
+      this.unlockNotice = null;
       this.notices.close();
+    } else {
+      this.holdReleased = true;
     }
   }
 
@@ -240,6 +293,12 @@ export class ShardPlayPresenter {
 
   /** Paints this frame. Returns true when the end star's look changed (the scene redraws its dynamic board). */
   frame(input: ShardFrameInput): boolean {
+    const dt = this.lastFrameMs === null ? 0 : Math.max(0, input.nowMs - this.lastFrameMs);
+    this.lastFrameMs = input.nowMs;
+    if (this.holdReleased) {
+      this.holdReleased = false;
+      this.noticeGapUntilMs = input.nowMs + SHARD_NOTICE_RELEASE_GAP_MS;
+    }
     this.reducedMotion = input.reducedMotion;
     this.viewHeight = input.viewHeight;
     this.viewWidth = input.viewWidth;
@@ -265,7 +324,7 @@ export class ShardPlayPresenter {
     }
     // The coach mark first, so the card can keep clear of its pill too.
     this.drawCoach(input);
-    if (this.hintPending && hud !== null && !this.noticesHeld) {
+    if (this.hintPending && hud !== null && !this.noticesHeld && input.nowMs >= this.noticeGapUntilMs) {
       this.hintPending = false;
       const keepClear = [
         this.cellRect(input, input.player ?? null),
@@ -274,24 +333,55 @@ export class ShardPlayPresenter {
         this.coach.pillRect ?? null,
         ...this.mechanicCells.map((cell) => this.cellRect(input, cell))
       ];
+      const tone = resolveShardTone(input.nowMs, input.reducedMotion);
       this.showNotice(SHARD_HINT_KEYS.first, resolveShardFirstNotice(this.run.count), keepClear, () => {
         this.coachOn = false;
-      });
+      }, tone);
     }
     const visual = this.layer.goalVisual(this.run, input.nowMs, input.reducedMotion);
-    if (visual !== null && visual.noticeDue && !this.unlockNoticeShown && !this.noticesHeld) {
-      this.unlockNoticeShown = true;
+    this.tickUnlockNotice(dt, input.hudVisible);
+    if (
+      visual !== null && visual.noticeDue && this.unlockNotice === null && !this.unlockNoticeSpent && !this.noticesHeld
+      && input.nowMs >= this.noticeGapUntilMs && !this.unlockNoticeStore.isSeen()
+    ) {
       const keepClear = [
         this.cellRect(input, input.player ?? null),
         this.cellRect(input, input.goal),
         ...this.mechanicCells.map((cell) => this.cellRect(input, cell))
       ];
-      this.showNotice(SHARD_HINT_KEYS.unlocked, SHARD_UNLOCKED_NOTICE, keepClear);
+      const notice = { visibleMs: 0, marked: false };
+      this.unlockNotice = notice;
+      this.showNotice(SHARD_HINT_KEYS.unlocked, SHARD_UNLOCKED_NOTICE, keepClear, (reason) => {
+        // Closed by the player (or replaced): spent for this level. Our own closes clear `unlockNotice` first.
+        if (this.unlockNotice !== notice) return;
+        this.unlockNotice = null;
+        this.unlockNoticeSpent = true;
+        if (reason === 'action') this.markUnlockNoticeSeen(notice);
+      });
     }
     const caged = visual?.caged ?? false;
     const changed = this.lastCaged !== null && this.lastCaged !== caged;
     this.lastCaged = caged;
     return changed;
+  }
+
+  /** Counts the unlock notice's on-screen time: seen after SHARD_UNLOCK_NOTICE_SEEN_MS, closed after its dwell. */
+  private tickUnlockNotice(dt: number, onScreen: boolean): void {
+    const notice = this.unlockNotice;
+    if (notice === null || !onScreen || !this.notices.isOpen(SHARD_HINT_KEYS.unlocked)) return;
+    notice.visibleMs += dt;
+    if (notice.visibleMs >= SHARD_UNLOCK_NOTICE_SEEN_MS) this.markUnlockNoticeSeen(notice);
+    if (notice.visibleMs >= (SHARD_UNLOCKED_NOTICE.autoDismissMs ?? 0)) {
+      this.unlockNotice = null;
+      this.unlockNoticeSpent = true;
+      this.notices.close(SHARD_HINT_KEYS.unlocked);
+    }
+  }
+
+  private markUnlockNoticeSeen(notice: { marked: boolean }): void {
+    if (notice.marked) return;
+    notice.marked = true;
+    this.unlockNoticeStore.markSeen();
   }
 
   private drawCoach(input: ShardFrameInput): void {
@@ -307,12 +397,13 @@ export class ShardPlayPresenter {
       layout.originX,
       layout.originY
     );
+    const tone = resolveShardTone(input.nowMs, input.reducedMotion);
     this.coach.draw({
       anchor: { x, y },
       ringRadius: layout.tileSize * SHARD_COACH_RING_OF_TILE,
       dotRadius: Math.max(SHARD_LOOK.cage.minDotRadiusCss, layout.tileSize * SHARD_LOOK.cage.dotRadiusOfTile),
       label: SHARD_COACH_LABEL,
-      accent: phaserMaterialAliases['semantic.reward'],
+      accent: tone,
       nowMs: input.nowMs,
       reducedMotion: input.reducedMotion,
       alpha: Math.min(1, layout.alpha),
@@ -320,7 +411,7 @@ export class ShardPlayPresenter {
       minTop: this.noticeTop,
       viewWidth: input.viewWidth,
       icon: 'shard',
-      iconEnv: { boardTileStyle: DEFAULT_BOARD_TILE_STYLE, devicePixelRatio: layout.backingScale }
+      iconEnv: { boardTileStyle: DEFAULT_BOARD_TILE_STYLE, devicePixelRatio: layout.backingScale, shardTone: tone }
     });
   }
 
@@ -342,7 +433,13 @@ export class ShardPlayPresenter {
     return resolveTextCardCellRect(centre, Math.abs(next.x - centre.x));
   }
 
-  private showNotice(key: string, copy: ShardNoticeCopy, keepClear: readonly (TextCardRect | null)[], onDismiss?: () => void): void {
+  private showNotice(
+    key: string,
+    copy: ShardNoticeCopy,
+    keepClear: readonly (TextCardRect | null)[],
+    onDismiss?: (reason: string) => void,
+    shardTone?: number
+  ): void {
     const rich = SHARD_CARD_RICH[key];
     const cardWidth = resolveTextCardWidth(this.viewWidth);
     const place = resolveTextCardPlacement({
@@ -360,18 +457,21 @@ export class ShardPlayPresenter {
       heading: rich?.heading,
       icon: rich?.icon,
       tone: copy.tone,
+      // A shard card wears the frame's shard tone; the unlock card keeps the end star's own colour.
+      accent: shardTone !== undefined && rich?.icon === 'shard' ? shardToneCss(shardTone) : undefined,
+      iconShardTone: rich?.icon === 'shard' ? shardTone : undefined,
       actionLabel: copy.actionLabel,
-      autoDismissMs: copy.autoDismissMs,
+      // No DOM timer: a timed card's on-screen time is counted per frame here (tickUnlockNotice).
       topPx: place.topPx,
       bottomPx: place.bottomPx,
       reducedMotion: this.reducedMotion,
-      onDismiss: onDismiss ? () => onDismiss() : undefined
+      onDismiss: onDismiss ? (reason) => onDismiss(reason) : undefined
     });
   }
 
   /** True while something moves, so the scene keeps its frame loop busy. */
   needsFrame(nowMs: number, reducedMotion: boolean): boolean {
-    return this.run.active && (this.coachOn || this.layer.isAnimating(this.run, nowMs, reducedMotion));
+    return this.run.active && (this.coachOn || this.unlockNotice !== null || this.layer.isAnimating(this.run, nowMs, reducedMotion));
   }
 
   /** The level ended (goal reached, reset, mode change): close the hint and the coach. */

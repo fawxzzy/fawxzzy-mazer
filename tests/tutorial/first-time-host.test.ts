@@ -8,6 +8,7 @@ import {
   FIRST_TIME_AUTO_DISMISS_MS,
   FIRST_TIME_COACH_LINGER_MS,
   FIRST_TIME_MIN_SHOWN_MS,
+  FIRST_TIME_MOVE_DISMISS_MS,
   LEGACY_FIRST_TIME_LIVE_CARD_IDS,
   type FirstTimeCard,
   type FirstTimeCardId
@@ -295,12 +296,15 @@ describe('first-time host: the wrap card', () => {
     expect(high.notices.shown[0]!.bottomPx).toBeGreaterThan(0);
   });
 
-  it('a move before 800 ms keeps the card; the first move after acks it and the ring lingers 4 s', () => {
+  it('a move before 3 s keeps the card; the first move after acks it and the ring lingers 4 s', () => {
     const r = rig();
     r.frame();
     r.wrapLeft();
     r.show();
-    r.advance(FIRST_TIME_MIN_SHOWN_MS - 100);
+    r.advance(FIRST_TIME_MIN_SHOWN_MS + 100);
+    r.step({ x: 8, y: 6 });
+    expect(r.notices.isOpen()).toBe(true);
+    r.advance(FIRST_TIME_MOVE_DISMISS_MS - FIRST_TIME_MIN_SHOWN_MS - 200);
     r.step({ x: 8, y: 6 });
     expect(r.notices.isOpen()).toBe(true);
     r.advance(200);

@@ -231,6 +231,7 @@ Rules:
 - **R3 Ack moment.**
   - The card is marked seen when it is dismissed: "Got it", the first move at least 800 ms after it showed, or the 4500 ms timeout.
   - Touch cards appear while the player is moving, so the 800 ms move rule may close them too fast. The number is tuned on the options page (section 9); 800 ms is the default until then.
+  - Tuned 2026-12-01 (`FIRST_TIME_MOVE_DISMISS_MS`, 3000 ms): 800 ms closed the level 12 "Your trail" card about 845 ms after it showed while the player walked on (Zac: "the pop-ups are glitchy and too short"). A move now acks only once the card has been up 3 s; "Got it" and the 4500 ms timeout are unchanged, and S5's 800 ms level-end floor stays.
   - If the app dies while a card is up, the card shows again next time. That is acceptable.
 - **R4 Coach mark lifetime.** The coach mark stays until the player reaches the anchor, the notice is dismissed plus 4 s, or the level ends, whichever comes first. Reduced motion: the ring holds still (already in `coachMarkView`).
 - **R5 Absorb the old paths.**

@@ -135,6 +135,21 @@ describe('in-flow notice host (reusable)', () => {
     expect(mounted).toHaveLength(0);
   });
 
+  test('a keyless close drops a pending show too, so a held card never mounts late; a close for another key does not', async () => {
+    const { mounted, loadMount } = fakeMount();
+    const host = createLegacyInFlowNoticeHost({ loadMount });
+    host.show('a', props('A'));
+    expect(host.isOpen('a')).toBe(true);
+    host.close();
+    expect(host.isOpen()).toBe(false);
+    await flush();
+    expect(mounted).toHaveLength(0);
+    host.show('b', props('B'));
+    host.close('other');
+    await flush();
+    expect(mounted).toHaveLength(1);
+  });
+
   test('the player dismissing a notice forwards to its onDismiss and clears it', async () => {
     const { mounted, loadMount } = fakeMount();
     const host = createLegacyInFlowNoticeHost({ loadMount });

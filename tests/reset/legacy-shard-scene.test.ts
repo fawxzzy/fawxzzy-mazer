@@ -12,7 +12,7 @@ import { GEOMETRY_BUDGET_SATURATION_LEVEL } from '../../src/legacy-runtime/legac
 import { resolveLegacyHazardOverlay } from '../../src/legacy-runtime/legacyHazardOverlay';
 import { runLegacyMazeGenerationJob } from '../../src/legacy-runtime/legacyMazeGenerationJob';
 import { createLegacyShardRun, type LegacyShardInstallOptions } from '../../src/legacy-runtime/legacyShardRun';
-import { ShardPlayPresenter, type ShardFrameInput } from '../../src/render/shardPlayPresenter';
+import { SHARD_NOTICE_RELEASE_GAP_MS, ShardPlayPresenter, type ShardFrameInput } from '../../src/render/shardPlayPresenter';
 import { createLadderJobInput, PHONE_ASPECT } from './legacy-hazard-gate-fixture';
 
 vi.mock('phaser', () => ({
@@ -329,7 +329,12 @@ describe('ShardPlayPresenter state (paint layers stubbed)', () => {
     p.holdNotices(true); // no change, no second close
     expect(log.filter((entry) => entry === 'close:*')).toHaveLength(closesBefore + 1);
     p.holdNotices(false);
+    // The first-time card is still sliding out: the hint waits out the release gap so the two never overlap.
     p.frame(frameInput(maze, true));
+    expect(host.isOpen(SHARD_HINT_KEYS.first)).toBe(false);
+    p.frame({ ...frameInput(maze, true), nowMs: SHARD_NOTICE_RELEASE_GAP_MS - 1 });
+    expect(host.isOpen(SHARD_HINT_KEYS.first)).toBe(false);
+    p.frame({ ...frameInput(maze, true), nowMs: SHARD_NOTICE_RELEASE_GAP_MS });
     expect(host.isOpen(SHARD_HINT_KEYS.first)).toBe(true);
     for (const cell of cells.slice(1)) p.arrive(cell, 0);
     expect(p.goalLocked).toBe(false);
