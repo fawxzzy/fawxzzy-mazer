@@ -24,7 +24,7 @@ import { centerOfCell } from '../render/boardTileBake';
 import { DEFAULT_BOARD_TILE_STYLE } from '../render/boardTileStyle';
 import { CoachMarkView } from '../render/coachMarkView';
 import { MECHANIC_ICON_ACCENT, type MechanicIconId } from '../render/mechanicIcons';
-import { SHARD_LOOK } from '../render/shardLook';
+import { resolveShardTone, SHARD_LOOK, shardToneCss } from '../render/shardLook';
 import {
   estimateTextCardHeight,
   resolveTextCardCellRect,
@@ -78,6 +78,21 @@ export const FIRST_TIME_CARD_ICON: Readonly<Partial<Record<FirstTimeCardId, Mech
   'tip.trail': 'trail',
   'level-1.goal': 'goal'
 });
+
+/**
+ * Cards that wear the live shard tone (2026-12-01, Zac: the shard's connected colour materials shift with it): the
+ * Shard card's icon, accent and coach ring follow the rainbow; reduced motion holds the resting gold. Other cards keep
+ * their fixed accents.
+ */
+const SHARD_TONE_CARDS: ReadonlySet<FirstTimeCardId> = new Set<FirstTimeCardId>(['mechanic.locked-gate']);
+
+/** How often (ms) the open Shard card is recoloured; the icon repaint is a small canvas, so a few times a second. */
+export const FIRST_TIME_SHARD_TONE_REFRESH_MS = 200;
+
+/** The shard tone a card wears now, or null for a card with a fixed accent. */
+export const resolveLegacyFirstTimeCardShardTone = (cardId: FirstTimeCardId, nowMs: number, reducedMotion: boolean): number | null => (
+  SHARD_TONE_CARDS.has(cardId) ? resolveShardTone(nowMs, reducedMotion) : null
+);
 
 /** The notice props this host sends (the rich layout: heading + icon). */
 export type LegacyFirstTimeNoticeProps = InFlowNoticeProps;
@@ -372,6 +387,8 @@ export const createLegacyFirstTimeCardController = (deps: LegacyFirstTimeCardCon
   let coach: CoachState | null = null;
   let visibleMs = 0;
   let lastNowMs = 0;
+  /** When the open card was last recoloured to the shard tone (shard-tone cards only). */
+  let lastToneMs = 0;
   let destroyed = false;
   /** Switches already lit when last looked at; null = not looked at on this level yet (sync without firing). */
   let knownLitSwitches: Set<string> | null = null;
@@ -455,6 +472,7 @@ export const createLegacyFirstTimeCardController = (deps: LegacyFirstTimeCardCon
       action: notice.actionLabel !== undefined,
       keepClear
     });
+    const shardTone = resolveLegacyFirstTimeCardShardTone(card.id, input.nowMs, input.reducedMotion);
     const props: LegacyFirstTimeNoticeProps = {
       title: notice.marker,
       heading: notice.heading,
@@ -465,10 +483,12 @@ export const createLegacyFirstTimeCardController = (deps: LegacyFirstTimeCardCon
       topPx: spot.topPx,
       bottomPx: spot.bottomPx,
       reducedMotion: input.reducedMotion,
-      onDismiss: onNoticeDismiss
+      onDismiss: onNoticeDismiss,
+      ...(shardTone === null ? {} : { accent: shardToneCss(shardTone), iconShardTone: shardTone })
     };
     shownCardId = card.id;
     visibleMs = 0;
+    lastToneMs = input.nowMs;
     deps.notices.show(FIRST_TIME_NOTICE_KEY, props);
   };
 
@@ -567,6 +587,13 @@ export const createLegacyFirstTimeCardController = (deps: LegacyFirstTimeCardCon
       if (visible && (coach === null || coach.drawn)) showPending(input);
       if (shownCardId !== null && s.activeCard() !== null && visible) {
         visibleMs += dt;
+        if (!input.reducedMotion && input.nowMs - lastToneMs >= FIRST_TIME_SHARD_TONE_REFRESH_MS) {
+          const tone = resolveLegacyFirstTimeCardShardTone(shownCardId, input.nowMs, false);
+          if (tone !== null) {
+            lastToneMs = input.nowMs;
+            deps.notices.setShardTone?.(FIRST_TIME_NOTICE_KEY, tone);
+          }
+        }
         // R3: 4500 ms of the card on screen (a pause does not count), then it goes and counts as seen.
         if (visibleMs >= FIRST_TIME_AUTO_DISMISS_MS) {
           s.dismiss('timeout', input.nowMs);
@@ -649,7 +676,8 @@ const COACH_ACCENT: Readonly<Partial<Record<FirstTimeCardId, number>>> = Object.
   'mechanic.switch': phaserMaterialAliases['semantic.info'],
   // The goal ring takes the end star's own colour (the goal icon's accent), so it reads as "these stars".
   'level-1.goal': MECHANIC_ICON_ACCENT.goal,
-  // The hazard cards ring in their icon's accent: the shard gold the shards-lane coach used, the Pulse Gate colour.
+  // The hazard cards ring in their icon's accent: the shard gold (the reduced-motion rest; with motion the Shard ring
+  // follows the live shard tone, see resolveLegacyFirstTimeCardShardTone), the Pulse Gate colour.
   'mechanic.locked-gate': MECHANIC_ICON_ACCENT['locked-star'],
   'mechanic.pulse-gate': MECHANIC_ICON_ACCENT['pulse-gate']
 });
@@ -763,12 +791,13 @@ const installSceneHost = (scene: Phaser.Scene): SceneHost | null => {
       coachView.draw(null);
       return;
     }
+    const coachTone = resolveLegacyFirstTimeCardShardTone(draw.cardId, time, reducedMotion);
     coachView.draw({
       anchor: { x: local.x, y: local.y },
       ringRadius: local.tile * SHARD_COACH_RING_OF_TILE,
       dotRadius: Math.max(SHARD_LOOK.cage.minDotRadiusCss, local.tile * SHARD_LOOK.cage.dotRadiusOfTile),
       label: resolveLegacyFirstTimeCoachLabel(draw.label, cellScreen(draw.anchor)?.y ?? null, noticeTop),
-      accent: COACH_ACCENT[draw.cardId] ?? phaserMaterialAliases['semantic.info'],
+      accent: coachTone ?? COACH_ACCENT[draw.cardId] ?? phaserMaterialAliases['semantic.info'],
       nowMs: time,
       reducedMotion,
       alpha: 1,
@@ -779,7 +808,11 @@ const installSceneHost = (scene: Phaser.Scene): SceneHost | null => {
       minTop: noticeTop,
       viewWidth: layout?.width ?? 0,
       icon: FIRST_TIME_CARD_ICON[draw.cardId],
-      iconEnv: { boardTileStyle: DEFAULT_BOARD_TILE_STYLE, devicePixelRatio: view.boardTileLayer?.currentBake?.scale ?? 1 },
+      iconEnv: {
+        boardTileStyle: DEFAULT_BOARD_TILE_STYLE,
+        devicePixelRatio: view.boardTileLayer?.currentBake?.scale ?? 1,
+        ...(coachTone === null ? {} : { shardTone: coachTone })
+      },
       // The pill never sits on the player (a Pulse Gate ring is always one cell from them).
       avoid: view.player ? cellRect(view.player, TEXT_CARD_MARKER_HALO_OF_TILE) : null
     });

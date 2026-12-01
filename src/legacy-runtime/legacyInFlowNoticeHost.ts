@@ -14,7 +14,12 @@ export interface LegacyInFlowNoticeHost {
   show(key: string, props: InFlowNoticeProps): void;
   /** Closes the open notice; with a key, only if it is that one. */
   close(key?: string): void;
+  /** Open or still loading its chunk. */
   isOpen(key?: string): boolean;
+  /** Mounted (on the page), not just asked for; optional so a test double may leave it out (then isOpen stands in). */
+  isShown?(key?: string): boolean;
+  /** Recolours the open notice with this key to a shard tone (cards shown with iconShardTone; others ignore it). */
+  setShardTone?(key: string, tone: number): void;
   /** Hides the open notice (and any shown while hidden) without closing it, e.g. while a pause or the Guide is up. */
   setHidden(hidden: boolean): void;
   destroy(): void;
@@ -29,7 +34,9 @@ export const createLegacyInFlowNoticeHost = (deps: LegacyInFlowNoticeHostDeps = 
   let hidden = false;
 
   const close = (key?: string): void => {
-    if (key !== undefined && pendingKey === key) {
+    // A keyless close drops a pending show too (2026-12-01): the shard unlock card, asked for in the same frame a
+    // first-time card took the screen, otherwise mounted after the hold closed "everything" and the two stacked.
+    if (pendingKey !== null && (key === undefined || pendingKey === key)) {
       pendingKey = null;
       token += 1;
     }
@@ -68,6 +75,10 @@ export const createLegacyInFlowNoticeHost = (deps: LegacyInFlowNoticeHostDeps = 
     },
     close,
     isOpen: (key) => (current !== null && (key === undefined || current.key === key)) || (pendingKey !== null && (key === undefined || pendingKey === key)),
+    isShown: (key) => current !== null && (key === undefined || current.key === key),
+    setShardTone: (key, tone) => {
+      if (current !== null && current.key === key) current.handle.setShardTone?.(tone);
+    },
     setHidden: (next) => {
       if (next === hidden) return;
       hidden = next;

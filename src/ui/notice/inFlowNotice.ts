@@ -3,6 +3,7 @@ import './inFlowNotice.css';
 import { createStatusBanner, type StatusBannerTone } from '../dom/StatusBanner';
 import { NEON_TEXT_SKIN } from '../skin/neonTextSkin';
 import { paintMechanicIconCanvas, resolveMechanicIconAccentCss, type MechanicIconId } from '../../render/mechanicIcons';
+import { shardToneCss } from '../../render/shardLook';
 
 /**
  * In-flow notice (reusable): one calm kit StatusBanner floating at the top of the play view, under the header
@@ -33,6 +34,11 @@ export interface InFlowNoticeProps {
   readonly icon?: MechanicIconId;
   /** Optional accent (CSS colour); defaults to the icon's board colour, else the tone's. */
   readonly accent?: string;
+  /**
+   * Optional shard tone (0xRRGGBB) for a shard icon's gem; omitted = the resting gold. Given, the card follows the
+   * shard: `setShardTone` repaints the icon and, unless `accent` was set to something else, the accent.
+   */
+  readonly iconShardTone?: number;
   readonly tone?: StatusBannerTone;
   /** Button label (e.g. "Got it"). No label = no button. */
   readonly actionLabel?: string;
@@ -56,6 +62,8 @@ export interface InFlowNoticeHandle {
   isOpen(): boolean;
   /** Hides or shows the notice without closing it (hidden = not seen, not read out, no taps; timers keep running). */
   setHidden(hidden: boolean): void;
+  /** Recolours a card shown with `iconShardTone` (icon gem and accent) to the shard's current tone; no-op otherwise. */
+  setShardTone?(tone: number): void;
 }
 
 export const IN_FLOW_NOTICE_HOST_CLASS = 'mazer-inflow-notice-host';
@@ -105,6 +113,7 @@ export const mountInFlowNotice = (props: InFlowNoticeProps, ownerDocument: Docum
   const marker = banner.querySelector('.mazer-status-banner__marker');
   const message = banner.querySelector('.mazer-status-banner__message');
   let heading: HTMLElement | null = null;
+  let iconCanvas: HTMLCanvasElement | null = null;
   if (rich) {
     heading = ownerDocument.createElement('span');
     heading.className = 'mazer-status-banner__heading';
@@ -115,7 +124,10 @@ export const mountInFlowNotice = (props: InFlowNoticeProps, ownerDocument: Docum
       well.setAttribute('aria-hidden', 'true');
       const canvas = ownerDocument.createElement('canvas');
       const dpr = ownerDocument.defaultView?.devicePixelRatio ?? 1;
-      if (paintMechanicIconCanvas(canvas as never, props.icon, NOTICE_ICON_PX, dpr)) well.append(canvas);
+      if (paintMechanicIconCanvas(canvas as never, props.icon, NOTICE_ICON_PX, dpr, undefined, props.iconShardTone)) {
+        well.append(canvas);
+        iconCanvas = canvas;
+      }
       banner.prepend(well);
     }
   }
@@ -150,5 +162,16 @@ export const mountInFlowNotice = (props: InFlowNoticeProps, ownerDocument: Docum
     // visibility (not display or [hidden]): the host's flex layout stays put and the banner leaves the a11y tree.
     host.style.visibility = hidden ? 'hidden' : '';
   };
-  return { element: banner, close, isOpen: () => open, setHidden };
+  const followsShard = props.iconShardTone !== undefined;
+  const accentFollowsShard = followsShard && (props.accent === undefined || props.accent === shardToneCss(props.iconShardTone ?? 0));
+  let lastTone = props.iconShardTone;
+  const setShardTone = (tone: number): void => {
+    if (!open || !followsShard || tone === lastTone) return;
+    lastTone = tone;
+    if (accentFollowsShard) banner.style.setProperty('--mazer-neon-accent', shardToneCss(tone));
+    if (iconCanvas && props.icon) {
+      paintMechanicIconCanvas(iconCanvas as never, props.icon, NOTICE_ICON_PX, ownerDocument.defaultView?.devicePixelRatio ?? 1, undefined, tone);
+    }
+  };
+  return { element: banner, close, isOpen: () => open, setHidden, setShardTone };
 };

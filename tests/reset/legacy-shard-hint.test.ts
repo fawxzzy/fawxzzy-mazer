@@ -71,15 +71,16 @@ describe('shard hint', () => {
 
 describe('in-flow notice host (reusable)', () => {
   const fakeMount = () => {
-    type Entry = { props: InFlowNoticeProps; closed: InFlowNoticeDismissReason | null; hidden: boolean };
+    type Entry = { props: InFlowNoticeProps; closed: InFlowNoticeDismissReason | null; hidden: boolean; tones: number[] };
     const mounted: Entry[] = [];
     const mountInFlowNotice = (props: InFlowNoticeProps): InFlowNoticeHandle => {
-      const entry: Entry = { props, closed: null, hidden: false };
+      const entry: Entry = { props, closed: null, hidden: false, tones: [] };
       mounted.push(entry);
       return {
         element: {} as HTMLElement,
         isOpen: () => entry.closed === null,
         setHidden: (hidden: boolean) => { entry.hidden = hidden; },
+        setShardTone: (tone: number) => { entry.tones.push(tone); },
         close: (reason?: InFlowNoticeDismissReason) => {
           if (entry.closed !== null) return;
           entry.closed = reason ?? 'closed';
@@ -105,6 +106,26 @@ describe('in-flow notice host (reusable)', () => {
     host.close('a');
     expect(host.isOpen()).toBe(false);
     expect(mounted[0]!.closed).toBe('closed');
+  });
+
+  test('isShown is true only once the card is mounted (isOpen also covers the chunk still loading); setShardTone goes to the named card only', async () => {
+    const { mounted, loadMount } = fakeMount();
+    const host = createLegacyInFlowNoticeHost({ loadMount });
+    host.show('a', props('A'));
+    expect(host.isOpen('a')).toBe(true);
+    expect(host.isShown!('a')).toBe(false);
+    host.setShardTone!('a', 0x123456);
+    await flush();
+    expect(host.isShown!('a')).toBe(true);
+    expect(host.isShown!('b')).toBe(false);
+    expect(host.isShown!()).toBe(true);
+    host.setShardTone!('b', 0x111111);
+    host.setShardTone!('a', 0x222222);
+    expect(mounted[0]!.tones).toEqual([0x222222]);
+    host.close('a');
+    expect(host.isShown!('a')).toBe(false);
+    host.setShardTone!('a', 0x333333);
+    expect(mounted[0]!.tones).toEqual([0x222222]);
   });
 
   test('a new notice replaces the open one', async () => {
@@ -133,6 +154,21 @@ describe('in-flow notice host (reusable)', () => {
     host.show('c', props('C'));
     await flush();
     expect(mounted).toHaveLength(0);
+  });
+
+  test('a keyless close drops a pending show too, so a held card never mounts late; a close for another key does not', async () => {
+    const { mounted, loadMount } = fakeMount();
+    const host = createLegacyInFlowNoticeHost({ loadMount });
+    host.show('a', props('A'));
+    expect(host.isOpen('a')).toBe(true);
+    host.close();
+    expect(host.isOpen()).toBe(false);
+    await flush();
+    expect(mounted).toHaveLength(0);
+    host.show('b', props('B'));
+    host.close('other');
+    await flush();
+    expect(mounted).toHaveLength(1);
   });
 
   test('the player dismissing a notice forwards to its onDismiss and clears it', async () => {
@@ -251,6 +287,31 @@ describe('in-flow notice DOM (reusable)', () => {
     expect(banner.querySelector('.mazer-status-banner__marker')!.textContent).toBe('New');
     expect(banner.querySelector('.mazer-status-banner__message')!.textContent).toBe('Take the 3 shards in order.');
     handle.close();
+  });
+
+  test('a card shown with a shard tone follows it: setShardTone recolours the accent (and repaints the icon); fixed accents and plain cards stay put', async () => {
+    const { mountInFlowNotice } = await import('../../src/ui/notice/inFlowNotice');
+    const { shardToneCss } = await import('../../src/render/shardLook');
+    const { doc } = fakeDocument(false);
+    const live = mountInFlowNotice({ title: 'New', heading: 'Shard', icon: 'locked-star', body: 'b', topPx: 0, reducedMotion: false, iconShardTone: 0xff0000, accent: shardToneCss(0xff0000) }, doc);
+    const liveBanner = live.element as unknown as FakeElement;
+    expect(liveBanner.style['--mazer-neon-accent']).toBe('#ff0000');
+    live.setShardTone!(0x00ff00);
+    expect(liveBanner.style['--mazer-neon-accent']).toBe('#00ff00');
+    live.close();
+    live.setShardTone!(0x0000ff);
+    expect(liveBanner.style['--mazer-neon-accent']).toBe('#00ff00');
+
+    const fixed = mountInFlowNotice({ heading: 'Shard', icon: 'locked-star', body: 'b', topPx: 0, reducedMotion: false, iconShardTone: 0xff0000, accent: '#abcdef' }, doc);
+    fixed.setShardTone!(0x00ff00);
+    expect((fixed.element as unknown as FakeElement).style['--mazer-neon-accent']).toBe('#abcdef');
+    fixed.close();
+
+    const plain = mountInFlowNotice({ heading: 'Wrap', icon: 'shard', body: 'b', topPx: 0, reducedMotion: false }, doc);
+    const before = (plain.element as unknown as FakeElement).style['--mazer-neon-accent'];
+    plain.setShardTone!(0x00ff00);
+    expect((plain.element as unknown as FakeElement).style['--mazer-neon-accent']).toBe(before);
+    plain.close();
   });
 
   test('plain card keeps the old structure; reduced motion drops the running rim', async () => {
