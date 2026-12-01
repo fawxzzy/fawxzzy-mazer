@@ -269,11 +269,23 @@ describe('placement contract v2 on the shipped play board', () => {
       expect(graph.degree(cell)).toBe(1);
       expect(cell).not.toBe(start);
     }
-    // Lighting the Switch shortens the way home by at least 15% from every flavour cell.
-    const gate = maze.bleedGates![0]!;
-    const lit = createLegacyMazeHazardGraph({ ...maze, bleedGates: maze.bleedGates!.filter((other) => other !== gate) });
-    const litHome = shardFloorDistances(lit.graph, lit.goal);
-    for (const cell of flavour) expect(litHome[cell]!).toBeLessThanOrEqual((1 - SHARD_SWITCH_HOME_SAVING) * home[cell]!);
+    // Every flavour cell has a Switch on its shortest way out whose lit wrap shortens the way home by at least 15%
+    // (checked per gate: the gate on the way out is the one that must give the saving).
+    const fromStart = shardFloorDistances(graph, start);
+    const gates = maze.bleedGates!.map((gate) => {
+      const switchCell = graph.cellId(gate.x, gate.y);
+      const lit = createLegacyMazeHazardGraph({ ...maze, bleedGates: maze.bleedGates!.filter((other) => other !== gate) });
+      return { switchCell, fromSwitch: shardFloorDistances(graph, switchCell), litHome: shardFloorDistances(lit.graph, lit.goal) };
+    });
+    for (const cell of flavour) {
+      const justified = gates.some(({ switchCell, fromSwitch, litHome }) => (
+        fromStart[switchCell]! >= 0
+        && fromStart[switchCell]! + fromSwitch[cell]! === fromStart[cell]!
+        && litHome[cell]! >= 0
+        && litHome[cell]! <= (1 - SHARD_SWITCH_HOME_SAVING) * home[cell]!
+      ));
+      expect(justified).toBe(true);
+    }
     const key = installShardsLikePlay(maze, level).run.describe().cells[0]!;
     expect(flavour).toContain(graph.cellId(key.x, key.y));
     // Outside L20-L140 there is no flavour.

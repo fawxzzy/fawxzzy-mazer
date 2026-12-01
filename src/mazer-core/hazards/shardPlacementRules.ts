@@ -11,9 +11,12 @@
  * 3. Clear of both ends: at least `max(8, d/5)` steps AND 4 tiles from the start and from the star.
  * 4. Several keys: each pair at least `max(12, d / (2 (k + 1)))` steps apart, and each key farther from the start
  *    than the one before it (the route does not double back).
- * 5. Not under the HUD chip (top-left zone from the profile); dropped when it would remove every candidate.
- * 6. From saturation on (strict per-level rung) the rule is ONLY a tie-break among cells that already land in the
- *    exact band: the farthest qualifying key from the star wins (out-and-back). The rung itself is untouched.
+ * 5. Not under the HUD chip (top-left zone from the profile); dropped when it would leave no cell that passes
+ *    rules 1, 3 and 4.
+ * 6. From saturation on (strict per-level rung) the band itself is untouched. The final key is a tie-break among
+ *    cells that already land in the exact band (the farthest qualifying key from the star wins: out-and-back);
+ *    the rule also steers the earlier keys (tiers within a slack of each leg's aim) and, up to
+ *    `SHARD_OUTWARD_SEARCH_MAX_KEYS` keys, prefers an in-band attempt whose keys walk outward.
  * 7. Fallback: dead end -> any qualifying corridor cell -> the v1 rule (old band, seeded pick, nearest route).
  * 8. Switch flavour (L20-L140 mazes with Switches): the caller may pass preferred dead ends (a Switch on the way out
  *    whose wrap makes the way home at least 15% shorter); they win inside the dead-end tier.
@@ -255,10 +258,11 @@ export const createShardPlacementRules = (graph: HazardGraph, options: CreateSha
     fromStart,
     toGoal,
     rankCandidates(candidates, prefix) {
-      // Rule 5 first: drop HUD cells unless that would drop every candidate.
-      const clear = candidates.filter((cell) => !hudCells.has(cell));
-      const pool = clear.length > 0 ? clear : candidates;
-      const corridor = pool.filter((cell) => qualifies(cell, prefix));
+      // Rules 1, 3, 4 first; then rule 5 drops HUD cells unless that would empty the rule-passing pool (so a
+      // qualifying cell under the HUD still beats the v1 fallback).
+      const passing = candidates.filter((cell) => qualifies(cell, prefix));
+      const clear = passing.filter((cell) => !hudCells.has(cell));
+      const corridor = clear.length > 0 ? clear : passing;
       const deadEnds = corridor.filter((cell) => graph.degree(cell) === 1);
       const flavour = deadEnds.filter((cell) => preferredCells.has(cell));
       return [flavour, deadEnds, corridor].filter((tier, index, tiers) => (

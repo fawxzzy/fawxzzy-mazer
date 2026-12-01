@@ -80,6 +80,12 @@ const SHARD_PICK_POOL = 6;
  */
 const SHARD_PREFIX_SLACK_SHARE = 0.25;
 const SHARD_PREFIX_SLACK_MIN = 8;
+/**
+ * v2 rule 4: the outward-order search (hold an in-band attempt whose keys double back, keep trying) runs only up to
+ * this many keys. Above it a fully outward order almost never turns up (sweep 2026-12-01: 1 of 66 runs with 10-15
+ * keys) while every retry costs a placement, so the first verified attempt ships, as in v1.
+ */
+export const SHARD_OUTWARD_SEARCH_MAX_KEYS = 8;
 
 /** The locked-star rule: progress after the player arrives on `cell`. Shards count only in order. */
 export const advanceShardProgress = resolveShardProgressAfter;
@@ -544,10 +550,12 @@ export const computeShardLayer = (graph: HazardGraph, options: ComputeShardLayer
   const keepNearest = plan.strict && options.onStrictMiss === 'nearest';
   const candidates: { readonly shards: readonly HazardCellId[]; readonly tour: number; readonly gap: number; readonly attempt: number }[] = [];
   let expectedWaits = 0;
-  // v2 rule 4 on several keys: an in-band attempt whose keys double back toward the start is held while the
-  // remaining attempts look for one that walks outward; the first verified attempt ships when none does.
+  // v2 rule 4 on several keys (up to SHARD_OUTWARD_SEARCH_MAX_KEYS): an in-band attempt whose keys double back
+  // toward the start is held while the remaining attempts look for one that walks outward; the first verified
+  // attempt ships when none does.
+  const searchOutward = rules !== undefined && plan.count <= SHARD_OUTWARD_SEARCH_MAX_KEYS;
   const walksOutward = (shards: readonly HazardCellId[]): boolean => (
-    rules === undefined || shards.every((cell, index) => index === 0 || rules.fromStart[cell]! > rules.fromStart[shards[index - 1]!]!)
+    rules === undefined || !searchOutward || shards.every((cell, index) => index === 0 || rules.fromStart[cell]! > rules.fromStart[shards[index - 1]!]!)
   );
   let heldBack: ShardLayerResult | null = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -582,6 +590,9 @@ export const computeShardLayer = (graph: HazardGraph, options: ComputeShardLayer
       candidates.push({ shards: placement.shards, tour: placement.tour, gap, attempt });
       continue;
     }
+    // Once an attempt is held, a later one only matters if it walks outward: skip the verdict for one that does
+    // not (the shipped cells are the same; the skipped attempt leaves no rejection code).
+    if (heldBack !== null && !walksOutward(placement.shards)) continue;
     const result = verify(placement.shards, placement.tour, plan.strict);
     if (typeof result !== 'string') {
       if (walksOutward(result.shards)) return result;

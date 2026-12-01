@@ -112,11 +112,23 @@ describe('placement contract v2: the rule on a real maze', () => {
     expect(tiers[1]).toEqual(deadEnds);
   });
 
-  test('rule 5 drops out when the HUD zone would remove every candidate', () => {
+  test('rule 5 drops out only when the HUD zone would leave no cell that passes rules 1, 3 and 4', () => {
+    // A tall zone (the top half) so the zone holds qualifying cells and the route runs outside it.
+    const rules = createShardPlacementRules(graph, { start, goal, count: 1, profile: { ...play, hudKeepOut: { cols: graph.width, rows: 20 } } });
     const zone = [...rules.hudCells];
     expect(zone.length).toBeGreaterThan(0);
     const inZone = zone.filter((cell) => graph.isWalkable(cell));
-    expect(rules.rankCandidates(inZone, []).flat().every((cell) => rules.hudCells.has(cell))).toBe(true);
+    const qualifyingInZone = rules.rankCandidates(inZone, []).flat();
+    expect(qualifyingInZone.length).toBeGreaterThan(0);
+    expect(qualifyingInZone.every((cell) => rules.hudCells.has(cell))).toBe(true);
+    // Cells outside the zone that all fail the rule (on the route) do not shut the zone's qualifying cells out:
+    // the qualifying cell under the HUD beats the v1 fallback.
+    const route = all.filter((cell) => !rules.hudCells.has(cell) && rules.fromStart[cell]! + rules.toGoal[cell]! === rules.startGoalDistance);
+    expect(route.length).toBeGreaterThan(0);
+    expect(rules.rankCandidates([...route, ...inZone], [])).toEqual(rules.rankCandidates(inZone, []));
+    // A qualifying cell outside the zone still wins over the zone.
+    const outside = rules.rankCandidates(all, []).flat();
+    expect(rules.rankCandidates([...outside, ...inZone], []).flat().some((cell) => rules.hudCells.has(cell))).toBe(false);
   });
 
   test('rule 4: a later key keeps the pair spacing and never doubles back toward the start', () => {
@@ -233,6 +245,18 @@ describe('computeShardLayer on contract v2', () => {
     // A strict miss still fails by default and ships the nearest route only when asked (same as v1).
     const strict = computeShardLayer(graph, { start, goal, mazeSeed: 4242, level: 288, saturationLevel: 288, specs: NO_SPECS });
     expect(strict).toMatchObject({ status: 'failed', shards: [], digest: '' });
+    // A star the start cannot reach (here the border wall cell) places nothing under either rule, even with 'nearest'.
+    const walled = graph.cellId(0, 0);
+    expect(graph.isWalkable(walled)).toBe(false);
+    expect(shardFloorDistances(graph, start)[walled]).toBeLessThan(0);
+    for (const level of [60, 400]) {
+      for (const placementRule of ['v1', 'v2'] as const) {
+        const layer = computeShardLayer(graph, {
+          start, goal: walled, mazeSeed: 4242, level, saturationLevel: 288, specs: NO_SPECS, onStrictMiss: 'nearest', placementRule
+        });
+        expect(layer).toMatchObject({ status: 'failed', shards: [], digest: '' });
+      }
+    }
   });
 
   test('menu profile: never strict, key count capped by the board, rule-2 band at every level', () => {
