@@ -123,6 +123,12 @@ export const SHARD_UNLOCK_NOTICE_SEEN_MS = 800;
 /** Wait after a first-time card releases the notice slot before a shard card shows (its slide-out, then a beat). */
 export const SHARD_NOTICE_RELEASE_GAP_MS = MOTION_DURATION_MS.reveal;
 
+/**
+ * Most frame time one frame may add to the notice's on-screen clock. A tab coming back from the background hands the
+ * next frame a gap of seconds; uncapped, that one frame would spend the whole dwell and mark the card seen unread.
+ */
+export const SHARD_NOTICE_MAX_FRAME_MS = 100;
+
 /** The coach ring round the first shard, as a share of the tile (just outside the gem's breath). */
 export const SHARD_COACH_RING_OF_TILE = 0.72;
 
@@ -293,7 +299,7 @@ export class ShardPlayPresenter {
 
   /** Paints this frame. Returns true when the end star's look changed (the scene redraws its dynamic board). */
   frame(input: ShardFrameInput): boolean {
-    const dt = this.lastFrameMs === null ? 0 : Math.max(0, input.nowMs - this.lastFrameMs);
+    const dt = this.lastFrameMs === null ? 0 : Math.min(SHARD_NOTICE_MAX_FRAME_MS, Math.max(0, input.nowMs - this.lastFrameMs));
     this.lastFrameMs = input.nowMs;
     if (this.holdReleased) {
       this.holdReleased = false;
@@ -365,10 +371,15 @@ export class ShardPlayPresenter {
     return changed;
   }
 
-  /** Counts the unlock notice's on-screen time: seen after SHARD_UNLOCK_NOTICE_SEEN_MS, closed after its dwell. */
+  /**
+   * Counts the unlock notice's on-screen time: seen after SHARD_UNLOCK_NOTICE_SEEN_MS, closed after its dwell. The
+   * clock starts once the card is mounted, not while its chunk loads (a host without isShown falls back to isOpen).
+   */
   private tickUnlockNotice(dt: number, onScreen: boolean): void {
     const notice = this.unlockNotice;
-    if (notice === null || !onScreen || !this.notices.isOpen(SHARD_HINT_KEYS.unlocked)) return;
+    const key = SHARD_HINT_KEYS.unlocked;
+    const shown = this.notices.isShown ? this.notices.isShown(key) : this.notices.isOpen(key);
+    if (notice === null || !onScreen || !shown) return;
     notice.visibleMs += dt;
     if (notice.visibleMs >= SHARD_UNLOCK_NOTICE_SEEN_MS) this.markUnlockNoticeSeen(notice);
     if (notice.visibleMs >= (SHARD_UNLOCKED_NOTICE.autoDismissMs ?? 0)) {

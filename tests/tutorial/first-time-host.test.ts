@@ -16,6 +16,8 @@ import {
 import { FIRST_TIME_LAB_STORAGE_KEY } from '../../src/legacy-runtime/legacyFirstTimeFlag';
 import {
   FIRST_TIME_NOTICE_KEY,
+  FIRST_TIME_SHARD_TONE_REFRESH_MS,
+  resolveLegacyFirstTimeCardShardTone,
   LEGACY_FIRST_TIME_SCENE_MEMBERS,
   createLegacyFirstTimeCardController,
   isLegacyFirstTimeBackstep,
@@ -35,6 +37,7 @@ import {
   type LegacyFirstTimeStepContext
 } from '../../src/legacy-runtime/legacyFirstTimeHost';
 import { createLegacyFirstTimeSession } from '../../src/legacy-runtime/legacyFirstTimeSession';
+import { resolveShardTone, SHARD_TONE_REST, shardToneCss } from '../../src/render/shardLook';
 import type { LegacyInFlowNoticeHost } from '../../src/legacy-runtime/legacyInFlowNoticeHost';
 import { LEGACY_GUIDE_ROWS, resolveLegacyGuideHazardRow } from '../../src/legacy-runtime/legacyGuideContent';
 import type { TutorialStorage } from '../../src/tutorial/index.ts';
@@ -58,6 +61,7 @@ class SpyStorage implements TutorialStorage {
 /** A fake notice host with the real host's contract: close() calls onDismiss('closed') synchronously. */
 const fakeNotices = () => {
   const shown: LegacyFirstTimeNoticeProps[] = [];
+  const tones: number[] = [];
   let open: InFlowNoticeProps | null = null;
   let hidden = false;
   const host: LegacyInFlowNoticeHost = {
@@ -73,11 +77,16 @@ const fakeNotices = () => {
     },
     isOpen: () => open !== null,
     setHidden: (value) => { hidden = value; },
+    setShardTone: (key, tone) => {
+      expect(key).toBe(FIRST_TIME_NOTICE_KEY);
+      if (open !== null) tones.push(tone);
+    },
     destroy: () => { open = null; }
   };
   return {
     host,
     shown,
+    tones,
     isOpen: () => open !== null,
     isHidden: () => hidden,
     /** The player taps "Got it". */
@@ -551,6 +560,51 @@ describe('first-time host: the Shard card (slice 7)', () => {
     r.advance(100);
     r.step({ x: 6, y: 9 }, { shards });
     expect(r.controller.describe().coach).toBeNull();
+  });
+
+  it('wears the live shard tone (2026-12-01): icon and accent at show, recoloured a few times a second; gold under reduced motion; other cards keep their accent', () => {
+    expect(resolveLegacyFirstTimeCardShardTone('mechanic.locked-gate', 1234, false)).toBe(resolveShardTone(1234, false));
+    expect(resolveLegacyFirstTimeCardShardTone('mechanic.locked-gate', 1234, true)).toBe(SHARD_TONE_REST);
+    expect(resolveLegacyFirstTimeCardShardTone('mechanic.wrap', 1234, false)).toBeNull();
+    expect(resolveLegacyFirstTimeCardShardTone('level-1.goal', 1234, false)).toBeNull();
+
+    const pickUp = (reducedMotion: boolean) => {
+      const r = rig();
+      const shards = fakeShards(SHARDS);
+      r.frame({ reducedMotion });
+      r.place({ x: 2, y: 4 });
+      r.step({ x: 2, y: 5 }, { shards });
+      shards.take();
+      r.show({ reducedMotion });
+      return r;
+    };
+    const r = pickUp(false);
+    const tone = resolveShardTone(r.at(), false);
+    expect(r.notices.shown[0]).toMatchObject({ icon: 'locked-star', iconShardTone: tone, accent: shardToneCss(tone) });
+    r.advance(FIRST_TIME_SHARD_TONE_REFRESH_MS - 16);
+    r.frame();
+    expect(r.notices.tones).toHaveLength(0);
+    r.advance(16);
+    r.frame();
+    expect(r.notices.tones).toEqual([resolveShardTone(r.at(), false)]);
+    r.advance(16);
+    r.frame();
+    expect(r.notices.tones).toHaveLength(1);
+
+    const still = pickUp(true);
+    expect(still.notices.shown[0]).toMatchObject({ iconShardTone: SHARD_TONE_REST, accent: shardToneCss(SHARD_TONE_REST) });
+    for (let i = 0; i < 5; i += 1) { still.advance(FIRST_TIME_SHARD_TONE_REFRESH_MS); still.frame({ reducedMotion: true }); }
+    expect(still.notices.tones).toHaveLength(0);
+
+    const wrap = rig();
+    wrap.frame();
+    wrap.place({ x: 0, y: 7 });
+    wrap.wrapLeft();
+    wrap.show();
+    expect(wrap.notices.shown[0]!.iconShardTone).toBeUndefined();
+    expect(wrap.notices.shown[0]!.accent).toBeUndefined();
+    for (let i = 0; i < 3; i += 1) { wrap.advance(FIRST_TIME_SHARD_TONE_REFRESH_MS); wrap.frame(); }
+    expect(wrap.notices.tones).toHaveLength(0);
   });
 
   it('fires on a first step onto the locked star, ringing the first shard; never on an open star', () => {
