@@ -26,6 +26,9 @@
  *   gate, retried on the seeded stream; `failed` tells the caller to try the
  *   next base (the contract's reject-and-try-next-base loop).
  * - `advanceShardProgress` / `isStarUnlocked`: the locked-star rule for play.
+ * - WHICH cells (2026-12-01): placement contract v2 in ./shardPlacementRules (dead end off the route, real
+ *   detour, clear of both ends, spaced keys, off the HUD; on strict levels only a tie-break inside the band),
+ *   on the same seed stream. `placementRule: 'v1'` keeps the old pick; `profile` selects play or menu.
  */
 
 import {
@@ -41,6 +44,13 @@ import { mix32 } from './placement';
 import { HAZARD_FAIRNESS, allocateHazardUnits } from './schedule';
 import { stableStringify } from './serialization';
 import {
+  createShardPlacementRules,
+  resolveShardDetourBand,
+  resolveShardPlacementProfile,
+  type ShardPlacementProfile,
+  type ShardPlacementRules
+} from './shardPlacementRules';
+import {
   measureFinalShardTicks,
   reachableWithout,
   resolveShardProgressAfter,
@@ -50,7 +60,8 @@ import {
   type ShardRouteVerdict
 } from './shardSolvability';
 
-export const SHARD_LAYER_CONTRACT = 'mazer-shard-layer-v1' as const;
+/** v2 (2026-12-01): placement contract v2 (./shardPlacementRules) picks the cells; the seed stream is unchanged. */
+export const SHARD_LAYER_CONTRACT = 'mazer-shard-layer-v2' as const;
 /** Seed stream tag ("SHRD") mixed into the level's hazard seed. */
 export const SHARD_SEED_STREAM = 0x53485244;
 /** Shard detour target at the saturation level: witness ticks beyond the maze's static start -> star distance. */
@@ -63,6 +74,12 @@ export const SHARD_ROUTE_BAND = 1;
 export const SHARD_LAYER_ATTEMPTS = 12;
 /** Near-best candidates the seeded pick chooses among for a non-final shard. */
 const SHARD_PICK_POOL = 6;
+/**
+ * v2 rule for an earlier key: the tiers only choose among candidates whose leg score is within this share of the
+ * leg aim (at least `SHARD_PREFIX_SLACK_MIN` steps) of the best one, so the prefix still aims where the band needs it.
+ */
+const SHARD_PREFIX_SLACK_SHARE = 0.25;
+const SHARD_PREFIX_SLACK_MIN = 8;
 
 /** The locked-star rule: progress after the player arrives on `cell`. Shards count only in order. */
 export const advanceShardProgress = resolveShardProgressAfter;
@@ -88,11 +105,19 @@ export const resolveShardRouteTarget = (level: number, saturationLevel: number):
 
 export const resolveShardRoutePlan = (
   level: number,
-  options: { readonly saturationLevel: number; readonly exposureStage?: number }
+  options: {
+    readonly saturationLevel: number;
+    readonly exposureStage?: number;
+    /** Placement profile (default play: allocator count, strict from saturation). Menu: capped count, never strict. */
+    readonly profile?: ShardPlacementProfile;
+  }
 ): ShardRoutePlan => {
   const allocation = allocateHazardUnits(level, options);
-  const target = allocation.shards > 0 ? resolveShardRouteTarget(level, options.saturationLevel) : null;
-  return { level, saturationLevel: options.saturationLevel, count: allocation.shards, strict: target !== null, target };
+  const maxCount = options.profile?.maxCount ?? null;
+  const count = maxCount === null ? allocation.shards : Math.min(allocation.shards, maxCount);
+  const strictTail = options.profile?.strictTail ?? true;
+  const target = count > 0 && strictTail ? resolveShardRouteTarget(level, options.saturationLevel) : null;
+  return { level, saturationLevel: options.saturationLevel, count, strict: target !== null, target };
 };
 
 /**
@@ -100,7 +125,8 @@ export const resolveShardRoutePlan = (
  * Strict levels: `[d + target, d + target + SHARD_ROUTE_BAND]`: the shard detour is the
  * per-level rung, so the band is reachable whatever the board size.
  * Before saturation the single shard is a modest detour: `[d + 2, d + max(4, ceil(d / 2))]`
- * (a preference, not a ladder rung).
+ * (a preference, not a ladder rung). That is the v1 band; placement contract v2 uses
+ * `resolveShardDetourBand` (./shardPlacementRules) and keeps this one as its last fallback tier.
  */
 export const resolveShardRouteBand = (
   plan: ShardRoutePlan,
@@ -210,6 +236,17 @@ export interface PlaceShardsOptions {
   readonly expectedWaits?: number;
   /** Strict (default): no cell in the band fails. Non-strict: take the closest route instead. */
   readonly strict?: boolean;
+  /**
+   * Placement contract v2 bound to this maze (`createShardPlacementRules`). Omitted: the v1 pick, unchanged.
+   * The tiers (flavour dead end, dead end, qualifying corridor cell) steer each pick; the v1 pick is the last tier.
+   */
+  readonly rules?: ShardPlacementRules;
+  /**
+   * With `rules`: the v2 route band (rule 2) the last key's tiers must close in, while `min`/`max` stay the v1 band
+   * the fallback uses. Null or omitted: a strict level, where the tiers only break ties inside `min`/`max` (rule 6:
+   * the farthest qualifying key from the star wins).
+   */
+  readonly ruleBand?: { readonly min: number; readonly max: number } | null;
 }
 
 /**
@@ -246,7 +283,17 @@ export const placeShards = (graph: HazardGraph, options: PlaceShardsOptions): Sh
         return { cell, score: Math.abs(leg - aim) + 4 * overshoot };
       })
       .sort((x, y) => x.score - y.score || x.cell - y.cell);
-    const pool = scored.slice(0, Math.min(SHARD_PICK_POOL, scored.length));
+    let ranked = scored;
+    if (options.rules !== undefined && scored.length > 0) {
+      const slack = Math.max(SHARD_PREFIX_SLACK_MIN, Math.ceil(SHARD_PREFIX_SLACK_SHARE * Math.max(0, aim)));
+      const near = scored.filter((entry) => entry.score <= scored[0]!.score + slack);
+      const tier = options.rules.rankCandidates(near.map((entry) => entry.cell), shards)[0];
+      if (tier !== undefined) {
+        const keep = new Set(tier);
+        ranked = near.filter((entry) => keep.has(entry.cell));
+      }
+    }
+    const pool = ranked.slice(0, Math.min(SHARD_PICK_POOL, ranked.length));
     const pick = pool[mix32(seed, j) % pool.length]!;
     shards.push(pick.cell);
     used.add(pick.cell);
@@ -262,6 +309,37 @@ export const placeShards = (graph: HazardGraph, options: PlaceShardsOptions): Sh
     shards.push(cell);
     return { placed: true, shards, tour: spent + fromDistance[cell]! + toGoal[cell]!, route: routeOf(cell), inBand };
   };
+  const rules = options.rules;
+  if (rules !== undefined) {
+    const ruleBand = options.ruleBand ?? null;
+    if (ruleBand !== null) {
+      // Before saturation (or the menu): the tiers must close in the v2 band; the v1 band below is the fallback.
+      const inRuleBand = free.filter((cell) => routeOf(cell) >= ruleBand.min && routeOf(cell) <= ruleBand.max);
+      const tier = rules.rankCandidates(inRuleBand, shards)[0];
+      if (tier !== undefined) return finish(tier[mix32(seed, count - 1) % tier.length]!, true);
+    } else {
+      // Strict rung: only a tie-break inside the exact band. Best tier first; when no cell in the band passes the
+      // full rule: dead ends farther out than the last key, any cell farther out, any dead end, any band cell (each
+      // off the HUD when possible). Farthest from the star wins (ties: lowest cell), so the key still reads as the
+      // far end of an out-and-back walk and the keys keep walking outward.
+      const clear = closing.filter((cell) => !rules.hudCells.has(cell));
+      const band = clear.length > 0 ? clear : closing;
+      const previous = shards[shards.length - 1];
+      const outward = previous === undefined ? band : band.filter((cell) => rules.fromStart[cell]! > rules.fromStart[previous]!);
+      const deadEndsOf = (cells: readonly HazardCellId[]) => cells.filter((cell) => graph.degree(cell) === 1);
+      const tier = rules.rankCandidates(closing, shards)[0]
+        ?? [deadEndsOf(outward), outward, deadEndsOf(band), band].find((cells) => cells.length > 0)
+        ?? [];
+      if (tier.length > 0) {
+        let best = tier[0]!;
+        for (const cell of tier) {
+          const further = rules.toGoal[cell]! - rules.toGoal[best]!;
+          if (further > 0 || (further === 0 && cell < best)) best = cell;
+        }
+        return finish(best, true);
+      }
+    }
+  }
   if (closing.length > 0) return finish(closing[mix32(seed, count - 1) % closing.length]!, true);
   let closest: HazardCellId | null = null;
   let closestGap = Number.POSITIVE_INFINITY;
@@ -343,6 +421,16 @@ export interface ComputeShardLayerOptions {
    * forgiveness gate (`inBand` false). No second pass: a miss costs what a `'fail'` miss costs plus its verdicts.
    */
   readonly onStrictMiss?: 'fail' | 'nearest';
+  /**
+   * Which placement rule picks the cells. `'v2'` (default): placement contract v2 (./shardPlacementRules: dead end
+   * off the route, real detour, clear of both ends, spaced keys, off the HUD; a tie-break only on strict levels).
+   * `'v1'`: the 2026-11-27 pick, unchanged (kept so a later pathing redesign can swap rules and compare).
+   */
+  readonly placementRule?: 'v1' | 'v2';
+  /** Surface profile (`resolveShardPlacementProfile`); default: the play profile for this graph's size. */
+  readonly profile?: ShardPlacementProfile;
+  /** Rule 8: Switch-flavour dead ends the caller found (cells); preferred inside the dead-end tier. */
+  readonly preferredCells?: readonly HazardCellId[];
 }
 
 const fnv1a = (text: string): string => {
@@ -354,8 +442,14 @@ const fnv1a = (text: string): string => {
   return (hash >>> 0).toString(16).padStart(8, '0');
 };
 
-export const computeShardDigest = (record: { readonly level: number; readonly seed: number; readonly shards: readonly HazardCellId[] }): string => (
-  fnv1a(stableStringify({ contract: SHARD_LAYER_CONTRACT, level: record.level, seed: record.seed, shards: record.shards }))
+export const computeShardDigest = (record: {
+  readonly level: number;
+  readonly seed: number;
+  readonly shards: readonly HazardCellId[];
+  /** Placement rule + profile that picked the cells (default v2 / play). */
+  readonly rule?: string;
+}): string => (
+  fnv1a(stableStringify({ contract: SHARD_LAYER_CONTRACT, level: record.level, seed: record.seed, shards: record.shards, rule: record.rule ?? 'v2:play' }))
 );
 
 /** Seed of the shard stream for a level (derived from the maze seed, separate from the hazard stream). */
@@ -371,7 +465,10 @@ export const resolveShardSeed = (mazeSeed: number, level: number): number => mix
 export const computeShardLayer = (graph: HazardGraph, options: ComputeShardLayerOptions): ShardLayerResult => {
   const { start, goal, level, specs } = options;
   if (!Number.isInteger(options.mazeSeed)) throw new RangeError('mazeSeed must be an integer');
-  const plan = resolveShardRoutePlan(level, { saturationLevel: options.saturationLevel, exposureStage: options.exposureStage });
+  const profile = options.profile ?? resolveShardPlacementProfile('play', graph);
+  const placementRule = options.placementRule ?? 'v2';
+  const ruleTag = `${placementRule}:${profile.id}`;
+  const plan = resolveShardRoutePlan(level, { saturationLevel: options.saturationLevel, exposureStage: options.exposureStage, profile });
   const seed = resolveShardSeed(options.mazeSeed, level);
   const empty = {
     contract: SHARD_LAYER_CONTRACT,
@@ -389,7 +486,15 @@ export const computeShardLayer = (graph: HazardGraph, options: ComputeShardLayer
   if (plan.count === 0) {
     return { ...empty, status: 'none', band: null, attempts: 0, rejections: [] };
   }
-  const band = resolveShardRouteBand(plan, shardFloorDistances(graph, start)[goal]!);
+  const rules = placementRule === 'v2'
+    ? createShardPlacementRules(graph, { start, goal, count: plan.count, profile, preferredCells: options.preferredCells })
+    : undefined;
+  const startGoalDistance = rules?.startGoalDistance ?? shardFloorDistances(graph, start)[goal]!;
+  // v1 band: the strict rung, or before saturation the old modest band (v2's last fallback tier).
+  const v1Band = resolveShardRouteBand(plan, startGoalDistance);
+  // v2 before saturation (and every menu level): rule 2's detour band; strict levels keep the rung (tie-break only).
+  const ruleBand = rules !== undefined && !plan.strict ? resolveShardDetourBand(startGoalDistance, rules.deepestDetour, plan.count) : null;
+  const band = ruleBand ?? v1Band;
   const rejections: ShardLayerReasonCode[] = [];
   let timeline: HazardTimeline;
   try {
@@ -428,7 +533,7 @@ export const computeShardLayer = (graph: HazardGraph, options: ComputeShardLayer
       escapeSlack: slack,
       attempts: rejections.length + 1,
       rejections: [...rejections],
-      digest: computeShardDigest({ level, seed, shards })
+      digest: computeShardDigest({ level, seed, shards, rule: ruleTag })
     };
   };
   // One shard: the prefix is empty, so every attempt sees the same candidates.
@@ -439,18 +544,26 @@ export const computeShardLayer = (graph: HazardGraph, options: ComputeShardLayer
   const keepNearest = plan.strict && options.onStrictMiss === 'nearest';
   const candidates: { readonly shards: readonly HazardCellId[]; readonly tour: number; readonly gap: number; readonly attempt: number }[] = [];
   let expectedWaits = 0;
+  // v2 rule 4 on several keys: an in-band attempt whose keys double back toward the start is held while the
+  // remaining attempts look for one that walks outward; the first verified attempt ships when none does.
+  const walksOutward = (shards: readonly HazardCellId[]): boolean => (
+    rules === undefined || shards.every((cell, index) => index === 0 || rules.fromStart[cell]! > rules.fromStart[shards[index - 1]!]!)
+  );
+  let heldBack: ShardLayerResult | null = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const placement = placeShards(graph, {
       start,
       goal,
       count: plan.count,
-      min: band.min,
-      max: band.max,
+      min: v1Band.min,
+      max: v1Band.max,
       seed: mix32(seed, attempt),
       specs,
       finalTicks,
       expectedWaits,
-      strict: plan.strict && !keepNearest
+      strict: plan.strict && !keepNearest,
+      rules,
+      ruleBand
     });
     if (!placement.placed) {
       rejections.push(placement.reason);
@@ -470,9 +583,14 @@ export const computeShardLayer = (graph: HazardGraph, options: ComputeShardLayer
       continue;
     }
     const result = verify(placement.shards, placement.tour, plan.strict);
-    if (typeof result !== 'string') return result;
+    if (typeof result !== 'string') {
+      if (walksOutward(result.shards)) return result;
+      heldBack ??= result;
+      continue;
+    }
     rejections.push(result);
   }
+  if (heldBack !== null) return heldBack;
   // No attempt hit the band: ship the verified candidate nearest it (ties: earliest attempt).
   candidates.sort((x, y) => x.gap - y.gap || x.attempt - y.attempt);
   for (const candidate of candidates) {
