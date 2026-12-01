@@ -23,7 +23,7 @@ import { drawEdgeMarker } from './edgeMarkers';
 import { HAZARD_GATE_COLOR, drawHazardGatesToCanvasContext } from './hazardGateLayer';
 import { CanvasIconGraphics, createIconLineContext, type IconCanvasTarget, type IconGraphics } from './iconGraphics';
 import { PhaserGraphicsTileContext } from './phaserTileContext';
-import { drawShardCageRing, drawShardGem, resolveShardCageDotRadius, SHARD_LOOK } from './shardLook';
+import { drawShardCageRing, drawShardGem, resolveShardCageDotRadius, SHARD_LOOK, SHARD_TONE_REST } from './shardLook';
 import { createSparkFrame, createSparkMaterial, drawSparkPlayer, resolveSparkFrame, resolveSparkMaterial } from './sparkPlayerSkin';
 import { drawStarDustToGraphics, type StarDustSegment } from './starDustTrailCanvas';
 import { resolveIridescentRestingCore } from './trailIridescence';
@@ -50,6 +50,12 @@ export interface MechanicIconEnv {
   readonly boardTileStyle: BoardTileStyleId;
   /** The board's canvas backing scale (MenuScene.resolveBoardTileBackingScale); the device pixel ratio on a DOM canvas. */
   readonly devicePixelRatio: number;
+  /**
+   * The shard tone to paint the gem and the cage ring in (shardLook.ts resolveShardTone). Omitted = the resting gold,
+   * so the Guide and other static icons stay the same every time (and the pinned icon tests stay deterministic); the
+   * live coach mark passes the frame's tone.
+   */
+  readonly shardTone?: number;
 }
 
 export const DEFAULT_MECHANIC_ICON_ENV: MechanicIconEnv = Object.freeze({
@@ -270,10 +276,13 @@ const drawSwitchGlyph = (g: IconGraphics, centerX: number, centerY: number, badg
 /** A shard: a chip tile with the board's sharp gem on it, at the board's gem share of the tile. */
 const drawShardGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: number, centerY: number, size: number): void => {
   drawSingleCell(g, env, centerX, centerY, size);
-  drawShardGem(g, centerX, centerY, size * SHARD_LOOK.gem.halfHeightOfTile, size * SHARD_LOOK.gem.halfWidthOfTile, 1, designTokens.strokePx.hairline);
+  drawShardGem(
+    g, centerX, centerY, size * SHARD_LOOK.gem.halfHeightOfTile, size * SHARD_LOOK.gem.halfWidthOfTile, 1, designTokens.strokePx.hairline,
+    env.shardTone ?? SHARD_TONE_REST
+  );
 };
 
-/** The locked star: the goal marker dimmed as the board dims it while caged, inside the board's dotted cage ring. */
+/** The locked star: the goal marker dimmed as the board dims it while caged, inside the board's dotted cage ring (shard tone). */
 const drawLockedStarGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: number, centerY: number, size: number): void => {
   drawBoardMarkerGlyph(g, env, 'goal', centerX, centerY, size, SHARD_LOOK.cage.lockedStarOpacity);
   drawShardCageRing(
@@ -284,7 +293,7 @@ const drawLockedStarGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: num
     SHARD_LOOK.cage.dots,
     resolveShardCageDotRadius(size),
     0,
-    phaserMaterialAliases['line.active'],
+    env.shardTone ?? SHARD_TONE_REST,
     SHARD_LOOK.cage.alpha
   );
 };
@@ -364,7 +373,8 @@ export const paintMechanicIconCanvas = (
   id: MechanicIconId,
   sizeCss: number,
   devicePixelRatio: number,
-  boardTileStyle: BoardTileStyleId = DEFAULT_BOARD_TILE_STYLE
+  boardTileStyle: BoardTileStyleId = DEFAULT_BOARD_TILE_STYLE,
+  shardTone?: number
 ): boolean => {
   const dpr = Math.max(1, Math.min(4, Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1));
   const size = Math.max(8, Math.round(sizeCss));
@@ -378,7 +388,7 @@ export const paintMechanicIconCanvas = (
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size, size);
   // The glyph fills the badge at the Guide's proportions: badge radius = half the canvas.
-  drawMechanicIconGlyph(new CanvasIconGraphics(ctx), id, size / 2, size / 2, size / 2, { boardTileStyle, devicePixelRatio: dpr });
+  drawMechanicIconGlyph(new CanvasIconGraphics(ctx), id, size / 2, size / 2, size / 2, { boardTileStyle, devicePixelRatio: dpr, shardTone });
   return true;
 };
 

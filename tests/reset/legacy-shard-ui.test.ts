@@ -13,13 +13,21 @@ import {
   resolveShardGemGeometry,
   resolveShardGemOutlineDots,
   resolveShardGoalVisual,
+  resolveShardHudFade,
+  resolveShardHudFadeEndMs,
   resolveShardHudModel,
   resolveShardInwardPing,
+  resolveShardPing,
+  resolveShardRelativeLuminance,
+  resolveShardTone,
+  resolveShardToneAtStep,
   SHARD_HUD_MAX_PIPS,
   SHARD_LOCKED_GOAL_BEACON_VISIBLE,
-  SHARD_LOOK
+  SHARD_LOOK,
+  SHARD_TONE_REST,
+  shardToneCss
 } from '../../src/render/shardLook';
-import { resolveShardHudAlpha, SHARD_HUD } from '../../src/render/shardSceneLayer';
+import { resolveShardHudAlpha, resolveShardHudPill, SHARD_HUD } from '../../src/render/shardSceneLayer';
 import { resolveShardHudFrame } from '../../src/render/shardPlayPresenter';
 import { designTokens } from '../../src/theme/tokens';
 
@@ -114,11 +122,104 @@ describe('caged star timeline', () => {
   });
 });
 
+describe('shard tone (rainbow shift, 2026-12-01)', () => {
+  const rest = resolveShardRelativeLuminance(SHARD_TONE_REST);
+
+  test('starts at the old gold, and is the gold under reduced motion or a bad clock', () => {
+    expect(SHARD_TONE_REST).toBe(0xf4c84a);
+    expect(resolveShardToneAtStep(0)).toBe(SHARD_TONE_REST);
+    expect(resolveShardTone(0, false)).toBe(SHARD_TONE_REST);
+    expect(resolveShardTone(3000, true)).toBe(SHARD_TONE_REST);
+    expect(resolveShardTone(Number.NaN, false)).toBe(SHARD_TONE_REST);
+    expect(shardToneCss(SHARD_TONE_REST)).toBe('#f4c84a');
+  });
+
+  test('walks the whole hue wheel once per period at the gold\'s brightness, so it reads the same on the dark board', () => {
+    const period = SHARD_LOOK.tone.periodMs;
+    const seen = new Set<number>();
+    for (let i = 0; i < 12; i += 1) {
+      const tone = resolveShardTone((period / 12) * i, false);
+      seen.add(tone);
+      expect(Math.abs(resolveShardRelativeLuminance(tone) - rest)).toBeLessThan(0.02);
+    }
+    expect(seen.size).toBe(12);
+    expect(resolveShardTone(period, false)).toBe(SHARD_TONE_REST);
+    expect(resolveShardTone(period + 1234, false)).toBe(resolveShardTone(1234, false));
+    expect(resolveShardTone(-1, false)).toBe(resolveShardTone(period - 1, false));
+  });
+
+  test('is a pure function of time (the menu demo can call it with its own clock)', () => {
+    expect(resolveShardTone(2500, false)).toBe(resolveShardTone(2500, false));
+    expect(resolveShardToneAtStep(SHARD_LOOK.tone.steps + 7)).toBe(resolveShardToneAtStep(7));
+  });
+});
+
+describe('next-gem mini ping', () => {
+  test('none under reduced motion', () => {
+    for (let t = 0; t < SHARD_LOOK.ping.periodMs; t += 50) expect(resolveShardPing(t, true)).toBeNull();
+  });
+
+  test('leaves at the breath peak, grows from the gem outward and fades out, then rests until the next one', () => {
+    const start = SHARD_LOOK.gem.breathePeriodMs / 2;
+    const first = resolveShardPing(start, false)!;
+    expect(first.scale).toBeCloseTo(SHARD_LOOK.ping.fromScale);
+    expect(first.alpha).toBeCloseTo(SHARD_LOOK.ping.peakAlpha);
+    const later = resolveShardPing(start + 300, false)!;
+    expect(later.scale).toBeGreaterThan(first.scale);
+    expect(later.alpha).toBeLessThan(first.alpha);
+    expect(later.scale).toBeLessThanOrEqual(SHARD_LOOK.ping.toScale);
+    expect(resolveShardPing(start + (SHARD_LOOK.ping.periodMs * SHARD_LOOK.ping.durationShare) + 1, false)).toBeNull();
+    expect(resolveShardPing(start + SHARD_LOOK.ping.periodMs, false)).toEqual(first);
+  });
+});
+
 describe('HUD chip', () => {
-  test('one pip per shard up to the cap, filled as collected, with an n / N label', () => {
-    expect(resolveShardHudModel(3, 1)).toEqual({ pips: [true, false, false], label: '1 / 3' });
-    expect(resolveShardHudModel(3, 9).label).toBe('3 / 3');
+  test('one gem per shard up to the cap, filled as collected, and no text; past the cap one gem and n / N', () => {
+    expect(resolveShardHudModel(3, 1)).toEqual({ pips: [true, false, false], label: null });
+    expect(resolveShardHudModel(3, 9)).toEqual({ pips: [true, true, true], label: null });
     expect(resolveShardHudModel(SHARD_HUD_MAX_PIPS + 1, 2)).toEqual({ pips: null, label: `2 / ${SHARD_HUD_MAX_PIPS + 1}` });
+  });
+
+  test('the pill is a slim strip in the leading slot: never taller than the slot, gems inside it, text only past the cap', () => {
+    const frame = resolveShardHudFrame({ width: 390, height: 844, hudHeight: 64, hudTop: 0 })!;
+    const three = resolveShardHudPill(resolveShardHudModel(3, 1), frame, 40);
+    expect(three.height).toBe(Math.min(SHARD_HUD.height, Math.round(frame.size)));
+    expect(three.height).toBeLessThan(frame.size + 1);
+    expect(three.top).toBeGreaterThanOrEqual(frame.top);
+    expect(three.top + three.height).toBeLessThanOrEqual(frame.top + frame.size + 1);
+    expect(three.left).toBe(Math.round(frame.left));
+    expect(three.textX).toBeNull();
+    expect(three.gems.map((gem) => gem.filled)).toEqual([true, false, false]);
+    for (const gem of three.gems) {
+      expect(gem.cx - three.gemHalfWidth).toBeGreaterThanOrEqual(three.left);
+      expect(gem.cx + three.gemHalfWidth).toBeLessThanOrEqual(three.left + three.width);
+    }
+    expect((three.gemHalfHeight * 2)).toBeLessThan(three.height);
+    // The text width is ignored without a count; past the cap the pill grows by it.
+    expect(resolveShardHudPill(resolveShardHudModel(3, 1), frame, 400).width).toBe(three.width);
+    const many = resolveShardHudPill(resolveShardHudModel(SHARD_HUD_MAX_PIPS + 4, 2), frame, 30);
+    expect(many.gems).toHaveLength(1);
+    expect(many.textX).not.toBeNull();
+    expect(many.textX! + 30).toBeLessThanOrEqual(many.left + many.width);
+    // A cramped slot shrinks the pill and the gems, never past the slot.
+    const tight = resolveShardHudPill(resolveShardHudModel(2, 0), { left: 4, top: 4, size: 12 }, 0);
+    expect(tight.height).toBe(12);
+    expect(tight.gemHalfHeight).toBeGreaterThanOrEqual(2);
+  });
+
+  test('the pill holds while locked, then fades out after the burst and stays gone', () => {
+    expect(resolveShardHudFade(null, 99_999, 3, false)).toBe(1);
+    const end = resolveShardHudFadeEndMs(3, false);
+    expect(end).toBe(resolveShardGatherEndMs(3) + SHARD_LOOK.burst.ms + SHARD_LOOK.hud.fadeMs);
+    expect(resolveShardHudFade(1000, 1000, 3, false)).toBe(1);
+    expect(resolveShardHudFade(1000, 1000 + end - SHARD_LOOK.hud.fadeMs, 3, false)).toBe(1);
+    const mid = resolveShardHudFade(1000, 1000 + end - (SHARD_LOOK.hud.fadeMs / 2), 3, false);
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(1);
+    expect(resolveShardHudFade(1000, 1000 + end, 3, false)).toBe(0);
+    expect(resolveShardHudFade(1000, 1000 + end + 60_000, 3, false)).toBe(0);
+    expect(resolveShardHudFadeEndMs(3, true)).toBe(SHARD_LOOK.reducedCrossfadeMs);
+    expect(resolveShardHudFade(1000, 1000 + SHARD_LOOK.reducedCrossfadeMs, 3, true)).toBe(0);
   });
 
   test('steps back when the end star or the player is under it', () => {

@@ -4,9 +4,16 @@
  *
  *  - Gem: look "A Gem", made sharper. A brilliant-cut rhombus whose girdle sits high, split into four
  *    flat facets (light upper-left to dark lower-right), a hard dark keyline and one bright sliver on
- *    the lit edge. Gold is token `semantic.reward` (the Guide's shard accent); the facet tones are
- *    mixes toward `text.primary` and `bg.canvas`, so no new colour enters the palette.
- *  - Locked end star: a dotted cage ring (token `line.active`) that turns while the star holds still,
+ *    the lit edge. The facet tones are mixes of the shard TONE toward `text.primary` and `bg.canvas`.
+ *  - Tone (2026-12-01, Zac: "make the shard the rainbow shifting color and all of its connected color
+ *    materials"): `resolveShardTone` drifts the hue round the whole wheel once per 2 x loop.drift, at
+ *    the brightness (relative luminance) of the old gold `semantic.reward`, starting AT that gold. Frozen
+ *    at gold under reduced motion. Everything that belongs to the shard reads the same tone in a frame:
+ *    the gems, the next-gem ping, the collect pop, the gather flight, the burst, the dotted cage ring, the
+ *    HUD gems and missing-gem dots, the coach ring and the shard notice accent. The end star keeps its own
+ *    colours.
+ *  - Next-gem ping: a thin gem outline in the tone grows out of the next gem and fades, once per breath.
+ *  - Locked end star: a dotted cage ring (the shard tone) that turns while the star holds still,
  *    and a star-shaped ping that travels INWARD into the star. On unlock the cage fades out, the ping
  *    goes back to the beacon's outward ping and the star spins again.
  *  - Unlock moment: the gathered gems fly into the star one after another, a star-dust burst, then the
@@ -43,6 +50,26 @@ export const SHARD_LOOK = Object.freeze({
     breatheMin: 0.92,
     breatheMax: 1.08,
     breathePeriodMs: MOTION_LOOP_MS.blink
+  }),
+  /** The next gem's mini ping: a gem outline growing from `fromScale` to `toScale` of the gem while it fades. */
+  ping: Object.freeze({
+    periodMs: MOTION_LOOP_MS.blink,
+    /** Share of the period the ring is visible (it leaves at the breath's peak). */
+    durationShare: 0.6,
+    fromScale: 1.0,
+    toScale: 1.9,
+    peakAlpha: 0.75,
+    strokeCss: 1
+  }),
+  /** One full trip round the hue wheel takes this long (2 x loop.drift: slow enough to read as a shimmer). */
+  tone: Object.freeze({
+    periodMs: MOTION_LOOP_MS.drift * 2,
+    /** Hue steps per trip (one per degree); the tone is quantised so each step is computed once. */
+    steps: 360
+  }),
+  /** The HUD pill fades out over this long once the burst is done (it has nothing left to count). */
+  hud: Object.freeze({
+    fadeMs: MOTION_DURATION_MS.slow
   }),
   cage: Object.freeze({
     /** Ring radius as a share of the tile (the star's tips sit at 0.35). */
@@ -154,6 +181,24 @@ export const resolveShardBreathScale = (timeMs: number, reducedMotion: boolean):
   const k = SHARD_LOOK.gem;
   const wave = (1 - Math.cos((wrap(timeMs, k.breathePeriodMs) / k.breathePeriodMs) * Math.PI * 2)) / 2;
   return k.breatheMin + ((k.breatheMax - k.breatheMin) * wave);
+};
+
+/**
+ * The next gem's mini ping at `timeMs`: a gem outline leaving at the breath's peak, growing from
+ * `ping.fromScale` to `ping.toScale` of the gem and fading out over `durationShare` of the period. Null
+ * between pings and under reduced motion.
+ */
+export const resolveShardPing = (timeMs: number, reducedMotion: boolean): { scale: number; alpha: number } | null => {
+  if (reducedMotion || !Number.isFinite(timeMs)) return null;
+  const k = SHARD_LOOK.ping;
+  const within = wrap(timeMs - (SHARD_LOOK.gem.breathePeriodMs / 2), k.periodMs);
+  const duration = k.periodMs * k.durationShare;
+  if (within >= duration) return null;
+  const t = within / duration;
+  return {
+    scale: k.fromScale + ((k.toScale - k.fromScale) * MOTION_EASING.easeOutCubic(t)),
+    alpha: k.peakAlpha * (1 - t)
+  };
 };
 
 /** Clockwise turn of the cage ring in radians; 0 under reduced motion. */
@@ -276,15 +321,30 @@ export const resolveShardCollectPop = (sinceCollectMs: number, reducedMotion: bo
   return { scale: 1 + ((k.popScale - 1) * MOTION_EASING.easeOutCubic(t)), alpha: 1 - t };
 };
 
-/** HUD pip model: per-shard state up to `maxPips`, else counter only. */
+/** HUD pill model: one gem per shard up to the cap (filled = taken), and no text; past the cap, one gem and n / N. */
 export const SHARD_HUD_MAX_PIPS = 8;
 
-export const resolveShardHudModel = (count: number, collected: number): { pips: boolean[] | null; label: string } => {
+export const resolveShardHudModel = (count: number, collected: number): { pips: boolean[] | null; label: string | null } => {
   const taken = Math.max(0, Math.min(collected, count));
-  return {
-    pips: count > 0 && count <= SHARD_HUD_MAX_PIPS ? Array.from({ length: count }, (_, i) => i < taken) : null,
-    label: `${taken} / ${count}`
-  };
+  const pips = count > 0 && count <= SHARD_HUD_MAX_PIPS ? Array.from({ length: count }, (_, i) => i < taken) : null;
+  return { pips, label: pips === null ? `${taken} / ${count}` : null };
+};
+
+/**
+ * Scene time after the unlock instant at which the HUD pill has finished fading out: it holds through the gather and
+ * the burst (the gems "fly" to the star), then fades over `hud.fadeMs`. Reduced motion: it fades with the crossfade.
+ */
+export const resolveShardHudFadeEndMs = (count: number, reducedMotion: boolean): number => (
+  reducedMotion ? SHARD_LOOK.reducedCrossfadeMs : resolveShardGatherEndMs(count) + SHARD_LOOK.burst.ms + SHARD_LOOK.hud.fadeMs
+);
+
+/** The HUD pill's opacity, 0..1: 1 while locked, then gone for the rest of the level once the star is open. */
+export const resolveShardHudFade = (unlockAtMs: number | null, nowMs: number, count: number, reducedMotion: boolean): number => {
+  if (unlockAtMs === null) return 1;
+  const since = Math.max(0, nowMs - unlockAtMs);
+  const end = resolveShardHudFadeEndMs(count, reducedMotion);
+  const span = reducedMotion ? SHARD_LOOK.reducedCrossfadeMs : SHARD_LOOK.hud.fadeMs;
+  return Math.max(0, Math.min(1, (end - since) / span));
 };
 
 /** The minimal Graphics surface the gem needs (Phaser Graphics, the Guide glyph adapter, test fakes). */
@@ -297,13 +357,114 @@ const SHARD_GOLD = phaserMaterialAliases['semantic.reward'];
 const SHARD_WHITE = phaserMaterialAliases['text.primary'];
 const SHARD_VOID = phaserMaterialAliases['bg.canvas'];
 
-/** Facet fills, lit to shade (same order as resolveShardGemFacets). */
-export const SHARD_GEM_FACET_COLOURS: readonly number[] = Object.freeze([
-  mixColor(SHARD_GOLD, SHARD_WHITE, SHARD_LOOK.gem.litMix),
-  mixColor(SHARD_GOLD, SHARD_WHITE, SHARD_LOOK.gem.sideMix),
-  SHARD_GOLD,
-  mixColor(SHARD_GOLD, SHARD_VOID, SHARD_LOOK.gem.shadeMix)
-]);
+/** The shard's resting tone (the old gold, token `semantic.reward`): the tone at time 0 and under reduced motion. */
+export const SHARD_TONE_REST = SHARD_GOLD;
+
+const channelToLinear = (c: number): number => {
+  const v = c / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+
+/** WCAG relative luminance of a 0xRRGGBB colour. */
+export const resolveShardRelativeLuminance = (color: number): number => (
+  (0.2126 * channelToLinear((color >> 16) & 0xff))
+  + (0.7152 * channelToLinear((color >> 8) & 0xff))
+  + (0.0722 * channelToLinear(color & 0xff))
+);
+
+const hslToColor = (hueDeg: number, sat: number, light: number): number => {
+  const h = (((hueDeg % 360) + 360) % 360) / 360;
+  const q = light < 0.5 ? light * (1 + sat) : light + sat - (light * sat);
+  const p = (2 * light) - q;
+  const channel = (t0: number): number => {
+    let t = t0;
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    let v = p;
+    if (t < 1 / 6) v = p + ((q - p) * 6 * t);
+    else if (t < 1 / 2) v = q;
+    else if (t < 2 / 3) v = p + ((q - p) * ((2 / 3) - t) * 6);
+    return Math.max(0, Math.min(255, Math.round(v * 255)));
+  };
+  return (channel(h + (1 / 3)) << 16) | (channel(h) << 8) | channel(h - (1 / 3));
+};
+
+const colorToHsl = (color: number): { h: number; s: number; l: number } => {
+  const r = ((color >> 16) & 0xff) / 255;
+  const g = ((color >> 8) & 0xff) / 255;
+  const b = (color & 0xff) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = max === r ? ((g - b) / d) + (g < b ? 6 : 0) : max === g ? ((b - r) / d) + 2 : ((r - g) / d) + 4;
+  h *= 60;
+  return { h, s, l };
+};
+
+const GOLD_HSL = colorToHsl(SHARD_GOLD);
+const GOLD_LUMINANCE = resolveShardRelativeLuminance(SHARD_GOLD);
+const toneCache = new Map<number, number>();
+
+/**
+ * The tone at hue step `step` (0..tone.steps-1): gold's hue plus step degrees, gold's saturation, and the
+ * lightness that gives gold's relative luminance (binary search; luminance rises with lightness). Step 0
+ * is gold itself, exactly.
+ */
+export const resolveShardToneAtStep = (step: number): number => {
+  const steps = SHARD_LOOK.tone.steps;
+  const index = ((Math.round(step) % steps) + steps) % steps;
+  if (index === 0) return SHARD_GOLD;
+  const cached = toneCache.get(index);
+  if (cached !== undefined) return cached;
+  const hue = GOLD_HSL.h + ((index / steps) * 360);
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (resolveShardRelativeLuminance(hslToColor(hue, GOLD_HSL.s, mid)) < GOLD_LUMINANCE) lo = mid;
+    else hi = mid;
+  }
+  const tone = hslToColor(hue, GOLD_HSL.s, (lo + hi) / 2);
+  toneCache.set(index, tone);
+  return tone;
+};
+
+/**
+ * The shard tone at scene time `timeMs`: one trip round the hue wheel per `tone.periodMs`, starting at the
+ * old gold. Gold under reduced motion. Every shard material reads this one value per frame, so the gem,
+ * its ping, the cage ring, the HUD and the coach ring always match. Pure, so a menu or demo presenter can
+ * call it with its own clock.
+ */
+export const resolveShardTone = (timeMs: number, reducedMotion: boolean): number => {
+  if (reducedMotion || !Number.isFinite(timeMs)) return SHARD_GOLD;
+  const k = SHARD_LOOK.tone;
+  return resolveShardToneAtStep(Math.floor((wrap(timeMs, k.periodMs) / k.periodMs) * k.steps));
+};
+
+/** A tone as CSS `#rrggbb` (DOM accents: the notice icon rim). */
+export const shardToneCss = (tone: number): string => `#${Math.max(0, Math.trunc(tone)).toString(16).padStart(6, '0').slice(-6)}`;
+
+const facetCache = new Map<number, readonly number[]>();
+
+/** Facet fills for a tone, lit to shade (same order as resolveShardGemFacets). Memoised per tone. */
+export const resolveShardGemFacetColours = (tone: number): readonly number[] => {
+  const cached = facetCache.get(tone);
+  if (cached) return cached;
+  const facets = Object.freeze([
+    mixColor(tone, SHARD_WHITE, SHARD_LOOK.gem.litMix),
+    mixColor(tone, SHARD_WHITE, SHARD_LOOK.gem.sideMix),
+    tone,
+    mixColor(tone, SHARD_VOID, SHARD_LOOK.gem.shadeMix)
+  ]);
+  facetCache.set(tone, facets);
+  return facets;
+};
+
+/** Facet fills of the resting (gold) gem. */
+export const SHARD_GEM_FACET_COLOURS: readonly number[] = resolveShardGemFacetColours(SHARD_GOLD);
 
 export const SHARD_GEM_KEYLINE = SHARD_VOID;
 export const SHARD_GEM_HIGHLIGHT = SHARD_WHITE;
@@ -319,19 +480,44 @@ export const drawShardGem = (
   halfHeight: number,
   halfWidth: number,
   alpha = 1,
-  keylinePx = 1
+  keylinePx = 1,
+  tone: number = SHARD_GOLD
 ): void => {
   if (alpha <= 0 || halfHeight <= 0 || halfWidth <= 0) return;
   const key = resolveShardGemGeometry(cx, cy, halfHeight + (keylinePx * 1.6), halfWidth + (keylinePx * 1.15));
   graphics.fillStyle(SHARD_GEM_KEYLINE, alpha);
   graphics.fillPoints([key.top, key.right, key.bottom, key.left].map((p) => ({ x: p.x, y: p.y })), true);
   const gem = resolveShardGemGeometry(cx, cy, halfHeight, halfWidth);
+  const colours = resolveShardGemFacetColours(tone);
   resolveShardGemFacets(gem).forEach((facet, index) => {
-    graphics.fillStyle(SHARD_GEM_FACET_COLOURS[index]!, alpha);
+    graphics.fillStyle(colours[index]!, alpha);
     graphics.fillPoints(facet.map((p) => ({ x: p.x, y: p.y })), true);
   });
   graphics.fillStyle(SHARD_GEM_HIGHLIGHT, alpha * SHARD_LOOK.gem.sliverAlpha);
   graphics.fillPoints(resolveShardGemSliver(gem).map((p) => ({ x: p.x, y: p.y })), true);
+};
+
+/** The minimal Graphics surface the gem outline needs (the next-gem ping ring). */
+export interface ShardGemOutlineGraphics {
+  lineStyle(width: number, color: number, alpha?: number): unknown;
+  strokePoints(points: Array<{ x: number; y: number }>, closeShape?: boolean, closePath?: boolean): unknown;
+}
+
+/** A thin gem-shaped outline (the next-gem ping ring). */
+export const drawShardGemOutline = (
+  graphics: ShardGemOutlineGraphics,
+  cx: number,
+  cy: number,
+  halfHeight: number,
+  halfWidth: number,
+  strokePx: number,
+  color: number,
+  alpha: number
+): void => {
+  if (alpha <= 0 || halfHeight <= 0 || halfWidth <= 0 || strokePx <= 0) return;
+  const g = resolveShardGemGeometry(cx, cy, halfHeight, halfWidth);
+  graphics.lineStyle(strokePx, color, Math.min(1, alpha));
+  graphics.strokePoints([g.top, g.right, g.bottom, g.left].map((p) => ({ x: p.x, y: p.y })), true, true);
 };
 
 /** The minimal Graphics surface the cage ring needs (Phaser Graphics, the icon registry, test fakes). */

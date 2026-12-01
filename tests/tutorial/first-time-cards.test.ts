@@ -4,6 +4,7 @@ import {
   FIRST_TIME_AUTO_DISMISS_MS,
   FIRST_TIME_COPY_MAX_CHARS,
   FIRST_TIME_MIN_SHOWN_MS,
+  FIRST_TIME_MOVE_DISMISS_MS,
   FIRST_TIME_SESSION_CARD_CAP,
   LEGACY_FIRST_TIME_CARDS,
   LEGACY_FIRST_TIME_LIVE_CARD_IDS,
@@ -251,10 +252,15 @@ describe('first-time card state machine', () => {
     expect(d.state.sessionCardsCounted).toBe(2);
   });
 
-  it('R3: a move closes the card only once it has been up 800 ms', () => {
+  it('R3 (tuned 2026-12-01): a move closes the card only once it has been up 3 s, so walking on never flashes it away', () => {
+    expect(FIRST_TIME_MOVE_DISMISS_MS).toBeGreaterThanOrEqual(3000);
+    expect(FIRST_TIME_MOVE_DISMISS_MS).toBeLessThan(FIRST_TIME_AUTO_DISMISS_MS);
     const d = driver();
     d.touch('wrap-step');
-    d.advance(FIRST_TIME_MIN_SHOWN_MS - 1);
+    // The old 800 ms rule closed it here (reproduced on level 12: a card up 845 ms while the player walked on).
+    d.advance(FIRST_TIME_MIN_SHOWN_MS + 45);
+    expect(d.dismiss('move')).toBe('kept');
+    d.advance(FIRST_TIME_MOVE_DISMISS_MS - FIRST_TIME_MIN_SHOWN_MS - 46);
     expect(d.dismiss('move')).toBe('kept');
     expect(d.state.active?.cardId).toBe('mechanic.wrap');
     d.advance(1);
@@ -298,7 +304,7 @@ describe('first-time card state machine', () => {
     expect(d.nextLevel()).toBeNull();
     // 2. Shard pickup: locked-gate card, session card 1.
     expect(d.touch('shard-pickup')?.id).toBe('mechanic.locked-gate');
-    d.advance(1500); expect(d.dismiss('move')).toBe('acked');
+    d.advance(FIRST_TIME_MOVE_DISMISS_MS); expect(d.dismiss('move')).toBe('acked');
     // 3. Switch later in L200: deferred (level used its card), but met.
     expect(d.touch('switch-trigger')).toBeNull();
     expect(d.met.has('mechanic.switch')).toBe(true);
