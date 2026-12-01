@@ -16,6 +16,7 @@ import {
 import type { LegacyMazeSnapshot, LegacyPoint } from './legacyMaze';
 import {
   createLegacyMenuDemoEpisodeForMaze,
+  createLegacyMenuDemoShardEpisode,
   readLegacyMenuDemoTrailPrefix,
   resolveLegacyMenuDemoNextLeg
 } from './legacyMenuDemoBleedGates';
@@ -63,6 +64,8 @@ export interface LegacyMenuDemoBootstrap {
   config: DemoWalkerConfig;
   episode: MazeEpisode;
   player: LegacyPoint;
+  // Legs of the shard run (one per shard plus the goal leg); 0 when the demo walks no shard legs.
+  shardLegs: number;
   state: DemoWalkerState;
   trail: LegacyPoint[];
 }
@@ -90,14 +93,21 @@ const isStableSnapshotBootstrapState = (
   && state.pathCursor >= minVisibleCursor
 );
 
+// shards: the menu maze's shard cells in collection order (2026-12-01). The demo then walks one leg per shard and a
+// last leg to the goal; `shardLegs` says how many legs it built (0 = none: no shards, a fixed snapshot, or the legs
+// could not be built, in which case the scene drops the shards so the star is never caged on a walk that skips them).
 export const createLegacyMenuDemoBootstrap = (
   maze: LegacyMazeSnapshot,
   toggleTrailFade: boolean,
   trailFadeTail: number,
-  skill?: LegacyMenuDemoWalkerSkill
+  skill?: LegacyMenuDemoWalkerSkill,
+  shards: readonly LegacyPoint[] = []
 ): LegacyMenuDemoBootstrap => {
-  let episode = isFixedLegacyMenuSnapshot(maze) ? createLegacyDemoWalkerEpisode(maze) : createLegacyMenuDemoEpisodeForMaze(maze);
   const isFixedSnapshot = isFixedLegacyMenuSnapshot(maze);
+  const shardRun = !isFixedSnapshot && shards.length > 0 ? createLegacyMenuDemoShardEpisode(maze, shards) : null;
+  let episode = isFixedSnapshot
+    ? createLegacyDemoWalkerEpisode(maze)
+    : shardRun?.episode ?? createLegacyMenuDemoEpisodeForMaze(maze);
   const config = isFixedSnapshot
     ? createLegacyMenuSnapshotDemoWalkerConfig(maze.seed)
     : createLegacyMenuDemoWalkerConfig(maze.seed, skill);
@@ -160,6 +170,7 @@ export const createLegacyMenuDemoBootstrap = (
     episode,
     config,
     state,
+    shardLegs: shardRun?.legs ?? 0,
     player: resolveLegacyPointFromDemoIndex(state.currentIndex, episode.raster.width),
     trail: resolveLegacyMenuDemoTrail(state, episode.raster.width, toggleTrailFade, trailFadeTail, episode)
   };

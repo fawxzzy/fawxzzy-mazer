@@ -82,6 +82,12 @@ export interface ShardFrameInput {
   readonly viewWidth: number;
   /** View height in CSS px (the notice keeps the shard and the star out of its bottom band too). */
   readonly viewHeight: number;
+  /**
+   * `menu` (2026-12-01): the main-menu demo maze. Only the board layer draws (gems, cage ring, pings, star unlock);
+   * no HUD chip, no coach mark, no notice is ever shown and the unlock notice's seen flag is never read or written.
+   * Default `play`.
+   */
+  readonly surface?: 'play' | 'menu';
 }
 
 /** What the header control frame needs (legacyHeaderControl.ts), minus the slot: the chip always sits leading. */
@@ -203,7 +209,7 @@ export class ShardPlayPresenter {
     return { x: this.run.shardX(index), y: this.run.shardY(index) };
   }
 
-  /** A new maze went live: place its shards (play only) and drop every moment of the last one. */
+  /** A new maze went live: place its shards (play, and the menu demo maze since 2026-12-01) and drop every moment of the last one. */
   install(maze: LegacyMazeSnapshot, options: LegacyShardInstallOptions, now?: () => number): void {
     this.run.install(maze, options, now);
     this.mechanicCells = resolveTextCardMechanicCells(maze);
@@ -214,6 +220,18 @@ export class ShardPlayPresenter {
     this.dropUnlockNotice();
     this.lastCaged = null;
     this.notices.close();
+  }
+
+  /**
+   * Drop this maze's shards (the star opens): the menu demo calls it when it cannot walk the shard legs, so the demo
+   * never ends on a caged star (fail open, like a placement that throws).
+   */
+  clearRun(): void {
+    this.run.clear();
+    this.layer.reset();
+    this.coachOn = false;
+    this.hintPending = false;
+    this.lastCaged = null;
   }
 
   /**
@@ -308,6 +326,9 @@ export class ShardPlayPresenter {
     this.reducedMotion = input.reducedMotion;
     this.viewHeight = input.viewHeight;
     this.viewWidth = input.viewWidth;
+    if (input.surface === 'menu') {
+      return this.frameMenu(input);
+    }
     // The notice is DOM over the canvas: it steps aside with the chip and the coach mark while a pause, the Guide or
     // the menu owns the screen, and comes back when play does.
     this.notices.setHidden(!input.hudVisible);
@@ -366,6 +387,24 @@ export class ShardPlayPresenter {
       });
     }
     const caged = visual?.caged ?? false;
+    const changed = this.lastCaged !== null && this.lastCaged !== caged;
+    this.lastCaged = caged;
+    return changed;
+  }
+
+  /**
+   * The menu demo's frame: the board layer only. Never touches the notice host or the seen store, so the demo can
+   * neither show a card nor mark the device's one-time lesson as seen.
+   */
+  private frameMenu(input: ShardFrameInput): boolean {
+    this.layer.drawHud(null, null, input.nowMs, input.reducedMotion, false);
+    this.coach.draw(null);
+    if (!this.run.active || input.goal === null) {
+      this.layer.drawBoard(null, input.layout, { x: 0, y: 0 }, input.nowMs, input.reducedMotion);
+      return false;
+    }
+    this.layer.drawBoard(this.run, input.layout, input.goal, input.nowMs, input.reducedMotion);
+    const caged = this.layer.goalVisual(this.run, input.nowMs, input.reducedMotion)?.caged ?? false;
     const changed = this.lastCaged !== null && this.lastCaged !== caged;
     this.lastCaged = caged;
     return changed;

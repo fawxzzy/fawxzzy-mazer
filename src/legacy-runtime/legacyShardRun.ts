@@ -168,7 +168,9 @@ export class LegacyShardRun {
 
   install(maze: LegacyMazeSnapshot, options: LegacyShardInstallOptions, now: () => number = () => 0): LegacyShardInstallResult {
     this.clear();
-    if (options.mode !== 'play') {
+    // The menu demo maze gets shards too (2026-12-01), placed through the menu profile; the fixed menu snapshot never
+    // does (its walk is a scripted loop with no legs).
+    if (options.mode === 'menu' && maze.source === 'menu-snapshot') {
       return { status: 'off', count: 0 };
     }
     const startedAt = now();

@@ -113,10 +113,16 @@ describe('legacy shard run (H8 UI v1)', () => {
     expect(run.noteArrival(cells[0]!)).toBeNull();
   });
 
-  test('menu mode places nothing and leaves the star open', () => {
+  test('menu mode places shards on a generated menu maze (2026-12-01) but never on the fixed menu snapshot', () => {
     const { maze, options } = placedFixture();
     const run = createLegacyShardRun();
-    expect(run.install(maze, { ...options, mode: 'menu' })).toEqual({ status: 'off', count: 0 });
+    const menu = run.install(maze, { ...options, mode: 'menu' });
+    expect(menu.status).toBe('placed');
+    expect(menu.count).toBeGreaterThan(0);
+    expect(run.goalLocked).toBe(true);
+
+    const snapshot = { ...maze, source: 'menu-snapshot' } as LegacyMazeSnapshot;
+    expect(run.install(snapshot, { ...options, mode: 'menu' })).toEqual({ status: 'off', count: 0 });
     expect(run.active).toBe(false);
     expect(run.goalLocked).toBe(false);
     expect(run.noteArrival(maze.goal)).toBeNull();

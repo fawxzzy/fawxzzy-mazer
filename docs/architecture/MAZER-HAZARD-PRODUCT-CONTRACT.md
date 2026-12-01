@@ -305,3 +305,12 @@ The shard core is built and dormant (nothing outside `src/mazer-core/hazards` im
   - **Exposure stages.** Two stages (0 = shard not met, 1 = met). A stored record from the v2 era with a higher stage clamps to 1; a player behind the schedule meets the shard on the first lock level at or after reaching it.
   - **No tail.** The 36..288 gate/sentry/hunter tail is dormant with the kinds; only the shard count growth (one every 50 levels past saturation) remains.
 - Unchanged: board size, zoom, tile style, the hazard layer switch (`?lab=off` kills it), shard placement and solvability rules, the first-time card for the locked gate (`mechanic.locked-gate`). `mechanic.pulse-gate` is no longer a live card.
+
+## Amendment 2026-12-01, shards in the main menu demo
+
+- Asked by: Zac, 2026-12-01: "ai and main menu maze should be getting the shard generation stuff too".
+- What changes: a generated menu demo maze gets shards through the same placement as play (`legacyShardRun.ts` install, menu mode). The fixed menu snapshot gets none. The scene installs the shard layer before the demo walker is built. The AI then walks one leg per shard, start -> shard 1 -> ... -> goal, on the walled grid (the same hidden grid as the Pulse Gate route, so no wrap behind an unlit Switch). The legs come from `src/legacy-runtime/legacyMenuDemoShardLegs.ts` and are chained by `createLegacyMenuDemoShardEpisode` (`legacyMenuDemoBleedGates.ts`). Every demo step counts an arrival, so the star opens on the last shard before the AI reaches it.
+- What the menu shows: the board layer only (gems, caged star, ping) through `ShardPlayPresenter.frame({ surface: 'menu' })`. No HUD pill, no coach mark, no notice, no sound, and it never reads or writes the "goal is open" seen flag.
+- Fail open: the shards are dropped (`clearRun`, star open) when the legs cannot be built, when the menu replays the Pulse Gate witness, and if the goal is ever reached while still locked. The demo never regenerates on a locked goal.
+- Placement profile: until the placement contract v2 lands, the menu uses the play profile. With v2 it uses the menu profile (never strict, 1-3 shards).
+- Evidence: `tests/reset/legacy-menu-demo-shards.test.ts`, `tests/reset/legacy-shard-run.test.ts`. Nothing checked on a real phone.

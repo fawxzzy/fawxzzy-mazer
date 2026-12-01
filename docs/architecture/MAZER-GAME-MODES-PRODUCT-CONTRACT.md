@@ -6,6 +6,8 @@ Amended 2026-11-23 (design) and 2026-11-24 (build, MAZER-MODE-002): sections 8 t
 
 Amended 2026-11-25 (look D): the canvas sheet is replaced by the owner-picked side-scrolling selector, look **D Depth and parallax** from the options page `game-mode-options.html` (PR #711). It is a DOM layer over the dimmed menu canvas that lists Endless (playable) then Hazards, Sprint and Daily, each locked with "Coming soon". Sections 8, 9, 11, 13 and 14 are updated; where they conflict with the 2026-11-24 text, the 2026-11-25 text wins.
 
+Amended 2026-12-01 (menu follows the last-played mode): Zac: "the main menu [should be] reflective of the current or last selected game mode loading up at the player's current level on app boot then progressing from there. When we add other game modes the main menu will reflect this based on last played." Section 15 records what is built. Sections 2, 10 and 13 Q3 are marked "(amended 2026-12-01)".
+
 Owner decisions recorded (Zac, 2026-11-18/19, lane plan `MAZER-LANES-2026-11-18`, section L11 and "Decisions from Zac"): the current gameplay becomes Endless with all progression preserved; obstacles and enemies stay out of Endless and get their own future mode (set up only, do not build); the leaderboard gets one tab per mode; the leaderboard `mode` column is approved IN PRINCIPLE, the exact scratch-tested SQL is shown before any apply; existing scores become Endless.
 
 ## 1. What a mode is
@@ -24,7 +26,7 @@ Endless is today's game, unchanged:
 - Generated ladder with no upper level limit, strict "every level harder than the last" through geometry saturation, frozen board size and zoom, tile style B Chip, the dark neon look.
 - Every account's level, rank letter, target complexity, completed cycles, checkpoints and receipts are preserved as they are. Nothing is migrated, reset or recomputed. The level a player has is their Endless level.
 - No obstacles and no enemies in Endless. The hazard layer remains the dormant lab behind `?lab=hazards` (default off); this contract does not move it, and its own flip needs the owner's sign-off as before.
-- The menu demo AI and Level Preview use the Endless ladder.
+- The menu demo AI and Level Preview use the Endless ladder. (amended 2026-12-01) The menu demo follows the last-played mode, which today is always Endless, so it shows the player's own Endless level (section 15).
 - A client that does not know about modes, and a database that has no mode column, behave exactly as Endless.
 
 ## 3. How scores map to modes
@@ -88,7 +90,7 @@ The variant is chosen by entry count only (`resolveLegacyModeSelectVariant`: Sta
 | Account, username, sign-in session | Global | Unchanged |
 | Settings (toggles, control mode, sound, dark mode, floating anchor) | Global | A mode may later declare a mode-only setting; none today |
 | Cosmetics (player, trail, tile style, future shop) | Global | Owned once, usable in every mode |
-| Last chosen mode | Global | Convenience only; never read for ranking |
+| Last chosen mode | Global | Convenience only; never read for ranking. (amended 2026-12-01) Built as `mazer.last-mode.v1` (auth-scoped, not mode-scoped); read only by the menu demo (section 15) |
 
 Rule: if a value changes how a score is earned or ranked it is per mode; if it changes how the app looks or sounds, or who the player is, it is global.
 
@@ -130,7 +132,7 @@ One card per mode, in this order: (1) move its id from the reserved list into `L
 
 - Q1. Show the sheet while Endless is the only mode? **Yes**, shown after Play every time (the owner asked for it).
 - Q2. Layout? **A Stack now**, **C Tiles** automatically past 3 entries; B Pager dropped (section 9).
-- Q3. Auto-start the last chosen mode? **No.** Play always opens the sheet; the "last mode" convenience in section 10 stays unbuilt.
+- Q3. Auto-start the last chosen mode? **No.** Play always opens the sheet; the "last mode" convenience in section 10 stays unbuilt. (amended 2026-12-01) Still no auto-start and the sheet still opens centred on Endless; the stored last mode now only picks which ladder the menu demo shows (section 15).
 - Q4. Named locked slot? **No.** A plain "More soon" slot only; Hazards is not named anywhere in the UI. (Superseded 2026-11-25 by Q6.)
 - Q5. Achievements? **Per mode, with one account-wide total.** Design only; no table, column or UI is added by this change.
 - Q6 (Zac, 2026-11-25). Selector look? **D Depth and parallax** from `game-mode-options.html`, built into the real menu. Endless is playable as today; Hazards, Sprint and Daily are shown locked with "Coming soon". This replaces Q2 (Stack/Tiles) and Q4 (unnamed slot).
@@ -141,3 +143,13 @@ One card per mode, in this order: (1) move its id from the reserved list into `L
 Built in MAZER-MODE-002 (branch `claude/mode-select-20261124`). Playwright flow in Chromium and WebKit, default and dark-mode themes, 390x844, 360x640 and 768x1024: tap Play opens the sheet, Back to Menu closes it, tap Endless starts play, no console errors; the sheet itself changes no progression, checkpoint or outbox storage key (only the generic `mazer.cycle-telemetry.v1` counter moves, as for any overlay). Captures live under the ATLAS scratch folder `tmp/phone-shot/mode-select-20261124`. The fresh fixture account has no saved progression, so captures show Level 1, Rank E. Not checked: a real iPhone, safe areas, a signed-in real account with progress, the Tiles layout on screen (it is covered by plan tests only), any database.
 
 Look D (2026-11-25, branch `claude/game-mode-selector-d-20261125`): a scripted Playwright flow against the dev server in headless Chromium (phone 393x851 at DPR 2.625 with touch, desktop 1280x720, plus a phone run with reduced motion) and headless WebKit (same phone and desktop sizes). It checked that Play opens exactly one layer centred on Endless with the rail focused; touch swipe (Chromium) and mouse drag snap to the next mode, a vertical touch swipe does not scroll the page, one wheel notch steps one mode, ArrowLeft/ArrowRight/Home step and stop at the ends, and tapping a peeking neighbour centres it with focus kept on the rail; Hazards, Sprint and Daily read "Coming soon" with the Play button disabled, and tapping the locked card or pressing Enter starts nothing; Back to Menu and Escape remove the layer; Play Endless starts the run, and afterwards the gameplay arrow keys (both engines) and touch swipe (Chromium) still move the player; under reduced motion the cards have no transform; no console or page errors. Captures are under the ATLAS scratch folder `tmp/phone-shot/game-mode-selector-d-20261125`. Not checked: a real phone or iPhone home-screen mode, WebKit touch swipe (WebKit was driven by mouse, keys and taps only), a signed-in account with real progress, any database.
+
+## 15. The main menu follows the last-played mode (built 2026-12-01)
+
+- What the player sees: on every app open, and every return to the menu, the demo maze behind the menu starts at the player's current level in the last-played mode and climbs from there while the menu stays open. Today that is always Endless, so the menu shows the player's own Endless level. A signed-out guest gets the same, on the device's guest progress.
+- Before 2026-12-01: signed in, the demo started at the account's player level on each open (in memory). Signed out, it ran on the stored demo track (`ai-runner`, lifted to the player level but never lowered), so it could be far above the player's level, and every demo maze wrote that track to browser storage.
+- Seam: `src/legacy-runtime/legacyMenuModeFollow.ts`. `LEGACY_GAME_MODE_PROGRESSION_TRACKS` maps each registered mode to the progression track its ladder lives on (Endless = `player`; the type makes a row required for every new mode). `read/writeLegacyLastPlayedGameMode` keep the mode id under `mazer.last-mode.v1`, auth-scoped; unknown, missing or unreadable values are Endless. The demo session (`legacyMenuDemoSession.ts`) starts on the followed track's level.
+- Writes: only the start of a player's run (`startPlayMode`) records its mode, and only when it changed. The mode-select pick only sets the in-memory run mode, so the sheet region still writes nothing (`tests/architecture/mode-select-flow-contract.test.ts`). Level Preview never writes it. The demo never writes progression: every owner, signed in or the device guest (`guest:device`), gets an in-memory session, and the demo no longer clears the player's pinned attempt seed. The demo still records its own cycle telemetry receipt as before.
+- Plug-in: the next mode's card adds its track row here and the menu follows it once a run of that mode has started. No other menu change is needed.
+- Not changed: Play still opens the sheet centred on Endless (section 13 Q3), the leaderboard, ranking and every save key listed in section 12.
+- Evidence: `tests/legacy-runtime/menu-mode-follow.test.ts`, `tests/legacy-runtime/menu-demo-session.test.ts`, `tests/reset/legacy-menu-demo-track.test.ts` (guest demo climbs in memory, stored progress untouched, reboot restarts on the player level, unknown stored mode falls back to Endless). Nothing checked on a real phone.
