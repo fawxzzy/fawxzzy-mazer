@@ -67,6 +67,32 @@ export const resolveTextCardCover = (card: TextCardRect, keepClear: readonly (Te
   keepClear.findIndex((rect) => rect != null && overlaps(card, rect))
 );
 
+/**
+ * How far (CSS px) outside the card the player's CENTRE may be and still count as under it: 0 to start yielding, 16 to
+ * keep yielding. Centre, not tile edge, and no enter margin, on purpose: placement keeps a card clear of the player's
+ * tile only, so a card sits flush against the marker at show time (the Key card at level start, the goal-open card
+ * after the key). Any edge or margin test dims that card on its first frame and for its whole dwell, which hides the
+ * instruction it exists to show (measured 2026-12-02: 0.2 for the whole first second). The centre test dims only once
+ * the player has really walked in.
+ */
+export const TEXT_CARD_YIELD_ENTER_PAD_PX = 0;
+export const TEXT_CARD_YIELD_EXIT_PAD_PX = 16;
+
+/**
+ * Pure: whether a card that is already on screen should step aside (dim) because the player is under it.
+ * Placement runs once, when a card shows; the player then walks wherever the maze goes, so a card that kept clear at show
+ * time can end up over the marker for the rest of its dwell (fuzz 2026-12-02: the "goal is open" card sat over the
+ * walking player for 785 ms, which reads as the player vanishing). The exit pad is wider than the enter pad so a
+ * player running along the card's edge does not make it blink.
+ */
+export const resolveTextCardYield = (card: TextCardRect | null, player: TextCardRect | null, yielding: boolean): boolean => {
+  if (card === null || player === null) return false;
+  const pad = yielding ? TEXT_CARD_YIELD_EXIT_PAD_PX : TEXT_CARD_YIELD_ENTER_PAD_PX;
+  const cx = player.x + (player.width / 2);
+  const cy = player.y + (player.height / 2);
+  return cx >= card.x - pad && cx <= card.x + card.width + pad && cy >= card.y - pad && cy <= card.y + card.height + pad;
+};
+
 export const resolveTextCardPlacement = (input: TextCardPlacementInput): TextCardPlacement => {
   const x = Math.round((input.viewWidth - input.cardWidth) / 2);
   const top = Math.max(0, input.topMin);

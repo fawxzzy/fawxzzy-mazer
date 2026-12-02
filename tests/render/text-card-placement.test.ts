@@ -7,6 +7,7 @@ import {
   resolveTextCardMechanicCells,
   resolveTextCardPlacement,
   resolveTextCardWidth,
+  resolveTextCardYield,
   TEXT_CARD_MARKER_HALO_OF_TILE,
   TEXT_CARD_MAX_WIDTH_PX,
   type TextCardBoardScene,
@@ -81,6 +82,48 @@ describe('placement rule', () => {
     const place = resolveTextCardPlacement({ ...view, viewWidth: 600, cardWidth: 300, cardHeight: 120, keepClear: [cell(40, 100)] });
     expect(place.rect.x).toBe(150);
     expect(place.edge).toBe('top');
+  });
+});
+
+describe('a shown card steps aside for the player (placement runs once; the player keeps walking)', () => {
+  const shown: TextCardRect = { x: 45, y: 100, width: 300, height: 120 };
+  const player = (x: number, y: number): TextCardRect => ({ x, y, width: 24, height: 24 });
+
+  test('only a player whose centre is under the card makes it yield: a card flush against the player stays fully visible', () => {
+    expect(resolveTextCardYield(shown, player(100, 130), false)).toBe(true); // under the card
+    expect(resolveTextCardYield(shown, player(100, 200), false)).toBe(true); // centre at y 212, card ends at 220
+    expect(resolveTextCardYield(shown, player(100, 215), false)).toBe(false); // overlaps the edge, centre at y 227: still out
+    expect(resolveTextCardYield(shown, player(100, 222), false)).toBe(false); // flush below
+    expect(resolveTextCardYield(shown, player(100, 250), false)).toBe(false);
+    expect(resolveTextCardYield(shown, player(100, 70), false)).toBe(false); // above the card (starts at 100), centre y 82
+  });
+
+  test('a yielding card waits for the wider exit margin before it returns (no blink along the edge)', () => {
+    const edge = player(100, 222); // centre 14 px below the card: out, but inside the exit margin (16)
+    expect(resolveTextCardYield(shown, edge, false)).toBe(false);
+    expect(resolveTextCardYield(shown, edge, true)).toBe(true);
+    expect(resolveTextCardYield(shown, player(100, 245), true)).toBe(false); // centre 37 px below: gone
+  });
+
+  test('no card or no player: never yields', () => {
+    expect(resolveTextCardYield(null, player(100, 130), true)).toBe(false);
+    expect(resolveTextCardYield(shown, null, true)).toBe(false);
+  });
+
+  test('a card placed right beside the player at show time (the level-start case) does not dim on arrival', () => {
+    const start = cell(195, 90); // player near the top: the placement can only put the card just under them
+    const place = resolveTextCardPlacement({ ...view, ...card, keepClear: [start] });
+    expect(place.covers).toBe(-1);
+    expect(resolveTextCardYield(place.rect, start, false)).toBe(false);
+  });
+
+  test('a card placed clear of the player at show time still yields once the player walks into it', () => {
+    const start = cell(195, 700);
+    const place = resolveTextCardPlacement({ ...view, ...card, keepClear: [start] });
+    expect(place.covers).toBe(-1);
+    expect(resolveTextCardYield(place.rect, start, false)).toBe(false);
+    const walked = cell(195, place.rect.y + 40);
+    expect(resolveTextCardYield(place.rect, walked, false)).toBe(true);
   });
 });
 

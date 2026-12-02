@@ -605,6 +605,8 @@ export const createLegacyFirstTimeCardController = (deps: LegacyFirstTimeCardCon
       }
       const visible = input.playing && input.visible;
       deps.notices.setHidden(!visible);
+      // The card places once, when it shows; it dims while the player walks under it (the host owns the state).
+      if (visible) deps.notices.yieldTo?.(input.player ? input.cellRect(input.player) : null);
       // A card with a coach mark waits until the mark has been drawn once, so its label pill can be kept clear.
       if (visible && (coach === null || coach.drawn)) showPending(input);
       if (shownCardId !== null && s.activeCard() !== null && visible) {

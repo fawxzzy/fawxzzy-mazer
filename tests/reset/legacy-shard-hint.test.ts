@@ -71,16 +71,27 @@ describe('shard hint', () => {
 
 describe('in-flow notice host (reusable)', () => {
   const fakeMount = () => {
-    type Entry = { props: InFlowNoticeProps; closed: InFlowNoticeDismissReason | null; hidden: boolean; tones: number[] };
+    type Entry = {
+      props: InFlowNoticeProps;
+      closed: InFlowNoticeDismissReason | null;
+      hidden: boolean;
+      tones: number[];
+      /** The card's box on screen; a test moves it to put the player under or away from it. */
+      box: { x: number; y: number; width: number; height: number };
+      /** Every setYielding call, in order. */
+      yields: boolean[];
+    };
     const mounted: Entry[] = [];
     const mountInFlowNotice = (props: InFlowNoticeProps): InFlowNoticeHandle => {
-      const entry: Entry = { props, closed: null, hidden: false, tones: [] };
+      const entry: Entry = { props, closed: null, hidden: false, tones: [], box: { x: 45, y: 100, width: 300, height: 120 }, yields: [] };
       mounted.push(entry);
       return {
         element: {} as HTMLElement,
         isOpen: () => entry.closed === null,
         setHidden: (hidden: boolean) => { entry.hidden = hidden; },
         setShardTone: (tone: number) => { entry.tones.push(tone); },
+        rect: () => (entry.closed === null ? entry.box : null),
+        setYielding: (yielding: boolean) => { entry.yields.push(yielding); },
         close: (reason?: InFlowNoticeDismissReason) => {
           if (entry.closed !== null) return;
           entry.closed = reason ?? 'closed';
@@ -197,6 +208,50 @@ describe('in-flow notice host (reusable)', () => {
     expect(mounted[1]!.hidden).toBe(false);
   });
 
+  test('yieldTo dims the open card while the player is under it or about to be, and only changes state on a change', async () => {
+    const { mounted, loadMount } = fakeMount();
+    const host = createLegacyInFlowNoticeHost({ loadMount });
+    const at = (x: number, y: number) => ({ x, y, width: 24, height: 24 });
+    host.yieldTo!(at(100, 130)); // nothing open yet: ignored
+    host.show('a', props('A'));
+    await flush();
+    host.yieldTo!(at(100, 300)); // well below the card (box y 100..220)
+    expect(mounted[0]!.yields).toEqual([]);
+    host.yieldTo!(at(100, 130)); // inside
+    host.yieldTo!(at(100, 140)); // still inside: no repeat call
+    expect(mounted[0]!.yields).toEqual([true]);
+    host.yieldTo!(at(100, 222)); // centre 14 px below the card: out, but inside the exit margin (16), stays dimmed
+    expect(mounted[0]!.yields).toEqual([true]);
+    host.yieldTo!(at(100, 300)); // clear of the exit margin: back
+    expect(mounted[0]!.yields).toEqual([true, false]);
+    host.yieldTo!(null); // player unknown: never dims
+    expect(mounted[0]!.yields).toEqual([true, false]);
+  });
+
+  test('yieldTo resets with each card: a replacement starts undimmed, and a hidden card is left alone', async () => {
+    const { mounted, loadMount } = fakeMount();
+    const host = createLegacyInFlowNoticeHost({ loadMount });
+    const under = { x: 100, y: 130, width: 24, height: 24 };
+    host.show('a', props('A'));
+    await flush();
+    host.yieldTo!(under);
+    expect(mounted[0]!.yields).toEqual([true]);
+    host.show('b', props('B'));
+    await flush();
+    expect(mounted[1]!.yields).toEqual([]);
+    host.yieldTo!(under);
+    expect(mounted[1]!.yields).toEqual([true]);
+    host.setHidden(true);
+    host.yieldTo!({ x: 100, y: 600, width: 24, height: 24 });
+    expect(mounted[1]!.yields).toEqual([true]);
+    host.setHidden(false);
+    host.yieldTo!({ x: 100, y: 600, width: 24, height: 24 });
+    expect(mounted[1]!.yields).toEqual([true, false]);
+    host.close('b');
+    host.yieldTo!(under);
+    expect(mounted[1]!.yields).toEqual([true, false]);
+  });
+
   test('a chunk that fails to load drops the notice', async () => {
     const host = createLegacyInFlowNoticeHost({ loadMount: () => Promise.reject(new Error('offline')) });
     host.show('a', props('A'));
@@ -232,6 +287,7 @@ describe('in-flow notice DOM (reusable)', () => {
       parent.children.splice(parent.children.indexOf(this), 0, node);
     }
     remove(): void { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); this.parent = null; }
+    getBoundingClientRect(): { left: number; top: number; width: number; height: number } { return { left: 45, top: 100, width: 300, height: 120 }; }
     querySelector(selector: string): FakeElement | null {
       const name = selector.slice(1);
       for (const child of this.children) {
@@ -265,6 +321,24 @@ describe('in-flow notice DOM (reusable)', () => {
     expect(banner.querySelector('.mazer-status-banner__marker')!.textContent).toBe('New');
     expect(banner.classList.contains('mazer-inflow-notice--open')).toBe(true);
     handle.close();
+  });
+
+  test('setYielding dims an open card and clears again; rect is the card box and goes null once it is closed', async () => {
+    const { mountInFlowNotice } = await import('../../src/ui/notice/inFlowNotice');
+    const { doc, frames } = fakeDocument(true);
+    const handle = mountInFlowNotice({ title: 'New', body: 'Hello there', topPx: 40, reducedMotion: false }, doc);
+    const banner = handle.element as unknown as FakeElement;
+    frames.forEach((frame) => frame());
+    expect(handle.rect!()).toEqual({ x: 45, y: 100, width: 300, height: 120 });
+    expect(banner.classList.contains('mazer-inflow-notice--yield')).toBe(false);
+    handle.setYielding!(true);
+    expect(banner.classList.contains('mazer-inflow-notice--yield')).toBe(true);
+    handle.setYielding!(false);
+    expect(banner.classList.contains('mazer-inflow-notice--yield')).toBe(false);
+    handle.close();
+    expect(handle.rect!()).toBeNull();
+    handle.setYielding!(true);
+    expect(banner.classList.contains('mazer-inflow-notice--yield')).toBe(false);
   });
 
   test('rich card (neon skin): icon well first, kicker, heading before the body, accent from the registry icon', async () => {

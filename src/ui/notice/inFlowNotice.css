@@ -37,10 +37,20 @@
   transform: none;
 }
 
-/* Neon skin entry: a short flicker as the card lights up (never under reduced motion). */
-.mazer-inflow-notice--open:not(.mazer-inflow-notice--reduced) {
-  animation: mazer-neon-flicker 320ms steps(1, end);
+/*
+ * The player walked under the card (or is about to): the card dims so the marker stays visible, still readable and
+ * tappable. Scoped to --open so a closing card still fades to 0. Quicker than the entry fade so it is done before the
+ * marker arrives.
+ */
+.mazer-inflow-notice--open.mazer-inflow-notice--yield {
+  opacity: 0.2;
+  transition-duration: 120ms;
 }
+
+/*
+ * Entry is the opacity/slide transition above and nothing else. A stepped opacity "flicker" used to run on top of it
+ * (five jumps between 0 and 1 over 320 ms, fighting the 200 ms fade); players read it as a glitch (Zac 2026-12-02).
+ */
 
 .mazer-inflow-notice--reduced {
   transform: none;
