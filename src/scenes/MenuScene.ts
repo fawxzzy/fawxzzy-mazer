@@ -578,6 +578,12 @@ import {
   type LegacyMenuDemoSession
 } from '../legacy-runtime/legacyMenuDemoSession';
 import {
+  LEGACY_LAST_PLAYED_GAME_MODE_STORAGE_KEY,
+  readLegacyLastPlayedGameMode,
+  writeLegacyLastPlayedGameMode
+} from '../legacy-runtime/legacyMenuModeFollow';
+import { LEGACY_DEFAULT_GAME_MODE_ID, isLegacyGameModeId, type LegacyGameModeId } from '../legacy-runtime/legacyGameModes';
+import {
   LegacyMazePrefetchSlot,
   createLegacyMazeGenerationJobInput,
   createLegacyMazeGenerationJobInputFromRequest,
@@ -1936,6 +1942,8 @@ export class MenuScene extends Phaser.Scene {
   private progressionState: LegacyProgressionState = readLegacyProgressionState(undefined);
   // L4: signed in, the menu demo's in-memory track for this session (legacyMenuDemoSession.ts); null = today's demo.
   private menuDemoSession: LegacyMenuDemoSession | null = null;
+  // The mode the next run starts in (the mode-select pick); recorded as the last-played mode when the run starts.
+  private runGameModeId: LegacyGameModeId = LEGACY_DEFAULT_GAME_MODE_ID;
   private latestAuthMessage: LegacyPlayerMessage | null = null;
   private latestRemoteSyncResult: LegacyRemoteProgressionSyncResult | null = null;
   private remoteSettingsSyncQueue: Promise<void> = Promise.resolve();
@@ -6172,6 +6180,10 @@ export class MenuScene extends Phaser.Scene {
       // ai-runner track (one level per completed demo maze), never from the
       // PLAYER's track -- see resolveLegacyGenerationTrack.
       const menuTrack = resolveLegacyGenerationTrack(this.progressionState, 'menu');
+      // Shards (2026-12-01): the menu maze's shards are placed before the walker is built, so the AI walks
+      // start -> each shard -> goal (legacyMenuDemoShardLegs.ts).
+      this.installLegacyHazardGateLayer();
+      const shardCells = this.resolveLegacyMenuDemoShardCells();
       const bootstrap = createLegacyMenuDemoBootstrap(
         this.maze,
         TRAIL_TAIL_FADE,
@@ -6179,8 +6191,13 @@ export class MenuScene extends Phaser.Scene {
         {
           aiSkillLevel: resolveLegacyProgressionLevel(menuTrack.targetComplexity),
           aiSkillRank: menuTrack.rank
-        }
+        },
+        shardCells
       );
+      if (shardCells.length > 0 && bootstrap.shardLegs === 0) {
+        // Fail open: no walkable shard legs, so the star must not stay caged.
+        this.shards?.clearRun();
+      }
       this.menuDemoEpisode = bootstrap.episode;
       this.menuDemoConfig = bootstrap.config;
       this.menuDemoState = bootstrap.state;
@@ -6215,7 +6232,10 @@ export class MenuScene extends Phaser.Scene {
       // everything in between (deconstruct through build-out).
     }
     this.resetLegacyWorldTurnHost();
-    this.installLegacyHazardGateLayer();
+    if (this.mode !== 'menu') {
+      // The menu installed its layer above, before the demo walker.
+      this.installLegacyHazardGateLayer();
+    }
     this.startHazardMomentsLevel();
     this.nextDemoMoveAtMs = nextDemoMoveAtMs;
     this.optionFieldDrafts = createLegacyOptionFieldDrafts(this.settings);
@@ -7312,6 +7332,9 @@ export class MenuScene extends Phaser.Scene {
     this.pendingResetRequest = null;
     this.overlay = 'none';
     this.overlayReturn = 'none';
+    // Back from a run (2026-12-01): the demo starts again on the followed mode's current level, then climbs.
+    this.menuDemoSession = null;
+    this.progressionState = this.applyLegacyMenuDemoSessionTo(this.progressionState);
     this.refreshRuntimeMazeSeedIfUnpinned();
     const menuReturnGenerationScale = this.resolveLegacyProgressionScaleForMode('menu');
     this.applyGenerationRequest(
@@ -7335,6 +7358,7 @@ export class MenuScene extends Phaser.Scene {
     if (!this.hasLegacyPlayAccess()) {
       return;
     }
+    this.recordLegacyLastPlayedGameMode();
     if (this.mode === 'menu') {
       this.beginUiTransition('start');
     }
@@ -7435,6 +7459,8 @@ export class MenuScene extends Phaser.Scene {
     }
     const previousPlayer = copyPoint(this.player);
     this.player = nextFrame.player;
+    // Shards (2026-12-01): the demo takes each shard as it lands on it (in order only; silent in the menu).
+    this.shards?.arrive(nextFrame.player, time);
     this.markLegacyPlayerLeftStartIfApplicable(this.maze.start);
     this.armLegacyPlayerVisualMotion(
       previousPlayer,
@@ -7445,6 +7471,10 @@ export class MenuScene extends Phaser.Scene {
     this.trail = nextFrame.trail;
     this.nextDemoMoveAtMs = time + nextFrame.delayMs;
     if (this.shouldStartLegacyMenuDeconstructOnGoalArrival(nextFrame)) {
+      if (this.shards?.goalLocked === true) {
+        // Never reached: the last leg starts on the last shard. Fail open rather than hold a caged star.
+        this.shards.clearRun();
+      }
       this.completeLegacyMenuDemoAtGoal(time);
       return;
     }
@@ -7663,8 +7693,19 @@ export class MenuScene extends Phaser.Scene {
       level,
       saturationLevel: GEOMETRY_BUDGET_SATURATION_LEVEL,
       exposureStage,
-      specs: gates.liveGateSpecs()
+      specs: gates.liveGateSpecs(),
+      placementProfile: this.mode === 'play' ? 'play' : 'menu'
     }, () => performance.now());
+    if (this.mode !== 'play' && gates.demoReplayActive) {
+      // A Pulse Gate menu board replays the gate witness, which knows nothing about shards: no shards there.
+      this.shards?.clearRun();
+    }
+  }
+
+  // The menu maze's shard cells in collection order (none when the layer is off or placed nothing).
+  private resolveLegacyMenuDemoShardCells(): readonly LegacyPoint[] {
+    const shards = this.shards;
+    return shards?.active === true ? shards.describe().cells : [];
   }
 
   private createLegacyHazardGateCanvas(): void {
@@ -7748,10 +7789,12 @@ export class MenuScene extends Phaser.Scene {
         originY: origin.y,
         tileSize: layout.tileSize,
         backingScale: this.resolveBoardTileBackingScale(),
-        alpha: this.mode === 'play' ? layout.alpha : 0
+        // The menu demo maze shows its shards too (2026-12-01), on the board layer only.
+        alpha: layout.alpha
       },
       goal: this.maze?.goal ?? null,
       player: this.mode === 'play' ? this.player : null,
+      surface: this.mode === 'play' ? 'play' : 'menu',
       // The chip takes the free leading header slot; the presenter resolves the frame from these.
       header: {
         height: this.layout.height,
@@ -12955,6 +12998,8 @@ export class MenuScene extends Phaser.Scene {
     if (!item.playable || this.isModeSelectInputGuarded()) {
       return;
     }
+    // In memory only: startPlayMode records it as the last-played mode the menu follows.
+    this.runGameModeId = isLegacyGameModeId(item.id) ? item.id : LEGACY_DEFAULT_GAME_MODE_ID;
     this.closeOverlay();
     this.dispatchUiBridgeCommand({ type: 'START_RUN' }, () => this.startPlayMode());
   }
@@ -15250,16 +15295,34 @@ export class MenuScene extends Phaser.Scene {
     );
   }
 
-  // L4 (legacyMenuDemoSession.ts): signed in, the demo follows the player's level for this
-  // session only and is never written; signed out keeps today's seeded, persisted demo.
+  // L4 (legacyMenuDemoSession.ts): the demo follows the last-played mode's level (today Endless, the player's)
+  // for this session only and is never written, signed in or not (2026-12-01); Level Preview seeds its sandbox.
   private applyLegacyMenuDemoSessionTo(state: LegacyProgressionState): LegacyProgressionState {
     const resolved = applyLegacyMenuDemoSession(
       state,
       this.menuDemoSession,
-      resolveLegacyMenuDemoSessionUserId(this.authSnapshot, { levelPreview: this.levelPreviewLevel !== null })
+      resolveLegacyMenuDemoSessionUserId(this.authSnapshot, { levelPreview: this.levelPreviewLevel !== null }),
+      readLegacyLastPlayedGameMode(this.resolveLegacyLastPlayedGameModeStorage())
     );
     this.menuDemoSession = resolved.session;
     return resolved.state;
+  }
+
+  // The last-played mode (legacyMenuModeFollow.ts), per account scope like the other per-player keys.
+  private resolveLegacyLastPlayedGameModeStorage(): Pick<Storage, 'getItem' | 'setItem'> | undefined {
+    return createLegacyAuthScopedStorage(
+      this.resolveBrowserLocalStorage(),
+      LEGACY_LAST_PLAYED_GAME_MODE_STORAGE_KEY,
+      this.authSnapshot
+    );
+  }
+
+  // A run starts: record its mode as the last played, so the menu follows it next time. Level Preview never writes.
+  private recordLegacyLastPlayedGameMode(): void {
+    if (this.levelPreviewLevel !== null) {
+      return;
+    }
+    writeLegacyLastPlayedGameMode(this.resolveLegacyLastPlayedGameModeStorage(), this.runGameModeId);
   }
 
   private applyBootstrappedLegacyAccountState(): void {
@@ -15489,13 +15552,13 @@ export class MenuScene extends Phaser.Scene {
       }
     );
     const latestReceipt = this.mazeCycleTelemetryHistory.receipts[0] ?? null;
-    // L4: a signed-in session demo climbs in memory only: no storage write, no account write.
+    // L4: a session demo (signed in or the device guest) climbs in memory only: no progression write, no account
+    // write, and (2026-12-01) no clearing of the player's pinned attempt seed, which belongs to play.
     const menuDemoSession = surface === 'menu-demo' && isLegacyMenuDemoSessionActive(this.menuDemoSession)
       ? this.menuDemoSession
       : null;
     if (latestReceipt && menuDemoSession) {
       this.progressionState = recordLegacyProgressionCycle(undefined, this.progressionState, latestReceipt, this.maze);
-      clearScopedLegacyAttemptSeed(this.resolveBrowserLocalStorage(), this.authSnapshot);
       this.menuDemoSession = advanceLegacyMenuDemoSession(menuDemoSession, this.progressionState);
       this.boardDynamicDirty = true;
       this.uiDirty = true;

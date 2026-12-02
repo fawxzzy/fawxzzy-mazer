@@ -18,6 +18,8 @@ import {
   type LegacyProgressionTrack
 } from '../../src/legacy-runtime/legacyProgression';
 import { mergeLegacyProgressionStateAdvancements } from '../../src/legacy-runtime/legacyRemoteProgression';
+import { LEGACY_MENU_DEMO_GUEST_SESSION_ID } from '../../src/legacy-runtime/legacyMenuDemoSession';
+import { LEGACY_LAST_PLAYED_GAME_MODE_STORAGE_KEY } from '../../src/legacy-runtime/legacyMenuModeFollow';
 import type { LegacyMazeGenerationProfile, LegacyMazeSnapshot } from '../../src/legacy-runtime/legacyMaze';
 import type { MazeCycleTelemetryHistory } from '../../src/legacy-runtime/mazeCycleTelemetry';
 
@@ -332,7 +334,7 @@ describe('signed-in menu demo follows the player level for the session (L4)', ()
     scene.levelPreviewLevel = null;
     scene.menuDemoSession = null;
     scene.resolveBrowserLocalStorage = () => storage;
-    for (const name of ['loadPersistedLegacyProgressionState', 'applyLegacyMenuDemoSessionTo', 'resolveLegacyProgressionStorage']) {
+    for (const name of ['loadPersistedLegacyProgressionState', 'applyLegacyMenuDemoSessionTo', 'resolveLegacyProgressionStorage', 'resolveLegacyLastPlayedGameModeStorage']) {
       scene[name] = (...args: never[]) => proto[name]!.call(scene, ...args);
     }
     (scene.loadPersistedLegacyProgressionState as () => void)();
@@ -374,20 +376,40 @@ describe('signed-in menu demo follows the player level for the session (L4)', ()
     }
   });
 
-  test('signed out keeps today\'s persisted, climbing demo', () => {
+  // 2026-12-01 (Zac: the menu loads "at the player's current level on app boot then progressing from there"). Before,
+  // a signed-out demo started on the persisted ai-runner (30 here) and wrote every climb to the device.
+  test('signed out also starts on the player level, climbs in memory and writes nothing to the device', () => {
     const storage = new MemoryStorage();
     scopedStorage(storage, null).setItem(LEGACY_PROGRESSION_STORAGE_KEY, JSON.stringify(persisted(6, 30)));
+    const before = JSON.stringify([...storage.values.entries()]);
     const scene = bootScene(storage, false);
     vi.useFakeTimers();
     try {
-      expect(scene.menuDemoSession).toBeNull();
-      expect(scene.progressionState.tracks['ai-runner'].level).toBe('30');
+      expect((scene.menuDemoSession as { userId: string }).userId).toBe(LEGACY_MENU_DEMO_GUEST_SESSION_ID);
+      expect(scene.progressionState.tracks['ai-runner'].level).toBe('6');
       generateMenuMaze(scene);
       completeMenuDemoCycle(scene, 0);
-      expect(scene.progressionState.tracks['ai-runner'].level).toBe('31');
-      expect(readStored(storage, null).tracks['ai-runner'].level).toBe('31');
+      expect(scene.progressionState.tracks['ai-runner'].level).toBe('7');
+      expect(scene.progressionState.tracks.player.level).toBe('6');
+      const stored = readStored(storage, null);
+      expect(stored.tracks['ai-runner'].level).toBe('30');
+      expect(stored.tracks.player.level).toBe('6');
+      // Only the local cycle telemetry receipt (unchanged behaviour) may have been written; no progression,
+      // outbox or attempt-seed key changed.
+      const after = new Map([...storage.values.entries()].filter(([key]) => !key.includes('telemetry')));
+      const prior = new Map((JSON.parse(before) as Array<[string, string]>).filter(([key]) => !key.includes('telemetry')));
+      expect(after).toEqual(prior);
+      expect(bootScene(storage, false).progressionState.tracks['ai-runner'].level).toBe('6');
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  test('the demo follows the last-played mode stored for the account (unknown ids fall back to Endless)', () => {
+    const storage = new MemoryStorage();
+    scopedStorage(storage, USER_ID).setItem(LEGACY_PROGRESSION_STORAGE_KEY, JSON.stringify(persisted(9, 2)));
+    createLegacyAuthScopedStorage(storage, LEGACY_LAST_PLAYED_GAME_MODE_STORAGE_KEY, { userId: USER_ID })!
+      .setItem(LEGACY_LAST_PLAYED_GAME_MODE_STORAGE_KEY, 'not-a-mode');
+    expect(bootScene(storage, true).progressionState.tracks['ai-runner'].level).toBe('9');
   });
 });

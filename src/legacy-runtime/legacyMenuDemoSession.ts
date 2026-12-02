@@ -1,5 +1,7 @@
 import type { LegacyAuthSessionSnapshot } from './legacyAuth';
+import { LEGACY_DEFAULT_GAME_MODE_ID, type LegacyGameModeId } from './legacyGameModes';
 import { liftLegacyMenuDemoTrackToPlayer, seedLegacyMenuDemoTrackFromPlayer } from './legacyMenuDemoTrack';
+import { resolveLegacyMenuFollowTrack } from './legacyMenuModeFollow';
 import {
   createEmptyLegacyProgressionState,
   LEGACY_PROGRESSION_MAX_COMPLEXITY,
@@ -19,8 +21,18 @@ import {
  * sign-out and sign-in) starts on the player's level again. The local cycle
  * telemetry receipt for a demo maze is still recorded, exactly as today.
  *
- * Signed out or unknown: exactly today's demo (`seedLegacyMenuDemoTrackFromPlayer`
- * on load, the persisted, climbing `ai-runner` track, recorded as before).
+ * Signed out or unknown (2026-12-01, Zac: the menu loads "at the player's current
+ * level on app boot then progressing from there"): the same session, keyed to the
+ * device guest (`LEGACY_MENU_DEMO_GUEST_SESSION_ID`). Before, a signed-out demo
+ * read and advanced the persisted `ai-runner` track (only lifted to the player),
+ * so it could sit far above the player's level and every demo maze wrote it to
+ * the device. Now no demo context writes progression: the guest demo climbs in
+ * memory and the stored `ai-runner` stays as it was.
+ *
+ * Which level: the track of the last-played game mode (legacyMenuModeFollow.ts);
+ * today that is always Endless, the player track.
+ *
+ * Level Preview: no session (`null`); its sandbox state seeds the demo as before.
  *
  * The session track rides in the in-memory progression state's `ai-runner` slot,
  * so every reader (generation scale/profile/target, seed salt, walker skill and
@@ -37,15 +49,24 @@ export interface LegacyMenuDemoSessionResolution<T> {
   readonly state: T;
 }
 
-/** The account a session demo belongs to, or null for today's (signed-out) demo. */
+/** The session owner when nobody is signed in (never a real account id: those are UUIDs). */
+export const LEGACY_MENU_DEMO_GUEST_SESSION_ID = 'guest:device';
+
+/**
+ * Who a session demo belongs to: the signed-in account, else the device guest. Null only in Level Preview, which
+ * has no session (its in-memory sandbox seeds the demo).
+ */
 export const resolveLegacyMenuDemoSessionUserId = (
   snapshot: Pick<LegacyAuthSessionSnapshot, 'status' | 'userId'> | null | undefined,
   options: { levelPreview?: boolean } = {}
 ): string | null => {
-  if (options.levelPreview === true || !snapshot || snapshot.status !== 'authenticated') {
+  if (options.levelPreview === true) {
     return null;
   }
-  return typeof snapshot.userId === 'string' && snapshot.userId.length > 0 ? snapshot.userId : null;
+  if (snapshot?.status === 'authenticated' && typeof snapshot.userId === 'string' && snapshot.userId.length > 0) {
+    return snapshot.userId;
+  }
+  return LEGACY_MENU_DEMO_GUEST_SESSION_ID;
 };
 
 const clampComplexity = (value: number): number => {
@@ -87,21 +108,24 @@ const withAiRunnerTrack = <T extends Pick<LegacyProgressionState, 'tracks'>>(
 
 /**
  * Apply at every point the progression state is (re)loaded: boot, account
- * change, bootstrapped account state, remote hydration.
- * - signed out: today's seed, session cleared;
- * - signed in, new account or no session yet: start a session on the player's level;
- * - signed in, same account: keep the session's climb, lifting it if the player's
- *   level arrived higher (a late account hydration), never dropping it.
+ * change, bootstrapped account state, remote hydration, return to the menu.
+ * - Level Preview (`userId` null): the sandbox seed, session cleared;
+ * - new owner (account or device guest) or no session yet: start a session on the
+ *   followed mode's level (`modeId`, default Endless = the player track);
+ * - same owner: keep the session's climb, lifting it if the followed level arrived
+ *   higher (a late account hydration), never dropping it. To restart on the
+ *   current level (back from play, a progression reset) pass a null session.
  */
 export const applyLegacyMenuDemoSession = <T extends Pick<LegacyProgressionState, 'tracks'>>(
   state: T,
   session: LegacyMenuDemoSession | null | undefined,
-  userId: string | null
+  userId: string | null,
+  modeId: LegacyGameModeId = LEGACY_DEFAULT_GAME_MODE_ID
 ): LegacyMenuDemoSessionResolution<T> => {
   if (userId === null) {
     return { session: null, state: seedLegacyMenuDemoTrackFromPlayer(state) };
   }
-  const player = state.tracks.player;
+  const player = resolveLegacyMenuFollowTrack(state, modeId);
   const sameAccount = session != null && session.userId === userId;
   const track = sameAccount
     ? liftLegacyMenuDemoTrackToPlayer(session.track, player)
@@ -120,7 +144,7 @@ export const overlayLegacyMenuDemoSession = <T extends Pick<LegacyProgressionSta
   session: LegacyMenuDemoSession | null | undefined
 ): T => (session == null ? state : withAiRunnerTrack(state, session.track));
 
-/** True when a completed demo maze must stay in memory (a signed-in session demo). */
+/** True when a completed demo maze must stay in memory (every session demo: signed in or the device guest). */
 export const isLegacyMenuDemoSessionActive = (
   session: LegacyMenuDemoSession | null | undefined
 ): session is LegacyMenuDemoSession => session != null;

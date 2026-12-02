@@ -113,10 +113,16 @@ describe('legacy shard run (H8 UI v1)', () => {
     expect(run.noteArrival(cells[0]!)).toBeNull();
   });
 
-  test('menu mode places nothing and leaves the star open', () => {
+  test('menu mode places shards on a generated menu maze (2026-12-01) but never on the fixed menu snapshot', () => {
     const { maze, options } = placedFixture();
     const run = createLegacyShardRun();
-    expect(run.install(maze, { ...options, mode: 'menu' })).toEqual({ status: 'off', count: 0 });
+    const menu = run.install(maze, { ...options, mode: 'menu' });
+    expect(menu.status).toBe('placed');
+    expect(menu.count).toBeGreaterThan(0);
+    expect(run.goalLocked).toBe(true);
+
+    const snapshot = { ...maze, source: 'menu-snapshot' } as LegacyMazeSnapshot;
+    expect(run.install(snapshot, { ...options, mode: 'menu' })).toEqual({ status: 'off', count: 0 });
     expect(run.active).toBe(false);
     expect(run.goalLocked).toBe(false);
     expect(run.noteArrival(maze.goal)).toBeNull();
@@ -294,11 +300,24 @@ describe('placement contract v2 on the shipped play board', () => {
     expect(resolveLegacyShardSwitchFlavourCells({ ...maze, bleedGates: [] }, level)).toEqual([]);
   });
 
-  test('menu profile hook: still off in menu mode; on a play install it caps the keys and never runs the strict rung', () => {
+  test('menu profile: a menu install always uses it (1-3 keys, whatever the caller passed); off on the fixed snapshot', () => {
     const level = 400;
     const { maze } = shipped(level, 1);
     const options = { ...optionsFor(maze, level), placementProfile: 'menu' as const };
-    expect(createLegacyShardRun().install(maze, { ...options, mode: 'menu' })).toEqual({ status: 'off', count: 0 });
+    const { graph: menuGraph } = createLegacyMazeHazardGraph(maze);
+    const menuCap = resolveShardPlacementProfile('menu', menuGraph).maxCount!;
+    expect(menuCap).toBeGreaterThanOrEqual(1);
+    expect(menuCap).toBeLessThanOrEqual(3);
+    const menuRun = createLegacyShardRun();
+    const menu = menuRun.install(maze, { ...options, mode: 'menu' });
+    expect(menu.status).toBe('placed');
+    expect(menu.count).toBeGreaterThanOrEqual(1);
+    expect(menu.count).toBeLessThanOrEqual(menuCap);
+    const forced = createLegacyShardRun();
+    forced.install(maze, { ...options, mode: 'menu', placementProfile: 'play' });
+    expect(forced.describe().digest).toBe(menuRun.describe().digest);
+    expect(createLegacyShardRun().install({ ...maze, source: 'menu-snapshot' } as LegacyMazeSnapshot, { ...options, mode: 'menu' }))
+      .toEqual({ status: 'off', count: 0 });
     const run = createLegacyShardRun();
     const result = run.install(maze, options);
     const { graph } = createLegacyMazeHazardGraph(maze);

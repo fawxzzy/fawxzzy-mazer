@@ -173,7 +173,7 @@ kind is met alone before it is mixed with the others.
     pick; placement never fails because of the rule. (8) L20-L140 Switch mazes prefer a dead end whose way out passes the
     Switch, where lighting it shortens the way home by at least 15%. Same seed stream; layer contract
     `mazer-shard-layer-v2`; `placementRule: 'v1'` keeps the old pick. A `menu` profile (never strict, key count capped by
-    board area, no HUD zone) exists for the menu lane and is not wired. Evidence:
+    board area, no HUD zone) is used by every menu install (wired 2026-12-01, see the menu demo amendment). Evidence:
     `docs/playbook-notes/2026-12-01-mazer-shard-placement-v2.md`.
   - k grows by one every 50 levels.
   - The solver state gains the next-shard index, which costs a small multiple of the state space.
@@ -305,3 +305,12 @@ The shard core is built and dormant (nothing outside `src/mazer-core/hazards` im
   - **Exposure stages.** Two stages (0 = shard not met, 1 = met). A stored record from the v2 era with a higher stage clamps to 1; a player behind the schedule meets the shard on the first lock level at or after reaching it.
   - **No tail.** The 36..288 gate/sentry/hunter tail is dormant with the kinds; only the shard count growth (one every 50 levels past saturation) remains.
 - Unchanged: board size, zoom, tile style, the hazard layer switch (`?lab=off` kills it), shard placement and solvability rules, the first-time card for the locked gate (`mechanic.locked-gate`). `mechanic.pulse-gate` is no longer a live card.
+
+## Amendment 2026-12-01, shards in the main menu demo
+
+- Asked by: Zac, 2026-12-01: "ai and main menu maze should be getting the shard generation stuff too".
+- What changes: a generated menu demo maze gets shards through the same placement as play (`legacyShardRun.ts` install, menu mode). The fixed menu snapshot gets none. The scene installs the shard layer before the demo walker is built. The AI then walks one leg per shard, start -> shard 1 -> ... -> goal, on the walled grid (the same hidden grid as the Pulse Gate route, so no wrap behind an unlit Switch). The legs come from `src/legacy-runtime/legacyMenuDemoShardLegs.ts` and are chained by `createLegacyMenuDemoShardEpisode` (`legacyMenuDemoBleedGates.ts`). Every demo step counts an arrival, so the star opens on the last shard before the AI reaches it.
+- What the menu shows: the board layer only (gems, caged star, ping) through `ShardPlayPresenter.frame({ surface: 'menu' })`. No HUD pill, no coach mark, no notice, no sound, and it never reads or writes the "goal is open" seen flag.
+- Fail open: the shards are dropped (`clearRun`, star open) when the legs cannot be built, when the menu replays the Pulse Gate witness, and if the goal is ever reached while still locked. The demo never regenerates on a locked goal.
+- Placement profile: a menu install always uses the placement contract v2 `menu` profile (`resolveShardPlacementProfile` in `src/mazer-core/hazards/shardPlacementRules.ts`: never strict, 1-3 shards by board area, no HUD zone), even if the caller passes `play`. The scene passes `placementProfile: 'menu'` too.
+- Evidence: `tests/reset/legacy-menu-demo-shards.test.ts`, `tests/reset/legacy-shard-run.test.ts`. Nothing checked on a real phone.

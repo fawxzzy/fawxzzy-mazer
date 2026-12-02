@@ -3,6 +3,7 @@ import {
   advanceLegacyMenuDemoSession,
   applyLegacyMenuDemoSession,
   createLegacyMenuDemoSessionProgressionStorage,
+  LEGACY_MENU_DEMO_GUEST_SESSION_ID,
   overlayLegacyMenuDemoSession,
   resolveLegacyMenuDemoSessionUserId,
   startLegacyMenuDemoSessionTrack
@@ -36,24 +37,40 @@ const stateWith = (playerLevel: number, aiLevel: number): LegacyProgressionState
 };
 
 describe('resolveLegacyMenuDemoSessionUserId', () => {
-  it('returns the user id only for an authenticated snapshot outside level preview', () => {
+  it('the account id when signed in, the device guest otherwise, and null only in level preview (2026-12-01)', () => {
     expect(resolveLegacyMenuDemoSessionUserId({ status: 'authenticated', userId: 'u1' })).toBe('u1');
-    expect(resolveLegacyMenuDemoSessionUserId({ status: 'guest', userId: null })).toBeNull();
-    expect(resolveLegacyMenuDemoSessionUserId({ status: 'authenticated', userId: null })).toBeNull();
-    expect(resolveLegacyMenuDemoSessionUserId({ status: 'authenticated', userId: '' })).toBeNull();
+    expect(resolveLegacyMenuDemoSessionUserId({ status: 'guest', userId: null })).toBe(LEGACY_MENU_DEMO_GUEST_SESSION_ID);
+    expect(resolveLegacyMenuDemoSessionUserId({ status: 'authenticated', userId: null })).toBe(LEGACY_MENU_DEMO_GUEST_SESSION_ID);
+    expect(resolveLegacyMenuDemoSessionUserId({ status: 'authenticated', userId: '' })).toBe(LEGACY_MENU_DEMO_GUEST_SESSION_ID);
+    expect(resolveLegacyMenuDemoSessionUserId(null)).toBe(LEGACY_MENU_DEMO_GUEST_SESSION_ID);
     expect(resolveLegacyMenuDemoSessionUserId({ status: 'authenticated', userId: 'u1' }, { levelPreview: true })).toBeNull();
-    expect(resolveLegacyMenuDemoSessionUserId(null)).toBeNull();
+    expect(resolveLegacyMenuDemoSessionUserId(null, { levelPreview: true })).toBeNull();
   });
 });
 
 describe('applyLegacyMenuDemoSession', () => {
-  it('signed out: exactly today\'s seed and no session', () => {
+  it('signed out (device guest): starts on the player level even when the persisted demo is far above it', () => {
+    const resolved = applyLegacyMenuDemoSession(stateWith(6, 30), null, LEGACY_MENU_DEMO_GUEST_SESSION_ID);
+    expect(resolved.state.tracks['ai-runner'].level).toBe('6');
+    expect(resolved.session?.userId).toBe(LEGACY_MENU_DEMO_GUEST_SESSION_ID);
+    // Signing in afterwards is a new owner: a fresh session on that account's level.
+    const signedIn = applyLegacyMenuDemoSession(stateWith(40, 30), resolved.session, 'u1');
+    expect(signedIn.session?.userId).toBe('u1');
+    expect(signedIn.state.tracks['ai-runner'].level).toBe('40');
+  });
+
+  it('follows the given mode (today only Endless, the player track)', () => {
+    const resolved = applyLegacyMenuDemoSession(stateWith(17, 3), null, 'u1', 'endless');
+    expect(resolved.state.tracks['ai-runner'].level).toBe('17');
+  });
+
+  it('level preview (null owner): exactly the sandbox seed and no session', () => {
     for (const state of [stateWith(30, 5), stateWith(5, 30), stateWith(1, 1)]) {
       const resolved = applyLegacyMenuDemoSession(state, null, null);
       expect(resolved.session).toBeNull();
       expect(resolved.state).toEqual(seedLegacyMenuDemoTrackFromPlayer(state));
     }
-    // A stale session from a signed-out account is dropped.
+    // A stale session is dropped in preview.
     const stale = { track: stateWith(9, 9).tracks['ai-runner'], userId: 'u1' };
     expect(applyLegacyMenuDemoSession(stateWith(2, 3), stale, null).session).toBeNull();
   });
