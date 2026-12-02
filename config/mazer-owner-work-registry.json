@@ -4,21 +4,21 @@
   "boardId": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "state": "active",
-  "updatedAt": "2026-12-02T00:47:37.000Z",
+  "updatedAt": "2026-12-02T03:28:05.000Z",
   "provenance": {
     "immutableParent": "182d86a062b74d720c521e7451153d6e51257b19",
     "immutableParentTree": "450915cc55f2949bbfe66bd9c53c0a63eff2783c",
-    "stableIdentityCount": 344,
+    "stableIdentityCount": 345,
     "researchCandidateImportCount": 0,
     "discordosRole": "provenance-and-board-identity-only",
-    "openCardCount": 127,
+    "openCardCount": 128,
     "completedCardCount": 85,
     "deferredCardCount": 24,
     "harvest": "2026-11-10 owner-requested backfill: cards harvested from the owner tracker, final audit ledger, the previous board reconciliation, merged and open pull requests, chat closeouts and project notes; internal-only and unevidenced items were left out.",
     "boardSync": {
-      "at": "2026-12-02T00:47:37.000Z",
-      "appliedEventCount": 578,
-      "lastEventId": "73773156fc41"
+      "at": "2026-12-02T03:28:05.000Z",
+      "appliedEventCount": 579,
+      "lastEventId": "07ad6ce28097"
     },
     "archivedCardCount": 108
   },
@@ -6232,6 +6232,23 @@
         "The menu demo collects every shard in order before it walks to the goal and never waits at a locked star",
         "The menu opens at the last-played mode level on app boot and after returning from play",
         "Menu and Level Preview write nothing to the device apart from the existing cycle telemetry receipt"
+      ]
+    },
+    {
+      "id": "MAZER-HAZ-015",
+      "status": "review",
+      "updatedAt": "2026-12-02T03:28:05.000Z",
+      "sourceId": "mazer-owner-work-registry",
+      "sourceRef": "config/mazer-owner-work-registry.json#MAZER-HAZ-015",
+      "title": "Key look: counter under Menu, Skeleton key icon, centred fit, level-start card",
+      "description": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create.",
+      "cardType": "feature",
+      "priority": "medium",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "The counter sits under the Menu button, shows taken over count, and uses a solid outline",
+        "The key is centred in its tile and never touches a wall edge at any tile size",
+        "The Key card shows at the start of a level that has a locked star and keys, once per level and twice per session"
       ]
     }
   ]
