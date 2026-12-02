@@ -207,8 +207,8 @@ function scratchRepo() {
 
 function demoEvents(dir, cardId) {
   const lines = [
-    base("2026-12-01T10:00:00Z", cardId, { status: "review", text: "Merged and live; phone check pending.", evidence: shipped }),
-    base("2026-12-01T10:00:01Z", "MAZER-TEST-901", {
+    base("2026-12-03T10:00:00Z", cardId, { status: "review", text: "Merged and live; phone check pending.", evidence: shipped }),
+    base("2026-12-03T10:00:01Z", "MAZER-TEST-901", {
       status: "planning", text: "New card from the batch.",
       new: { title: "Scratch card for the board sync test", description: "Plan text.", cardType: "feature", priority: "low", dependencies: [cardId], acceptanceCriteria: ["one", "two", "three"] },
     }),
@@ -243,7 +243,7 @@ test("plan is a dry run; apply writes registry, ledger, archive, export and repo
   assert.ok(exported.cards.some((c) => c.record.card_id === "MAZER-TEST-901"));
   const report = renderOutputs(dir);
   assert.equal(fs.readFileSync(path.join(dir, "docs/ops/MAZER-WORK-REPORT.md"), "utf8"), report.markdown, "report regenerated atomically with the registry");
-  assert.match(report.markdown, /Last board sync: 2026-12-01 \(2 board events applied in total\)/);
+  assert.match(report.markdown, /Last board sync: 2026-12-03 \(2 board events applied in total\)/);
   assert.deepEqual(checkIntegrity(dir).errors, []);
 
   const again = [];
@@ -256,7 +256,7 @@ test("an event the exporter rejects aborts apply before anything is written", ()
   const dir = scratchRepo();
   const reg = JSON.parse(fs.readFileSync(path.join(dir, "config/mazer-owner-work-registry.json"), "utf8"));
   const id = reg.workItems[0].id;
-  const bad = base("2026-12-01T10:00:00Z", id, { text: "password: hunter2hunter2 was pasted here" });
+  const bad = base("2026-12-03T10:00:00Z", id, { text: "password: hunter2hunter2 was pasted here" });
   const file = path.join(dir, "events.jsonl");
   fs.writeFileSync(file, `${canonicalJson(bad)}\n`);
   const before = fs.readFileSync(path.join(dir, "config/mazer-owner-work-registry.json"), "utf8");
@@ -353,7 +353,7 @@ test("the GOV-010 shape: a path and the word agent in a new-card description are
 
 test("event is rejected before anything reaches the events branch or the local fallback", () => {
   const { work } = gitRepoWithRemote();
-  const bad = { v: 1, ts: "2026-12-01T10:00:00Z", card: "MAZER-A-001", text: "mentions sw.js in the text" };
+  const bad = { v: 1, ts: "2026-12-03T10:00:00Z", card: "MAZER-A-001", text: "mentions sw.js in the text" };
   assert.throws(() => appendEvent(work, bad), /file name" screen: "sw\.js"/);
   assert.equal(readRemoteEvents(work), "", "nothing was pushed");
   assert.equal(fs.existsSync(localFallbackPath(work)), false, "nothing was queued offline either");
@@ -366,7 +366,7 @@ test("plan, apply and check refuse screened text and write nothing", () => {
   const id = reg.workItems[0].id;
   const file = path.join(dir, "events.jsonl");
   // A recorded line that predates the screens (or came from a hand-edited branch) is caught at fold time too.
-  fs.writeFileSync(file, `${canonicalJson(base("2026-12-01T10:00:00Z", id, { text: "the tool lives in scripts/board/board-sync here" }))}\n`);
+  fs.writeFileSync(file, `${canonicalJson(base("2026-12-03T10:00:00Z", id, { text: "the tool lives in scripts/board/board-sync here" }))}\n`);
   const before = fs.readFileSync(path.join(dir, "config/mazer-owner-work-registry.json"), "utf8");
   for (const command of ["plan", "apply"]) {
     const lines = [];
@@ -423,10 +423,10 @@ test("a corrective event goes through the pipeline: a published description is r
   const reg = JSON.parse(fs.readFileSync(path.join(dir, "config/mazer-owner-work-registry.json"), "utf8"));
   const id = reg.workItems[0].id;
   const file = path.join(dir, "fix.jsonl");
-  fs.writeFileSync(file, `${canonicalJson(base("2026-12-01T10:00:00Z", id, { text: "Wording corrected.", description: "A clean replacement description." }))}\n`);
+  fs.writeFileSync(file, `${canonicalJson(base("2026-12-03T10:00:00Z", id, { text: "Wording corrected.", description: "A clean replacement description." }))}\n`);
   assert.equal(runBoardSync(["apply", "--events", file], dir, () => {}), 0);
   const after = JSON.parse(fs.readFileSync(path.join(dir, "config/mazer-owner-work-registry.json"), "utf8"));
-  assert.equal(after.workItems[0].description, "A clean replacement description. Board update 2026-12-01: Wording corrected.");
+  assert.equal(after.workItems[0].description, "A clean replacement description. Board update 2026-12-03: Wording corrected.");
   assert.deepEqual(checkIntegrity(dir).errors, []);
   const exported = JSON.parse(fs.readFileSync(path.join(dir, "exports/mazer.project-board.owner-export.v1.json"), "utf8"));
   assert.match(exported.cards.find((x) => x.record.card_id === id).content.summary, /A clean replacement description/);
@@ -439,14 +439,14 @@ test("status after an apply prints the last-sync form of the marker (scratch cop
   const first = demoEvents(dir, target);
   assert.equal(runBoardSync(["apply", "--events", first], dir, () => {}), 0);
   const second = path.join(dir, "second.jsonl");
-  const later = base("2026-12-02T10:00:00Z", target, { text: "One more plain line." });
+  const later = base("2026-12-04T10:00:00Z", target, { text: "One more plain line." });
   fs.writeFileSync(second, `${fs.readFileSync(first, "utf8")}${canonicalJson(later)}\n`);
   const lines = [];
   assert.equal(runBoardSync(["status", "--events", second], dir, (l) => lines.push(l)), 0);
-  assert.match(lines[0], /^Board as of 2026-12-01 \(last sync 2026-12-01, 2 events applied in total\), 1 pending event,/);
-  const status = computeStatus(dir, { eventFiles: [second] }, Date.parse("2026-12-03T10:00:00Z"));
+  assert.match(lines[0], /^Board as of 2026-12-03 \(last sync 2026-12-03, 2 events applied in total\), 1 pending event,/);
+  const status = computeStatus(dir, { eventFiles: [second] }, Date.parse("2026-12-05T10:00:00Z"));
   assert.equal(status.pending, 1);
-  assert.equal(status.lastSync.slice(0, 10), "2026-12-01");
+  assert.equal(status.lastSync.slice(0, 10), "2026-12-03");
   assert.match(status.line, new RegExp(`^${MARKER_HEAD}, 1 pending event, oldest 1 d\\. Not due\\.`));
 });
 
@@ -458,11 +458,11 @@ test("status prints the honest marker and exits 3 under --due when nothing is du
   const dir = scratchRepo();
   const reg = JSON.parse(fs.readFileSync(path.join(dir, "config/mazer-owner-work-registry.json"), "utf8"));
   const events = demoEvents(dir, reg.workItems.find((c) => c.status === "review").id);
-  const status = computeStatus(dir, { eventFiles: [events] }, Date.parse("2026-12-02T10:00:00Z"));
+  const status = computeStatus(dir, { eventFiles: [events] }, Date.parse("2026-12-04T10:00:00Z"));
   assert.equal(status.pending, 2);
   assert.equal(status.due, false);
   assert.match(status.line, STATUS_MARKER_TWO_PENDING);
-  const late = computeStatus(dir, { eventFiles: [events] }, Date.parse("2026-12-20T00:00:00Z"));
+  const late = computeStatus(dir, { eventFiles: [events] }, Date.parse("2026-12-22T00:00:00Z"));
   assert.equal(late.due, true);
   assert.equal(runBoardSync(["status", "--due", "--max-days", "100000", "--max-events", "1000", "--events", events], dir, () => {}), 3);
 });
@@ -480,8 +480,8 @@ function gitRepoWithRemote() {
 
 test("every board-events commit carries a vercel.json with git deployments off, so event pushes never spend the Vercel deploy cap", () => {
   const { bare, work } = gitRepoWithRemote();
-  appendEvent(work, { v: 1, ts: "2026-12-01T10:00:00Z", card: "MAZER-A-001", text: "first" });
-  appendEvent(work, { v: 1, ts: "2026-12-01T10:00:05Z", card: "MAZER-A-001", text: "second" });
+  appendEvent(work, { v: 1, ts: "2026-12-03T10:00:00Z", card: "MAZER-A-001", text: "first" });
+  appendEvent(work, { v: 1, ts: "2026-12-03T10:00:05Z", card: "MAZER-A-001", text: "second" });
   const names = execFileSync("git", ["--git-dir", bare, "ls-tree", "--name-only", "refs/heads/board-events"], { encoding: "utf8" }).trim().split(/\r?\n/).sort();
   assert.deepEqual(names, ["events.jsonl", "vercel.json"]);
   const vj = JSON.parse(execFileSync("git", ["--git-dir", bare, "show", "refs/heads/board-events:vercel.json"], { encoding: "utf8" }));
@@ -490,10 +490,10 @@ test("every board-events commit carries a vercel.json with git deployments off, 
 
 test("append writes one line to the board-events branch without touching the working tree; duplicates are no-ops", () => {
   const { work } = gitRepoWithRemote();
-  const e = { v: 1, ts: "2026-12-01T10:00:00Z", card: "MAZER-A-001", text: "first" };
+  const e = { v: 1, ts: "2026-12-03T10:00:00Z", card: "MAZER-A-001", text: "first" };
   const a = appendEvent(work, e);
   assert.equal(a.pushed, 1);
-  const b = appendEvent(work, { ...e, ts: "2026-12-01T10:00:05Z", text: "second" });
+  const b = appendEvent(work, { ...e, ts: "2026-12-03T10:00:05Z", text: "second" });
   assert.equal(b.pushed, 1);
   const again = appendEvent(work, e);
   assert.equal(again.pushed, 0);
@@ -509,15 +509,15 @@ test("two clones appending alternately both land (each push rebuilds on the fetc
   const other = tmp("other");
   execFileSync("git", ["init", "--quiet", other]);
   execFileSync("git", ["remote", "add", "origin", bare], { cwd: other });
-  appendEvent(work, { v: 1, ts: "2026-12-01T10:00:00Z", card: "MAZER-A-001", text: "from clone one" });
-  appendEvent(other, { v: 1, ts: "2026-12-01T10:00:01Z", card: "MAZER-B-001", text: "from clone two" });
-  appendEvent(work, { v: 1, ts: "2026-12-01T10:00:02Z", card: "MAZER-C-001", text: "from clone one again" });
+  appendEvent(work, { v: 1, ts: "2026-12-03T10:00:00Z", card: "MAZER-A-001", text: "from clone one" });
+  appendEvent(other, { v: 1, ts: "2026-12-03T10:00:01Z", card: "MAZER-B-001", text: "from clone two" });
+  appendEvent(work, { v: 1, ts: "2026-12-03T10:00:02Z", card: "MAZER-C-001", text: "from clone one again" });
   assert.equal(parseJsonl(readRemoteEvents(other)).events.length, 3);
 });
 
 test("offline append falls back to a local file in the git dir and flush pushes it later", () => {
   const { bare, work } = gitRepoWithRemote();
-  const e = { v: 1, ts: "2026-12-01T10:00:00Z", card: "MAZER-A-001", text: "written offline" };
+  const e = { v: 1, ts: "2026-12-03T10:00:00Z", card: "MAZER-A-001", text: "written offline" };
   execFileSync("git", ["remote", "set-url", "origin", path.join(bare, "does-not-exist")], { cwd: work });
   const r = appendEvent(work, e);
   assert.match(r.where, /local fallback/);
@@ -574,7 +574,7 @@ test("serializeJson round-trips the committed registry byte for byte", () => {
 test("formatPlan names problems and never claims a write", () => {
   const dir = scratchRepo();
   const file = path.join(dir, "events.jsonl");
-  fs.writeFileSync(file, `${canonicalJson(withId({ v: 1, ts: "2026-12-01T10:00:00Z", card: "MAZER-NOPE-999", text: "x" }))}\n`);
+  fs.writeFileSync(file, `${canonicalJson(withId({ v: 1, ts: "2026-12-03T10:00:00Z", card: "MAZER-NOPE-999", text: "x" }))}\n`);
   const text = formatPlan(computePlan(dir, { eventFiles: [file] }));
   assert.match(text, /REFUSED/);
   assert.match(text, /not in the registry/);

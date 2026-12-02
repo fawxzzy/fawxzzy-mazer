@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_d53eaa675ee3",
+  "export_id": "pbe_mazer_owner_registry_59d84b612c1d",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:d53eaa675ee301d47738b8933042e584b942a68478aea249a641d6a15b3c9193",
-  "generated_at": "2026-11-28T20:09:44.000Z",
+  "source_revision": "sha256:59d84b612c1d9de3700c878aa133f259705f0c8f8fdc939d04da65a914b2cddd",
+  "generated_at": "2026-12-02T00:47:37.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:9da410df1990908c492bc2908bc58d189ca30e78847e3feb17e72a8778a2217e",
-      "observed_at": "2026-11-28T20:09:44.000Z"
+      "revision": "sha256:f3c71100e92319c9a359bdccb117d5d34ea61b753177d1f550a2fa328b1165be",
+      "observed_at": "2026-12-02T00:47:37.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:82a0a1b17b745ed0be10a92aa48f13ca3780519849e4d94e758a61c3cc90aee8",
-      "observed_at": "2026-11-28T20:09:44.000Z"
+      "observed_at": "2026-12-02T00:47:37.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-11-28T20:09:44.000Z"
+      "observed_at": "2026-12-02T00:47:37.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-11-28T20:09:44.000Z"
+      "observed_at": "2026-12-02T00:47:37.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-11-28T20:09:44.000Z"
+      "observed_at": "2026-12-02T00:47:37.000Z"
     }
   ],
   "cards": [
@@ -7165,6 +7165,159 @@
           "Hunter and Shards run in the lab flag only",
           "Placement meets the contract delay curve",
           "Flag off leaves default play unchanged"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-haz-012_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-HAZ-012",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Shard placement v2: the key sits in a dead end off the route",
+        "description": "Placement contract v2 for shards: the key sits in a dead end off the shortest route and outside the HUD keep-out; from L288 the farthest dead end wins ties; Switch flavour at L20-140; placementRule v1 reproduces the old rule.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-02T00:47:37.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-012",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-012",
+        "source_status": "current",
+        "source_updated_at": "2026-12-02T00:47:37.000Z"
+      },
+      "content": {
+        "summary": "Placement contract v2 for shards: the key sits in a dead end off the shortest route and outside the HUD keep-out; from L288 the farthest dead end wins ties; Switch flavour at L20-140; placementRule v1 reproduces the old rule.",
+        "objective": "Placement contract v2 for shards: the key sits in a dead end off the shortest route and outside the HUD keep-out; from L288 the farthest dead end wins ties; Switch flavour at L20-140; placementRule v1 reproduces the old rule.",
+        "acceptance_criteria": [
+          "The key sits in a dead end off the shortest route on the share of levels the contract states",
+          "No key sits under the HUD chip unless that would empty the candidate pool, and the same seed gives the same placement",
+          "A placement error still ships the level with no shard instead of a broken level"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-haz-013_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-HAZ-013",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Shard look: rainbow tone, gems-only counter, ping, one-time goal-open notice",
+        "description": "The shard, its cage ring, the counter dots and the notice icon follow one shifting rainbow tone, frozen under reduced motion; the top-left counter is a compact gems-only pill; the shard pings; the Open notice shows once per device and stays as long as a first-time card.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-02T00:47:37.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-013",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-013",
+        "source_status": "current",
+        "source_updated_at": "2026-12-02T00:47:37.000Z"
+      },
+      "content": {
+        "summary": "The shard, its cage ring, the counter dots and the notice icon follow one shifting rainbow tone, frozen under reduced motion; the top-left counter is a compact gems-only pill; the shard pings; the Open notice shows once per device and stays as long as a first-time card.",
+        "objective": "The shard, its cage ring, the counter dots and the notice icon follow one shifting rainbow tone, frozen under reduced motion; the top-left counter is a compact gems-only pill; the shard pings; the Open notice shows once per device and stays as long as a first-time card.",
+        "acceptance_criteria": [
+          "Shard, cage ring, counter dots and notice icon share one rainbow tone that is a pure function of time",
+          "The counter shows gems only, with no end-star symbol, and stays clear of the board",
+          "The goal-open notice shows once per device and stays up as long as a first-time card"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-haz-014_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-HAZ-014",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Main menu and AI demo play the shard run; menu follows the last-played mode",
+        "description": "The menu demo maze gets shards (menu profile, 1-3 keys); the demo walks start, the shards in order, then the goal, and fails open to an open star; the menu starts at the last-played mode level on every app open and return, recorded only when a run starts.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-02T00:47:37.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-014",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-014",
+        "source_status": "current",
+        "source_updated_at": "2026-12-02T00:47:37.000Z"
+      },
+      "content": {
+        "summary": "The menu demo maze gets shards (menu profile, 1-3 keys); the demo walks start, the shards in order, then the goal, and fails open to an open star; the menu starts at the last-played mode level on every app open and return, recorded only when a run starts.",
+        "objective": "The menu demo maze gets shards (menu profile, 1-3 keys); the demo walks start, the shards in order, then the goal, and fails open to an open star; the menu starts at the last-played mode level on every app open and return, recorded only when a run starts.",
+        "acceptance_criteria": [
+          "The menu demo collects every shard in order before it walks to the goal and never waits at a locked star",
+          "The menu opens at the last-played mode level on app boot and after returning from play",
+          "Menu and Level Preview write nothing to the device apart from the existing cycle telemetry receipt"
         ],
         "discoveries": [],
         "next_actions": [],
@@ -17806,9 +17959,9 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 341,
-    "exported_public_card_count": 341,
-    "exported_open_card_count": 124,
+    "stable_identity_count": 344,
+    "exported_public_card_count": 344,
+    "exported_open_card_count": 127,
     "exported_completed_card_count": 85,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,

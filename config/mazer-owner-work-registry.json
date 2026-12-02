@@ -4,21 +4,21 @@
   "boardId": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "state": "active",
-  "updatedAt": "2026-11-28T20:09:44.000Z",
+  "updatedAt": "2026-12-02T00:47:37.000Z",
   "provenance": {
     "immutableParent": "182d86a062b74d720c521e7451153d6e51257b19",
     "immutableParentTree": "450915cc55f2949bbfe66bd9c53c0a63eff2783c",
-    "stableIdentityCount": 341,
+    "stableIdentityCount": 344,
     "researchCandidateImportCount": 0,
     "discordosRole": "provenance-and-board-identity-only",
-    "openCardCount": 124,
+    "openCardCount": 127,
     "completedCardCount": 85,
     "deferredCardCount": 24,
     "harvest": "2026-11-10 owner-requested backfill: cards harvested from the owner tracker, final audit ledger, the previous board reconciliation, merged and open pull requests, chat closeouts and project notes; internal-only and unevidenced items were left out.",
     "boardSync": {
-      "at": "2026-11-28T20:09:44.000Z",
-      "appliedEventCount": 575,
-      "lastEventId": "166ee466a0e3"
+      "at": "2026-12-02T00:47:37.000Z",
+      "appliedEventCount": 578,
+      "lastEventId": "73773156fc41"
     },
     "archivedCardCount": 108
   },
@@ -6181,6 +6181,57 @@
         "Each mechanic card fires once on first interaction, caps 1 per level and 2 per session",
         "Cards never cover the player, goal or active wrap",
         "Flag off draws nothing and previews write nothing"
+      ]
+    },
+    {
+      "id": "MAZER-HAZ-012",
+      "status": "review",
+      "updatedAt": "2026-12-02T00:47:37.000Z",
+      "sourceId": "mazer-owner-work-registry",
+      "sourceRef": "config/mazer-owner-work-registry.json#MAZER-HAZ-012",
+      "title": "Shard placement v2: the key sits in a dead end off the route",
+      "description": "Placement contract v2 for shards: the key sits in a dead end off the shortest route and outside the HUD keep-out; from L288 the farthest dead end wins ties; Switch flavour at L20-140; placementRule v1 reproduces the old rule.",
+      "cardType": "feature",
+      "priority": "medium",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "The key sits in a dead end off the shortest route on the share of levels the contract states",
+        "No key sits under the HUD chip unless that would empty the candidate pool, and the same seed gives the same placement",
+        "A placement error still ships the level with no shard instead of a broken level"
+      ]
+    },
+    {
+      "id": "MAZER-HAZ-013",
+      "status": "review",
+      "updatedAt": "2026-12-02T00:47:37.000Z",
+      "sourceId": "mazer-owner-work-registry",
+      "sourceRef": "config/mazer-owner-work-registry.json#MAZER-HAZ-013",
+      "title": "Shard look: rainbow tone, gems-only counter, ping, one-time goal-open notice",
+      "description": "The shard, its cage ring, the counter dots and the notice icon follow one shifting rainbow tone, frozen under reduced motion; the top-left counter is a compact gems-only pill; the shard pings; the Open notice shows once per device and stays as long as a first-time card.",
+      "cardType": "feature",
+      "priority": "medium",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Shard, cage ring, counter dots and notice icon share one rainbow tone that is a pure function of time",
+        "The counter shows gems only, with no end-star symbol, and stays clear of the board",
+        "The goal-open notice shows once per device and stays up as long as a first-time card"
+      ]
+    },
+    {
+      "id": "MAZER-HAZ-014",
+      "status": "review",
+      "updatedAt": "2026-12-02T00:47:37.000Z",
+      "sourceId": "mazer-owner-work-registry",
+      "sourceRef": "config/mazer-owner-work-registry.json#MAZER-HAZ-014",
+      "title": "Main menu and AI demo play the shard run; menu follows the last-played mode",
+      "description": "The menu demo maze gets shards (menu profile, 1-3 keys); the demo walks start, the shards in order, then the goal, and fails open to an open star; the menu starts at the last-played mode level on every app open and return, recorded only when a run starts.",
+      "cardType": "feature",
+      "priority": "medium",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "The menu demo collects every shard in order before it walks to the goal and never waits at a locked star",
+        "The menu opens at the last-played mode level on app boot and after returning from play",
+        "Menu and Level Preview write nothing to the device apart from the existing cycle telemetry receipt"
       ]
     }
   ]
