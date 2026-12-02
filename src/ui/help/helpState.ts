@@ -69,8 +69,8 @@ export const HELP_FAQ_ROWS: readonly HelpFaqRow[] = Object.freeze([
   }),
   Object.freeze({
     id: 'shards' as const,
-    question: 'The shards will not let me finish',
-    answer: 'Take every shard in order. The next one pulses; the star opens when all are taken.'
+    question: 'The star will not open',
+    answer: 'Take every key in order. The next one pulses; the star opens when all are taken.'
   }),
   Object.freeze({
     id: 'sound' as const,

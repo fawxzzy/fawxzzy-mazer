@@ -3,10 +3,12 @@
 // detour too shallow to feel, a key on the main route (a free pickup), two keys clustered together, a key hugging
 // the start or the goal, and a key under the HUD chip. Analysis only: production modules, no mocks, no writes.
 import { createLegacyMazeHazardGraph } from '../../../src/legacy-runtime/legacyHazardGraphAdapter';
-import { resolveLegacyHeaderControlFrame } from '../../../src/legacy-runtime/legacyHeaderControl';
 import type { LegacyMazeSnapshot, LegacyPoint } from '../../../src/legacy-runtime/legacyMaze';
 import { resolveLegacyMenuLayout } from '../../../src/legacy-runtime/legacyMenuLayout';
 import { shardFloorDistances } from '../../../src/mazer-core/hazards';
+import { resolveShardHudFrame } from '../../../src/render/shardPlayPresenter';
+import { resolveShardHudModel } from '../../../src/render/shardLook';
+import { resolveShardHudPill } from '../../../src/render/shardSceneLayer';
 
 export interface ShardQualityShard {
   readonly x: number;
@@ -22,7 +24,7 @@ export interface ShardQualityShard {
   /** Manhattan tiles to the start / goal (what the eye reads). */
   readonly startTiles: number;
   readonly goalTiles: number;
-  /** Any part of the tile inside the (pre-redesign, wider) HUD chip rectangle plus 8 css px, on the play layout. */
+  /** Any part of the tile inside the HUD counter rectangle (under the Menu button) plus 8 css px, on the play layout. */
   readonly underHud: boolean;
 }
 
@@ -34,25 +36,31 @@ export interface ShardQuality {
   readonly minPairTiles: number | null;
 }
 
-/** The HUD chip rectangle on the play layout (leading header slot), as the 2026-12-01 research measured it. */
+/** Widest the taken/total count ("0/3" in the caption face) is, in css px; a bound, not a measurement. */
+const HUD_COUNT_TEXT_WIDTH_BOUND_PX = 24;
+
+/**
+ * The HUD counter rectangle on the play layout: since 2026-12-01 it hangs under the trailing Menu button (it sat in the
+ * leading header slot before). The real frame and pill layout, for a three-key run with the widest count.
+ */
 const resolvePlayHudChip = (maze: LegacyMazeSnapshot, viewport: { readonly width: number; readonly height: number }) => {
   const layout = resolveLegacyMenuLayout(viewport.width, viewport.height, 50, maze.width, maze.height, 'play', {
     browserMobileParity: false,
     menuActionMode: 'guest',
     useFloatingTouchControls: true
   });
-  const frame = resolveLegacyHeaderControlFrame({
+  const frame = resolveShardHudFrame({
     width: layout.width,
     height: layout.height,
     hudHeight: layout.lanes.hud?.height ?? 64,
     hudTop: layout.lanes.hud?.top ?? 0,
     safeArea: layout.headerSafeInset,
-    sizeScale: layout.headerIconScale,
-    placement: 'leading'
-  });
+    sizeScale: layout.headerIconScale
+  })!;
+  const pill = resolveShardHudPill(resolveShardHudModel(3, 0), frame, HUD_COUNT_TEXT_WIDTH_BOUND_PX);
   return {
     layout,
-    chip: { left: frame.left, top: frame.top, right: frame.left + Math.round(frame.height * 0.56) + 52, bottom: frame.top + frame.height }
+    chip: { left: pill.left, top: pill.top, right: pill.left + pill.width, bottom: pill.top + pill.height }
   };
 };
 

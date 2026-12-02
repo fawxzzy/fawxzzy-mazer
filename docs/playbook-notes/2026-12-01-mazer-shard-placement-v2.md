@@ -6,7 +6,7 @@
     2. below saturation (L288) a detour in `[max(4, min(d/4, deepest branch/2)), 0.6 d]`;
     3. at least `max(8, 0.2 d)` steps and 4 tiles (Chebyshev) from the start and the star;
     4. keys at least `max(12, d / (2(k+1)))` steps apart, each farther from the start than the last (no doubling back);
-    5. off a top-left HUD zone (play profile: a quarter of the board width, 3-8 tiles, by a sixteenth of the height, 2-6 tiles), dropped when it would leave no cell that passes rules 1, 3 and 4 (a qualifying cell under the zone still beats the v1 fallback);
+    5. off a top-RIGHT HUD zone, the counter pill that hangs under the Menu button (play profile: a quarter of the board width, 3-8 tiles, by a sixteenth of the height, 2-6 tiles; it was top-left until the 2026-12-01 counter move, see `2026-12-01-mazer-key-counter-and-icon.md`). It is a SOFT rule: dropped when it would leave no cell that passes rules 1, 3 and 4 (a qualifying cell under the zone still beats the v1 fallback), and the pill dims to 0.38 alpha when the player is near it, so a key that lands there stays reachable;
     6. from L288 the strict band is unchanged. The last key is a tie-break among cells that already land in it (the dead end farthest from the star); the rule also steers the earlier keys (tiers within a slack of each leg's aim) and, with up to 8 keys (`SHARD_OUTWARD_SEARCH_MAX_KEYS`), holds an in-band attempt that doubles back while the remaining attempts look for one that walks outward;
     7. fallback tiers: Switch-flavour dead end, dead end, qualifying corridor cell, then the 2026-11-27 pick. The rule never makes placement fail;
     8. L20-L140 mazes with Switches prefer a dead end whose way out passes the Switch, where lighting it makes the way home at least 15% shorter (`resolveLegacyShardSwitchFlavourCells` in `src/legacy-runtime/legacyShardRun.ts`, the only input the core cannot see).
@@ -34,5 +34,5 @@
 - NOT checked:
   - Nothing was checked on a real phone and no screen was rendered for this change.
   - Endless timing beyond L1000 is a 40-run probe, not a full sweep.
-  - The play HUD zone is grid-proportional, not read from css px. The sweep's real chip rectangle reports 0 keys under it, but a redesigned chip needs `hudKeepOut` passed from its layout.
+  - The play HUD zone is grid-proportional, not read from css px, and it now sits top-RIGHT under the Menu button. The sweep's chip rectangle (`scripts/analysis/lib/shardPlacementQuality.ts`) reads the real pill frame, so it follows the move, but the sweep was NOT re-run after it: the "keys under the HUD chip" figures above (44 -> 32) are for the old top-left chip. Follow-up: derive the footprint from the real layout (`resolveShardHudFrame` plus the board origin) and pass it as `options.hudKeepOut` in `legacyShardRun.ts`. The menu profile keeps `hudKeepOut: null`.
   - Rule 2's band is in steps; on a level with timed gates the route includes waits, so a key can read slightly deeper than its static detour.

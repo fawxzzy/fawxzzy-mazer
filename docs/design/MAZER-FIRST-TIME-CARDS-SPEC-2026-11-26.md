@@ -28,6 +28,8 @@ Zac answered the ten questions of section 11. Items 5, 8, 9 and 10 were delegate
 
 What D5 changes in one line: cards no longer fire at level start because a mechanic is on the board. They fire at the moment of first touch, as defined per card in section 4.
 
+Amendment 2026-12-01 (owner: "still not seeing any guides tutorials or cards"): the locked-gate (Key) card is the one exception. A level that opens with a locked star and keys still to take counts as a touch (`'shard-level-start'`, `legacyFirstTimeCards.ts`), so the Key card shows at once. The caps (S1 one counted card per level, S3 two per session), the 800 ms no-flash rule and the ack rules are unchanged. Every other card still waits for its first touch.
+
 ---
 
 ## 1. Vocabulary
@@ -103,7 +105,7 @@ Script: the scratchpad `cadence.mjs` (not committed). It copies the F1 hash and 
 - F16 [read] The shards lane (uncommitted files in `C:\ATLAS\tmp\worktrees\shards-ui-20261126`, worker aec733107f7ac3552) builds the reusable pair:
   - `src/ui/notice/inFlowNotice.ts`, with `src/legacy-runtime/legacyInFlowNoticeHost.ts` showing at most one notice and letting a new one replace the old;
   - `src/render/coachMarkView.ts`: a pulsing dotted ring in board space plus a label pill, no copy inside;
-  - `src/legacy-runtime/legacyShardHint.ts` puts the first-shard notice on top of hazard `introsShown`. Its copy is "Take the shard first. The star stays locked until you do." with the coach label "Take this first".
+  - `src/legacy-runtime/legacyShardHint.ts` puts the first-shard notice on top of hazard `introsShown`. Its copy is "Take the key first. The star stays locked until you do." with the coach label "Take this first".
   - It is not on `main` yet: this spec depends on it landing.
 
 ### 2.4 Board facts a trigger can read
@@ -210,7 +212,7 @@ The four live cards, plus the existing level-1 hint, kept as is:
 
 | id | Mechanic | Priority (1 = first) | Trigger: first touch (D5) | Notice copy (title / body / action) | Coach mark anchor / label | Guide row |
 |---|---|---|---|---|---|---|
-| `mechanic.locked-gate` | Locked gate (shards) | 1 (mandatory) | the first shard pickup OR the first step onto the locked star, whichever comes first | "New" / "Take the shards in order. The star stays locked until you do." / "Got it" | the next untaken shard / "Take this next" | `hazard-shard` |
+| `mechanic.locked-gate` | Locked gate (keys) | 1 (mandatory) | a level that opens with a locked star and keys still to take (2026-12-01), OR the first key pickup, OR the first step onto the locked star, whichever comes first | "New" / "Take the keys in order. The star stays locked until you do." / "Got it" | the next untaken shard / "Take this next" | `hazard-shard` |
 | `mechanic.pulse-gate` | Pulse Gate | 2 (on route) | the first move into a cell next to a Pulse Gate (before the gate can block or hit) | "New" / "Gates open and shut on a beat. Wait for the gap, then go through." / "Got it" | that gate / "Wait for the gap" | `hazard-gate` |
 | `mechanic.switch` | Switch (pulse-ring tile) | 3 (optional) | the first step onto a Switch (the gate goes from unlit to triggered, F18) | "New" / "A Switch is the pale tile with a dashed ring. Walk onto it to open a hidden wrap." / "Got it" | the border cell the Switch just opened (`resolveLegacyBleedGateBorderCells`, nearest by walking distance) / "Open edge" | `bleed-gate` |
 | `mechanic.wrap` | Gated tiles (wrap) | 4 (optional) | the first wrap step (walking off an open edge and coming back on the far side, F17) | "New" / "Open edges wrap: walk off one to come back on the far side. Edge stars fill as beams hit." / "Got it" | none (the player has just gone through) | `wrap` |
@@ -250,7 +252,7 @@ Caps confirmed by Zac (D10). Triggers are first touch (R1, D5).
 - **S3 Session cap: 2 cards per app session** (one launch until the tab closes). The level-1 control hint does not count toward the cap. Cards past the cap are deferred, never dropped.
 - **S4 Deferral.**
   - A deferred card stays unacked and fires at the next touch of its mechanic, in a later level or session, within the caps.
-  - Nothing fires at a level start, and nothing is queued to fire without a touch.
+  - Nothing fires at a level start (except the Key card, amendment 2026-12-01), and nothing is queued to fire without a touch.
   - Above 283 there are no wraps or Switches, so their cards cannot fire there. That is correct: the mechanic is not in the player's game any more.
 - **S5 No flash-and-gone.** If the level ends less than 800 ms after the card appeared, it is not acked (R3) and comes back at the next touch. This covers a touch on the last step before the star.
 - **S6 Composes with hazard catch-up** (F7). Hazard kinds are already introduced one per level. Cards ride on top and never add a hazard.
@@ -258,7 +260,7 @@ Caps confirmed by Zac (D10). Triggers are first touch (R1, D5).
 
 Worked case: **an account at L200 that never saw any card** (e.g. a new device, cleared storage, a progress reset under D7, or cards shipped after they passed). Assume the hazard layer is on and the account is past the shard stage.
 
-1. L200 starts. No card: nothing fires at a level start.
+1. L200 starts. (Since the 2026-12-01 amendment the Key card shows here at once if the level has a locked star and keys; the rest of this case describes the original touch-only flow.)
 2. The player picks up a shard, or walks onto the locked star first. The **locked-gate** card fires (session card 1), with a coach mark on the next untaken shard.
 3. Later in L200 the player steps onto the Switch (L200 is a gate level and 9/10 seeds place one, M2). The level has used its one card, so the Switch card is deferred (S1). The Switch counts as met, so its Guide row appears (S7).
 4. L201. If Pulse Gates are live and the player moves next to one, the **Pulse Gate** card fires (session card 2). Otherwise the Switch card fires at the next Switch touch.
@@ -324,7 +326,7 @@ Per card:
 |---|---|---|
 | wrap | Heading stays "Wrap" (D2). Text becomes the card body: "Open edges wrap: walk off one to come back on the far side. Edge stars fill as beams hit." (89 characters). Hidden until met. | Drift `:271-272` regexes updated to the new text; inventory `:97` literal; 90-character cap still holds; flag-on grid case. |
 | switch | Heading "Wrap gate" becomes "Switch" (D1). Text: "A Switch is the pale tile with a dashed ring. Walk onto it to open a hidden wrap." (81 characters). Hidden until met. | Drift `:298` `/dashed ring/` still matches; the test title at `:275` names "Switch"; inventory `:98` literal; flag-on grid case. |
-| locked gate | Heading stays "Shard" (D3). Text becomes the card body: "Take the shards in order. The star stays locked until you do." The row already shows only when met. | Hazard row text pin; the 16-row grid (`:529`) is unchanged in count. |
+| locked gate | Heading was "Shard" (D3); renamed "Key" 2026-12-01 with the shard-to-key wording change. Text becomes the card body: "Take the keys in order. The star stays locked until you do." The row already shows only when met. | Hazard row text pin; the 16-row grid (`:529`) is unchanged in count. |
 | pulse gate | None. Row `hazard-gate` text is already the card body. | None. |
 | level-1 (section 8) | Resolving `first-run-coach` moves it out of `LEGACY_GUIDE_PENDING_ROWS`; the goal-line fix changes the hint. | Drift `:122` pending ids; `:72` row order if a row is added; inventory `:106` literal. |
 
@@ -378,7 +380,7 @@ Ordered slices. Each one is a single PR, independently shippable behind a flag w
 Pure unit tests (vitest, no browser) land with each slice, in folders CI runs whole (F28). The slice column in section 9 says which items each slice carries.
 
 1. **Registry:** ids unique, priorities unique, copy 90 characters or fewer, every card names an existing Guide row id, `validateTutorialRegistry` passes.
-2. **Touch triggers (D5):** each mechanic's touch event (shard pickup or locked-star step, move next to a Pulse Gate, Switch trigger, wrap step) fires its card once. A mechanic on the board but never touched fires nothing, at any level, veterans included. No card fires at a level start. Flag off gives nothing and reads no storage (spy storage, zero calls).
+2. **Touch triggers (D5):** each mechanic's touch event (shard pickup or locked-star step, move next to a Pulse Gate, Switch trigger, wrap step) fires its card once. A mechanic on the board but never touched fires nothing, at any level, veterans included. No card fires at a level start, except the Key card (see "Amendment 2026-12-01" under the decisions table). Flag off gives nothing and reads no storage (spy storage, zero calls).
 3. **Stacking:**
    - one card per level (S1), with priority only for a same-step tie;
    - session cap 2 with deferral, and the deferred card fires at the next touch in a later level;

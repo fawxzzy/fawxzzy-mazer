@@ -19,6 +19,7 @@ import {
   FIRST_TIME_SHARD_TONE_REFRESH_MS,
   resolveLegacyFirstTimeCardShardTone,
   LEGACY_FIRST_TIME_SCENE_MEMBERS,
+  armLegacyFirstTimeHost,
   createLegacyFirstTimeCardController,
   isLegacyFirstTimeBackstep,
   isLegacyFirstTimeCardSeenByHazardRecord,
@@ -28,6 +29,7 @@ import {
   resolveLegacyFirstTimeCardSpot,
   resolveLegacyFirstTimeCoachLabel,
   resolveLegacyFirstTimeOwnedHazardKinds,
+  resolveLegacyFirstTimeShardLevelStart,
   resolveLegacyFirstTimeShardTouch,
   resolveLegacyFirstTimeSwitchAnchor,
   type LegacyFirstTimeFrameInput,
@@ -555,11 +557,72 @@ describe('first-time host: the Shard card (slice 7)', () => {
     expect(coach).toEqual({ cardId: 'mechanic.locked-gate', anchor: { x: 6, y: 9 }, label: 'Take this next' });
     expect(r.notices.shown).toHaveLength(1);
     const row = resolveLegacyGuideHazardRow('shard');
-    expect(r.notices.shown[0]).toMatchObject({ title: 'New', heading: row.heading, icon: 'locked-star', body: row.text, actionLabel: 'Got it' });
+    expect(r.notices.shown[0]).toMatchObject({ title: 'New', heading: row.heading, icon: 'shard', body: row.text, actionLabel: 'Got it' });
     // R4: the ring goes once the player reaches that shard.
     r.advance(100);
     r.step({ x: 6, y: 9 }, { shards });
     expect(r.controller.describe().coach).toBeNull();
+  });
+
+  it('level start (2026-12-01): a level that opens with keys shows the card at once and rings the first key, with no step needed', () => {
+    const r = rig();
+    const shards = fakeShards(SHARDS);
+    expect(r.show({ shards })).toEqual({ cardId: 'mechanic.locked-gate', anchor: { x: 2, y: 5 }, label: 'Take this next' });
+    expect(r.controller.busy()).toBe(true);
+    const row = resolveLegacyGuideHazardRow('shard');
+    expect(r.notices.shown).toHaveLength(1);
+    expect(r.notices.shown[0]).toMatchObject({ title: 'New', heading: row.heading, icon: 'shard', body: row.text, actionLabel: 'Got it' });
+  });
+
+  it('level start: offered once per level (a held or closed card is not re-offered), and a card seen before never comes back', () => {
+    const r = rig();
+    const shards = fakeShards(SHARDS);
+    r.show({ shards });
+    r.advance(FIRST_TIME_MOVE_DISMISS_MS + 100);
+    r.step({ x: 1, y: 7 }, { shards }); // a move after the on-screen floor acks it
+    r.frame({ shards });
+    r.frame({ shards });
+    expect(r.notices.shown).toHaveLength(1);
+    expect(r.controller.busy()).toBe(false);
+    // The picked-up shard is the same card: already seen, so no second card.
+    r.step({ x: 2, y: 5 }, { shards });
+    shards.take();
+    r.show({ shards });
+    expect(r.notices.shown).toHaveLength(1);
+    // A later level with keys: still seen.
+    r.newLevel();
+    r.show({ shards: fakeShards(SHARDS) });
+    expect(r.notices.shown).toHaveLength(1);
+  });
+
+  it('level start: a card that left unread comes back at the next level that opens with keys', () => {
+    const r = rig();
+    r.show({ shards: fakeShards(SHARDS) });
+    expect(r.notices.shown).toHaveLength(1);
+    r.newLevel(); // gone inside the minimum on-screen time: not acked
+    r.show({ shards: fakeShards(SHARDS) });
+    expect(r.notices.shown).toHaveLength(2);
+  });
+
+  it('level start: no keys, an open star, no shard view or a run that is not playing offers nothing', () => {
+    expect(resolveLegacyFirstTimeShardLevelStart(null)).toBeNull();
+    expect(resolveLegacyFirstTimeShardLevelStart(undefined)).toBeNull();
+    expect(resolveLegacyFirstTimeShardLevelStart(fakeShards([]))).toBeNull();
+    const taken = fakeShards([{ x: 2, y: 5 }]);
+    taken.take();
+    expect(resolveLegacyFirstTimeShardLevelStart(taken)).toBeNull();
+    expect(resolveLegacyFirstTimeShardLevelStart(fakeShards(SHARDS))).toEqual({ x: 2, y: 5 });
+
+    const none = rig();
+    none.show();
+    none.show({ shards: fakeShards([]) });
+    expect(none.notices.shown).toHaveLength(0);
+    const idle = rig();
+    idle.show({ shards: fakeShards(SHARDS), playing: false });
+    expect(idle.notices.shown).toHaveLength(0);
+    // The level is not spent while not playing: the card comes when play starts.
+    idle.show({ shards: fakeShards(SHARDS) });
+    expect(idle.notices.shown).toHaveLength(1);
   });
 
   it('wears the live shard tone (2026-12-01): icon and accent at show, recoloured a few times a second; gold under reduced motion; other cards keep their accent', () => {
@@ -580,7 +643,7 @@ describe('first-time host: the Shard card (slice 7)', () => {
     };
     const r = pickUp(false);
     const tone = resolveShardTone(r.at(), false);
-    expect(r.notices.shown[0]).toMatchObject({ icon: 'locked-star', iconShardTone: tone, accent: shardToneCss(tone) });
+    expect(r.notices.shown[0]).toMatchObject({ icon: 'shard', iconShardTone: tone, accent: shardToneCss(tone) });
     r.advance(FIRST_TIME_SHARD_TONE_REFRESH_MS - 16);
     r.frame();
     expect(r.notices.tones).toHaveLength(0);
@@ -751,14 +814,14 @@ describe('first-time host: caps hold with the hazard cards (S1, S3)', () => {
     r.place({ x: 1, y: 7 });
     r.step({ x: 2, y: 7 }, { gates: fakeGates([{ x: 3, y: 7 }]) });
     r.show();
-    expect(r.notices.shown.map((props) => props.heading)).toEqual(['Shard']);
+    expect(r.notices.shown.map((props) => props.heading)).toEqual(['Key']);
     r.newLevel();
     r.advance(100);
     r.frame();
     r.place({ x: 1, y: 7 });
     r.step({ x: 2, y: 7 }, { gates: fakeGates([{ x: 3, y: 7 }]) });
     r.show();
-    expect(r.notices.shown.map((props) => props.heading)).toEqual(['Shard', 'Pulse Gate']);
+    expect(r.notices.shown.map((props) => props.heading)).toEqual(['Key', 'Pulse Gate']);
   });
 
   it('S3: two cards per session; a third (here the Pulse Gate) waits for the next session', () => {
@@ -782,7 +845,7 @@ describe('first-time host: caps hold with the hazard cards (S1, S3)', () => {
     r.place({ x: 1, y: 7 });
     r.step({ x: 2, y: 7 }, { gates: fakeGates([{ x: 3, y: 7 }]) });
     r.show();
-    expect(r.notices.shown.map((props) => props.heading)).toEqual(['Wrap', 'Shard']);
+    expect(r.notices.shown.map((props) => props.heading)).toEqual(['Wrap', 'Key']);
     const next = rig({ storage });
     next.frame();
     next.place({ x: 1, y: 7 });
@@ -942,6 +1005,15 @@ describe('first-time host: flag and preview', () => {
     expect(events.once).not.toHaveBeenCalled();
     expect(reads).toEqual(['authSnapshot']);
   });
+
+  it('arming the host with the flag off registers nothing and draws nothing', () => {
+    const events = { on: vi.fn(), once: vi.fn(), off: vi.fn() };
+    const scene = { mode: 'play', maze: { ...MAZE }, events, time: { now: 0 }, authSnapshot: null };
+    armLegacyFirstTimeHost(scene as never);
+    armLegacyFirstTimeHost(scene as never);
+    expect(events.on).not.toHaveBeenCalled();
+    expect(events.once).not.toHaveBeenCalled();
+  });
 });
 
 describe('first-time host: MenuScene members it reads', () => {
@@ -955,5 +1027,11 @@ describe('first-time host: MenuScene members it reads', () => {
     const calls = source.match(/noteLegacyFirstTimeStep\(/g) ?? [];
     expect(calls).toHaveLength(1);
     expect(source).toMatch(/this\.appendLegacyPlayCyclePoint\(nextStep\.player\);\s+noteLegacyFirstTimeStep\(this, previousPlayer, nextStep\.player\);/);
+  });
+
+  it('MenuScene arms the host once at create, after the board container exists (2026-12-01: a key level offers its card before the first move)', () => {
+    const source = readFileSync(resolve(__dirname, '../../src/scenes/MenuScene.ts'), 'utf8');
+    expect(source.match(/armLegacyFirstTimeHost\(this\)/g) ?? []).toHaveLength(1);
+    expect(source.indexOf('armLegacyFirstTimeHost(this)')).toBeGreaterThan(source.indexOf('this.boardZoomContainer.add(['));
   });
 });

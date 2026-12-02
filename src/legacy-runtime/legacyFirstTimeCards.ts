@@ -43,6 +43,8 @@ export type FirstTimeCardId =
 
 /** What the host reports when the player touches a mechanic. One step can carry several (a rare same-step tie). */
 export type FirstTimeTouchKind =
+  /** A level opened with a locked star and keys still to take (the host fires it once per level; Zac 2026-12-01: the card belongs at the start, not at the first pickup). */
+  | 'shard-level-start'
   | 'shard-pickup'
   | 'locked-star-step'
   | 'pulse-gate-adjacent'
@@ -175,7 +177,7 @@ export const LEGACY_FIRST_TIME_CARDS: readonly FirstTimeCard[] = Object.freeze([
     id: 'mechanic.locked-gate',
     token: mechanicToken('mechanic.locked-gate', 'mechanic-touch.locked-gate', 1),
     priority: 1,
-    touches: Object.freeze(['shard-pickup', 'locked-star-step'] as const),
+    touches: Object.freeze(['shard-level-start', 'shard-pickup', 'locked-star-step'] as const),
     store: 'account',
     countsTowardCaps: true,
     notice: Object.freeze({ marker: MARKER, heading: shardRow.heading, body: shardRow.text, actionLabel: ACTION }),

@@ -6,10 +6,11 @@
  *    in order (next breathes and sends out the mini ping, later ones dimmer), the collect pop, the dotted
  *    cage ring that turns round the still, dimmed end star, the inward star ping, the unlock gather and
  *    the burst. Every shard material is painted in the one shard tone of the frame (resolveShardTone).
- *  - HUD (2026-12-01 redesign, Zac: the old chip "is definitely blocking things"): a small pill in the
- *    leading header slot, gems only. One gem per shard, filled when taken, a dotted outline in the tone
- *    while missing. Past the pip cap: one gem and the n / N count. No star, no ring. It fades out once
- *    the star is open (nothing left to count).
+ *  - HUD (2026-12-01 redesign, Zac: the old chip "is definitely blocking things"; 2026-12-01: numbers back, solid
+ *    outlines, moved under the Menu button): a small pill hung under the trailing Menu button, right edges aligned.
+ *    One slot per key, filled when taken, a solid outline in the tone while missing, then the taken/total count
+ *    ("0/1") always. Past the pip cap: one slot and the count. No star, no ring. It fades out once the star is
+ *    open (nothing left to count).
  *
  * The first-time coach mark is NOT drawn here: it is the reusable CoachMarkView (coachMarkView.ts), fed
  * the first gem's position and the copy from legacyShardHint.ts.
@@ -24,17 +25,18 @@ import { MOTION_DURATION_MS } from './motionScale';
 import { resolveStarPoints } from './endpointTileSkins';
 import { getTypeScaleStep, resolveTypeFaceStack } from './typeScale';
 import { designTokens, phaserMaterialAliases } from '../theme/tokens';
+import { resolveShardGlyphVariant } from './shardGlyphVariant';
 import {
   drawShardCageRing,
   drawShardGem,
   drawShardGemOutline,
   resolveShardCageDotRadius,
+  resolveShardBoardGlyph,
+  resolveShardBoardPingScale,
   resolveShardBreathScale,
   resolveShardCageRotation,
   resolveShardCollectPop,
   resolveShardGatherFlight,
-  resolveShardGemGeometry,
-  resolveShardGemOutlineDots,
   resolveShardGoalVisual,
   resolveShardHudFade,
   resolveShardHudFadeEndMs,
@@ -66,10 +68,13 @@ export interface ShardBoardLayout {
 }
 
 export interface ShardHudFrame {
-  /** The leading header control slot (top-left): the chip sits in it, on its centre line. */
+  /** Where the pill sits: its left edge, or its RIGHT edge when `alignRight` (the pill grows leftward from it). */
   readonly left: number;
   readonly top: number;
+  /** The slot height the pill is centred in (the pill is never taller). */
   readonly size: number;
+  /** 2026-12-01: the pill hangs under the trailing Menu button, right edges aligned. */
+  readonly alignRight?: boolean;
 }
 
 export interface ShardSceneLayerOptions {
@@ -89,9 +94,8 @@ export const SHARD_HUD = Object.freeze({
   /** Gap between the gems, and between the gem and the count past the cap. */
   pipGap: SPACE[0]!,
   gemHalfHeight: 7,
-  /** Dots per edge of a missing gem's outline. */
-  missingDotsPerEdge: 2,
-  missingDotRadius: 0.9,
+  /** A missing slot is a SOLID outline in the tone (2026-12-01: Zac disliked the dotted look). */
+  missingStrokePx: 1.5,
   counter: getTypeScaleStep('caption'),
   /** Body alpha: lighter than the kit panel (0.92) so the maze reads through where the pill sits over the board. */
   bodyAlpha: 0.7,
@@ -118,11 +122,11 @@ export interface ShardHudPillLayout {
   readonly gemHalfWidth: number;
   /** Gem centres left to right; `filled` = taken (past the cap: one filled gem as the count's icon). */
   readonly gems: readonly { readonly cx: number; readonly filled: boolean }[];
-  /** Left edge of the n / N count (past the cap only), else null. */
+  /** Left edge of the taken/total count (null only for a model without a label). */
   readonly textX: number | null;
 }
 
-/** Pure: where the pill and its gems go in the leading header slot. `textWidth` is the count's measured width. */
+/** Pure: where the pill and its gems go under the Menu button. `textWidth` is the count's measured width. */
 export const resolveShardHudPill = (
   model: { readonly pips: readonly boolean[] | null; readonly label: string | null },
   frame: ShardHudFrame,
@@ -135,7 +139,7 @@ export const resolveShardHudPill = (
   const gemsWidth = (pips.length * hw * 2) + (Math.max(0, pips.length - 1) * SHARD_HUD.pipGap);
   const text = model.label !== null ? Math.ceil(Math.max(0, textWidth)) : 0;
   const width = SHARD_HUD.padX + gemsWidth + (model.label !== null ? SHARD_HUD.pipGap + text : 0) + SHARD_HUD.padX;
-  const left = Math.round(frame.left);
+  const left = Math.round(frame.alignRight === true ? frame.left - width : frame.left);
   const top = Math.round(frame.top + ((frame.size - height) / 2));
   const gems = pips.map((filled, i) => ({ cx: left + SHARD_HUD.padX + hw + (i * ((hw * 2) + SHARD_HUD.pipGap)), filled }));
   return {
@@ -231,15 +235,19 @@ export class ShardSceneLayer {
       return { x: cx, y: cy };
     };
     const fade = Math.min(1, layout.alpha);
-    const hh = tile * SHARD_LOOK.gem.halfHeightOfTile;
-    const hw = tile * SHARD_LOOK.gem.halfWidthOfTile;
+    // Fitted to the floor (shardLook.ts SHARD_BOARD_FIT): centred, and clear of the walls at the biggest breath.
+    const glyph = resolveShardBoardGlyph(tile, resolveShardGlyphVariant(), HAIRLINE);
+    const hh = glyph.halfHeight;
+    const hw = glyph.halfWidth;
+    const keyline = glyph.keylinePx;
     const tone = resolveShardTone(nowMs, reducedMotion);
     // The next gem's mini ping, under the gems: a gem outline in the tone that grows out and fades.
     if (this.unlockAtMs === null && source.collected < source.count) {
       const ping = resolveShardPing(nowMs, reducedMotion);
       if (ping !== null) {
         const p = centre(source.shardX(source.collected), source.shardY(source.collected));
-        drawShardGemOutline(g, p.x, p.y, hh * ping.scale, hw * ping.scale, SHARD_LOOK.ping.strokeCss, tone, fade * ping.alpha);
+        const pingScale = resolveShardBoardPingScale(ping.scale, tile, glyph);
+        drawShardGemOutline(g, p.x, p.y, hh * pingScale, hw * pingScale, SHARD_LOOK.ping.strokeCss, tone, fade * ping.alpha);
       }
     }
     // Gems still on the board, in order: the next one breathes, later ones sit back.
@@ -247,14 +255,14 @@ export class ShardSceneLayer {
       const p = centre(source.shardX(index), source.shardY(index));
       const next = index === source.collected;
       const scale = next ? resolveShardBreathScale(nowMs, reducedMotion) : 1;
-      drawShardGem(g, p.x, p.y, hh * scale, hw * scale, fade * (next ? 1 : SHARD_LOOK.gem.laterAlpha), HAIRLINE, tone);
+      drawShardGem(g, p.x, p.y, hh * scale, hw * scale, fade * (next ? 1 : SHARD_LOOK.gem.laterAlpha), keyline, tone);
     }
     // Collect pop on the gem just taken.
     if (this.collectAt !== null && this.unlockAtMs === null) {
       const pop = resolveShardCollectPop(nowMs - this.collectAt.atMs, reducedMotion);
       if (pop !== null) {
         const p = centre(source.shardX(this.collectAt.index), source.shardY(this.collectAt.index));
-        drawShardGem(g, p.x, p.y, hh * pop.scale, hw * pop.scale, fade * pop.alpha, HAIRLINE, tone);
+        drawShardGem(g, p.x, p.y, hh * pop.scale, hw * pop.scale, fade * pop.alpha, keyline, tone);
       }
     }
     const star = centre(goal.x, goal.y);
@@ -281,7 +289,7 @@ export class ShardSceneLayer {
       const from = this.lastCollectedCell ? centre(this.lastCollectedCell.x, this.lastCollectedCell.y) : star;
       for (let index = 0; index < source.count; index += 1) {
         const flight = resolveShardGatherFlight(index, source.count, since, from, star);
-        if (flight !== null) drawShardGem(g, flight.x, flight.y, hh * flight.scale, hw * flight.scale, fade * flight.alpha, HAIRLINE, tone);
+        if (flight !== null) drawShardGem(g, flight.x, flight.y, hh * flight.scale, hw * flight.scale, fade * flight.alpha, keyline, tone);
       }
       if (visual.burst !== null) this.drawBurst(star, tile, visual.burst, fade, tone);
     }
@@ -343,16 +351,12 @@ export class ShardSceneLayer {
     g.fillRoundedRect(pill.left, pill.top, pill.width, pill.height, pill.height / 2);
     g.lineStyle(HAIRLINE, COLOR['line.normal'], 1);
     g.strokeRoundedRect(pill.left + 0.5, pill.top + 0.5, pill.width - 1, pill.height - 1, (pill.height - 1) / 2);
-    // Gem slots: a full gem per taken shard, a dotted outline in the tone per missing one.
+    // Slots: a full gem per taken one, a solid outline in the tone per missing one.
     for (const gem of pill.gems) {
       if (gem.filled) {
         drawShardGem(g, gem.cx, pill.cy, pill.gemHalfHeight, pill.gemHalfWidth, 1, HAIRLINE, tone);
       } else {
-        g.fillStyle(tone, 1);
-        const outline = resolveShardGemGeometry(gem.cx, pill.cy, pill.gemHalfHeight, pill.gemHalfWidth);
-        for (const dot of resolveShardGemOutlineDots(outline, SHARD_HUD.missingDotsPerEdge)) {
-          g.fillCircle(dot.x, dot.y, SHARD_HUD.missingDotRadius);
-        }
+        drawShardGemOutline(g, gem.cx, pill.cy, pill.gemHalfHeight, pill.gemHalfWidth, SHARD_HUD.missingStrokePx, tone, 1);
       }
     }
     if (pill.textX !== null) {

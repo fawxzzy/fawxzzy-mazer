@@ -314,7 +314,7 @@ describe('guide copy only names things that exist', () => {
     const shard = resolveFirstTimeCard('mechanic.locked-gate').notice;
     expect(shard.heading).toBe(hazard('shard').heading);
     expect(shard.body).toBe(hazard('shard').text);
-    expect(hazard('shard').text).toBe('Take the shards in order. The star stays locked until you do.');
+    expect(hazard('shard').text).toBe('Take the keys in order. The star stays locked until you do.');
     const gate = resolveFirstTimeCard('mechanic.pulse-gate').notice;
     expect(gate.heading).toBe(hazard('pulseGate').heading);
     expect(gate.body).toBe(hazard('pulseGate').text);

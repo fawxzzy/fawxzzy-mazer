@@ -364,7 +364,7 @@ import {
   type LegacyPathVisualStyle
 } from '../legacy-runtime/legacyPathVisualStyle';
 import { resolveLegacyMenuButtonChrome } from '../legacy-runtime/legacyMenuButtonChrome';
-import { noteLegacyFirstTimeStep, resolveLegacyFirstTimeOwnedHazardKinds } from '../legacy-runtime/legacyFirstTimeHost';
+import { armLegacyFirstTimeHost, noteLegacyFirstTimeStep, resolveLegacyFirstTimeOwnedHazardKinds } from '../legacy-runtime/legacyFirstTimeHost';
 import { resolveLegacyHeaderControlFrame } from '../legacy-runtime/legacyHeaderControl';
 import {
   buildLegacyMenuRows,
@@ -2638,6 +2638,8 @@ export class MenuScene extends Phaser.Scene {
     this.controllerHalo = new ControllerHaloView(this, () => resolveMazerCanvasResolution());
     this.menuDropdown = this.createLegacyMenuDropdown();
     this.playMenu = this.createLegacyPlayMenu();
+    // First-time cards: the host exists from the first frame, so a level that opens with a key offers its card at once.
+    armLegacyFirstTimeHost(this);
     this.playerSpawnBurstGraphics = this.add.graphics();
     this.spawnLaserGraphics = this.add.graphics();
     this.uiTransitionGhost = new UiTransitionGhost(this, 'mazer-ui-transition-ghost', LEGACY_PLAYER_MESSAGE_TOAST_DEPTH - 1);
