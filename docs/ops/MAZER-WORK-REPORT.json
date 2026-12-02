@@ -3,21 +3,21 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-11-28T20:09:44.000Z",
+    "registryUpdatedAt": "2026-12-02T00:47:37.000Z",
     "boardSync": {
-      "at": "2026-11-28T20:09:44.000Z",
-      "appliedEventCount": 575,
-      "lastEventId": "166ee466a0e3"
+      "at": "2026-12-02T00:47:37.000Z",
+      "appliedEventCount": 578,
+      "lastEventId": "73773156fc41"
     }
   },
   "counters": {
-    "total": 341,
-    "open": 124,
+    "total": 344,
+    "open": 127,
     "completed": 193,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 72,
+      "in-review": 75,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
@@ -3160,6 +3160,30 @@
       "note": ""
     },
     {
+      "id": "MAZER-HAZ-012",
+      "title": "Shard placement v2: the key sits in a dead end off the route",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#752",
+      "note": ""
+    },
+    {
+      "id": "MAZER-HAZ-013",
+      "title": "Shard look: rainbow tone, gems-only counter, ping, one-time goal-open notice",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#751",
+      "note": ""
+    },
+    {
+      "id": "MAZER-HAZ-014",
+      "title": "Main menu and AI demo play the shard run; menu follows the last-played mode",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#753",
+      "note": ""
+    },
+    {
       "id": "MAZER-MODE-001",
       "title": "Game modes shell with Endless and a leaderboard tab per mode",
       "status": "review",
@@ -5197,6 +5221,18 @@
       "sub": null
     },
     "MAZER-ONB-001": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-HAZ-012": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-HAZ-013": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-HAZ-014": {
       "bucket": "in-review",
       "sub": null
     }
