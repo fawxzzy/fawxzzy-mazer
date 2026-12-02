@@ -1,0 +1,9 @@
+# 2026-12-01 - Menu shards follow-up: stale hazard-default lines, writable test document
+
+- WHAT changed (tests and docs only, no src change):
+  - `docs/architecture/MAZER-GAME-MODES-PRODUCT-CONTRACT.md` sections 2 and 11 no longer call the hazard layer a dormant lab that is off by default. The build default has been ON since slice H9 (`HAZARD_LAYER_BUILD_DEFAULT` in `src/legacy-runtime/legacyHazardLayerFlag.ts`) and shards are its only live kind, so shards, including the main-menu demo's, reach every player. The hazard contract's menu amendment says the same; its older "build default off" amendments stay as dated records.
+  - `tests/scenes/menu-runtime-diagnostics.test.ts` sets and restores `globalThis.document` with `writable: true`.
+- WHY: review of PR #753. In a single-thread run (`npm run test` uses `--pool=threads --poolOptions.threads.singleThread`), the diagnostics test left `document` read-only, so later files that assign `globalThis.document` (`tests/architecture/frame-budget-guard.test.ts`, `tests/render/trail-bloom-clip.test.ts`) threw "Cannot assign to read only property 'document'".
+- Failure Mode: `Object.defineProperty` defaults `writable` to false. A test that swaps a global with it must pass `writable: true` (and `configurable: true`), or every later file in the same thread inherits a frozen global. The failure depends on file order, so it shows up in some local runs and not in others.
+- Evidence: `npx vitest run tests/scenes/menu-runtime-diagnostics.test.ts tests/architecture/frame-budget-guard.test.ts tests/render/trail-bloom-clip.test.ts --maxWorkers=1 --pool=threads --poolOptions.threads.singleThread --sequence.shuffle.files --sequence.seed=1` (and seed 4): 1 failed before the fix, 53/53 pass after. Seeds 1, 2 and 4 all pass after.
+- Status: source only until merged.

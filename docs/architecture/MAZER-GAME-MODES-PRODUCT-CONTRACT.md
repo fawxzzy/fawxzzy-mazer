@@ -25,7 +25,7 @@ Endless is today's game, unchanged:
 
 - Generated ladder with no upper level limit, strict "every level harder than the last" through geometry saturation, frozen board size and zoom, tile style B Chip, the dark neon look.
 - Every account's level, rank letter, target complexity, completed cycles, checkpoints and receipts are preserved as they are. Nothing is migrated, reset or recomputed. The level a player has is their Endless level.
-- No obstacles and no enemies in Endless. The hazard layer remains the dormant lab behind `?lab=hazards` (default off); this contract does not move it, and its own flip needs the owner's sign-off as before.
+- No obstacles and no enemies in Endless. The hazard layer's build default has been ON since slice H9 (2026-11-28, `HAZARD_LAYER_BUILD_DEFAULT` in `src/legacy-runtime/legacyHazardLayerFlag.ts`; `?lab=off` turns it off for that page load), and its only live kind is shards (manifest v3), so shards, including the main-menu demo's shards (section 15), reach every player. Pulse Gates, Sentries and Hunters stay dormant; bringing them back needs a new signed manifest. This contract does not move the hazard layer.
 - The menu demo AI and Level Preview use the Endless ladder. (amended 2026-12-01) The menu demo follows the last-played mode, which today is always Endless, so it shows the player's own Endless level (section 15).
 - A client that does not know about modes, and a database that has no mode column, behave exactly as Endless.
 
@@ -96,7 +96,7 @@ Rule: if a value changes how a score is earned or ranked it is per mode; if it c
 
 ## 11. Locked and coming-soon slots (amended 2026-11-24; 2026-11-25 look D)
 
-- Since 2026-11-25 the locked entries are **Hazards**, **Sprint** and **Daily**, in that order after the playable modes, each with a tagline, a picture, the line "Coming soon" on the card and no stats. Hazards is named because the owner picked look D with it on the rail. It is still only the reserved slot in `legacyGameModes.ts`: it is not registered, has no leaderboard tab and cannot start, and the hazard lab stays behind `?lab=hazards` (default off). Sprint and Daily are placeholder names with no code behind them. The 2026-11-24 "More soon" slot is gone.
+- Since 2026-11-25 the locked entries are **Hazards**, **Sprint** and **Daily**, in that order after the playable modes, each with a tagline, a picture, the line "Coming soon" on the card and no stats. Hazards is named because the owner picked look D with it on the rail. It is still only the reserved slot in `legacyGameModes.ts`: it is not registered, has no leaderboard tab and cannot start. (The hazard layer itself is on by default since H9, with shards as its only live kind; see section 2.) Sprint and Daily are placeholder names with no code behind them. The 2026-11-24 "More soon" slot is gone.
 - A locked entry has no Play action: tapping it while centred does nothing, Enter does nothing, and the Play button reads "Coming soon", disabled. It never starts anything, shows a leaderboard tab or writes data.
 - Copy makes no promise of a date or of what a mode will contain.
 - A slot becomes a playable entry only when its card adds the mode to the registry (plug-in procedure below), which also needs a tagline in `LEGACY_MODE_SELECT_TAGLINES` (a test pins this).
