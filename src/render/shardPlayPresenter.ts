@@ -361,6 +361,8 @@ export class ShardPlayPresenter {
     }
     // The coach mark first, so the card can keep clear of its pill too.
     this.drawCoach(input);
+    // A card places once, when it shows; the player then walks on, so it steps aside (dims) while they are under it.
+    this.notices.yieldTo?.(this.cellRect(input, input.player ?? null));
     if (this.hintPending && hud !== null && !this.noticesHeld && input.nowMs >= this.noticeGapUntilMs) {
       this.hintPending = false;
       const keepClear = [

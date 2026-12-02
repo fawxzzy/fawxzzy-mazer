@@ -19,7 +19,8 @@ import { shardToneCss } from '../../render/shardLook';
  * kicker, the heading in the accent, then the body. The accent is the icon's board colour unless `accent` is given.
  * The rim light runs round while the card is up (a still rim under reduced motion).
  *
- * Reduced motion: no slide, no flicker, no rim spin, a short opacity crossfade only (same meaning).
+ * Entry: one 200 ms fade and 8 px slide, no flicker (the stepped blink was removed 2026-12-02).
+ * Reduced motion: no slide, no rim spin, a short opacity crossfade only (same meaning).
  */
 
 export type InFlowNoticeDismissReason = 'action' | 'timeout' | 'replaced' | 'closed';
@@ -64,6 +65,10 @@ export interface InFlowNoticeHandle {
   setHidden(hidden: boolean): void;
   /** Recolours a card shown with `iconShardTone` (icon gem and accent) to the shard's current tone; no-op otherwise. */
   setShardTone?(tone: number): void;
+  /** The card's box on screen (CSS px), or null once it is closed. Read by the host to see whether the player is under it. */
+  rect?(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null;
+  /** Dims the card (still readable, still tappable) while the player walks under it; off again when the player leaves. */
+  setYielding?(yielding: boolean): void;
 }
 
 export const IN_FLOW_NOTICE_HOST_CLASS = 'mazer-inflow-notice-host';
@@ -173,5 +178,15 @@ export const mountInFlowNotice = (props: InFlowNoticeProps, ownerDocument: Docum
       paintMechanicIconCanvas(iconCanvas as never, props.icon, NOTICE_ICON_PX, ownerDocument.defaultView?.devicePixelRatio ?? 1, undefined, tone);
     }
   };
-  return { element: banner, close, isOpen: () => open, setHidden, setShardTone };
+  const rect = (): { x: number; y: number; width: number; height: number } | null => {
+    if (!open) return null;
+    const box = banner.getBoundingClientRect();
+    return { x: box.left, y: box.top, width: box.width, height: box.height };
+  };
+  const setYielding = (yielding: boolean): void => {
+    if (!open) return;
+    if (yielding) banner.classList.add('mazer-inflow-notice--yield');
+    else banner.classList.remove('mazer-inflow-notice--yield');
+  };
+  return { element: banner, close, isOpen: () => open, setHidden, setShardTone, rect, setYielding };
 };

@@ -92,10 +92,16 @@ describe('kit StatusBanner wears the skin (DOM half)', () => {
     expect(well).toContain(`var(--mazer-neon-accent) ${pct(s.glyph.washAlpha)}%`);
   });
 
-  test('motion: the live rim spins at the skin period, the entry flickers, both stop under reduced motion', () => {
+  test('motion: the live rim spins at the skin period and stops under reduced motion; the entry never flickers', () => {
     expect(rule('.mazer-status-banner--live::before')).toContain(`animation: mazer-neon-rim-spin ${s.rimSpinMs}ms linear infinite;`);
-    expect(noticeCss).toContain(`animation: mazer-neon-flicker ${s.flickerMs}ms steps(1, end);`);
-    expect(noticeCss).toContain('.mazer-inflow-notice--open:not(.mazer-inflow-notice--reduced)');
+    // Entry is the opacity/slide transition only: no keyframe animation may run on the open card (Zac 2026-12-02).
+    expect(noticeCss).not.toMatch(/mazer-inflow-notice--open[^{]*\{[^}]*animation\s*:/);
+    expect(noticeCss).not.toContain('mazer-neon-flicker');
+    expect(css).not.toContain('@keyframes mazer-neon-flicker');
+    expect('flickerMs' in s).toBe(false);
+    // A card the player walks under dims (still readable and tappable); scoped to --open so a closing card still fades to 0.
+    expect(noticeCss).toMatch(/\.mazer-inflow-notice--open\.mazer-inflow-notice--yield \{[^}]*opacity: 0\.2;/);
+    expect(noticeCss).not.toMatch(/\n\.mazer-inflow-notice--yield \{/);
     const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
     expect(reduced).toMatch(/\.mazer-status-banner--live::before \{\s*animation: none;/);
   });

@@ -579,15 +579,6 @@
   to { --mazer-neon-angle: 360deg; }
 }
 
-@keyframes mazer-neon-flicker {
-  0% { opacity: 0; }
-  20% { opacity: 0.9; }
-  35% { opacity: 0.2; }
-  55% { opacity: 1; }
-  70% { opacity: 0.55; }
-  100% { opacity: 1; }
-}
-
 .mazer-dialog-layer {
   align-items: center;
   background: rgba(3, 7, 11, 0.82);

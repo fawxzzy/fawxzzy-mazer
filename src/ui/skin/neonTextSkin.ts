@@ -42,9 +42,7 @@ export const NEON_TEXT_SKIN = Object.freeze({
   /** Icon well: a round ring in the accent holding a registry icon. */
   glyph: Object.freeze({ sizePx: 44, iconPx: 34, ringPx: 1.5, glowPx: 14, glowAlpha: 0.55, washAlpha: 0.1 }),
   /** Short-lived cards: the rim light runs round once every this many ms (still under reduced motion). */
-  rimSpinMs: 3600,
-  /** Entry flicker on short-lived cards (none under reduced motion). */
-  flickerMs: 320
+  rimSpinMs: 3600
 });
 
 /** The accent for a tone when the card is not about one board thing. */

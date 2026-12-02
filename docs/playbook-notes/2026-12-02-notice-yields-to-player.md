@@ -1,0 +1,15 @@
+# 2026-12-02 - In-flow notice cards: dim while the player walks under them
+
+- WHAT changed:
+  - `src/render/textCardPlacement.ts`: new pure `resolveTextCardYield(card, player, yielding)` tests the player's CENTRE against the card: no enter margin (only a player whose centre is under the card dims it) and a 16 px exit margin, so a card at the edge of the player's path does not blink between states. Two earlier versions were wrong and caught by the opacity probe before commit: a 20 px margin around the player's tile dimmed the Key card at level start (placement puts a card flush against the tile; the card sat at 0.2 for its first second), and a plain tile-overlap test dimmed the goal-open card for its whole dwell while the player stood next to it.
+  - `src/ui/notice/inFlowNotice.ts`: the handle gains optional `rect()` (the card's box on screen, null once closed) and `setYielding(yielding)` (adds or removes `mazer-inflow-notice--yield`; no-op once closed).
+  - `src/ui/notice/inFlowNotice.css`: `.mazer-inflow-notice--open.mazer-inflow-notice--yield` drops the card to opacity 0.2 over 120 ms. Scoped to `--open` so a closing card still fades to 0.
+  - `src/legacy-runtime/legacyInFlowNoticeHost.ts`: new optional `yieldTo(player)`; the dim state resets when a card closes, is replaced or is dismissed, and a hidden host is left alone.
+  - Call sites: `src/render/shardPlayPresenter.ts` (play frame, after the coach draw) and `src/legacy-runtime/legacyFirstTimeHost.ts` (visible frame). The level-1 control hint card is not wired in this change.
+  - Tests: `tests/render/text-card-placement.test.ts` (rule, hysteresis, null inputs, a card placed clear that the player later walks into), `tests/reset/legacy-shard-hint.test.ts` (host `yieldTo`, DOM `rect`/`setYielding`), `tests/render/neon-text-skin.test.ts` (the dim rule is scoped to `--open`).
+- WHY it changed:
+  - Zac 2026-12-02: "player sometimes goes invisible why?". The invariant fuzz (cards left up, player walks straight away) caught the card covering the player marker: `OCCLUDED {"label":"L0-walk-goal","ms":785,"frames":53,"hit":"OpenGoalStar unlocked. Head for the end.","at":[195,313]}`. `resolveTextCardPlacement` picks the card position once, at show time, clear of the player; the player then walks under it and the card (a DOM layer above the canvas) hides the marker until the card auto-dismisses.
+- Rule: a DOM overlay that is placed once must also be re-checked against the moving thing it was placed around; the cheapest fix is to dim it (still readable and tappable) while they overlap, with hysteresis, not to re-place it (a jumping card reads as a glitch).
+- Failure Mode: placement was tested as a pure function at show time only; nothing asserted what happens a second later when the player moves.
+- Evidence: see the PR description (fuzz before and after, same level, same viewport).
+- Status: source only until merged and deployed. Not covered: real device (iOS PWA backgrounding / canvas purge), reduced motion, the Menu dropdown and Guide open/close, and the by-design 6 s marker-off gap during level deconstruction (separate from this fix).
