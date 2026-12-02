@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_59d84b612c1d",
+  "export_id": "pbe_mazer_owner_registry_13e46037fe20",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:59d84b612c1d9de3700c878aa133f259705f0c8f8fdc939d04da65a914b2cddd",
-  "generated_at": "2026-12-02T00:47:37.000Z",
+  "source_revision": "sha256:13e46037fe20234292ea63556fd90d40cda18d1b824f944ad9c76c851bf47f82",
+  "generated_at": "2026-12-02T03:28:05.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:f3c71100e92319c9a359bdccb117d5d34ea61b753177d1f550a2fa328b1165be",
-      "observed_at": "2026-12-02T00:47:37.000Z"
+      "revision": "sha256:7d779d3e70a842a79c7b5c842339b768b113fbd0f9b87c6d85e21f4920b8e9dd",
+      "observed_at": "2026-12-02T03:28:05.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:82a0a1b17b745ed0be10a92aa48f13ca3780519849e4d94e758a61c3cc90aee8",
-      "observed_at": "2026-12-02T00:47:37.000Z"
+      "observed_at": "2026-12-02T03:28:05.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-02T00:47:37.000Z"
+      "observed_at": "2026-12-02T03:28:05.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-02T00:47:37.000Z"
+      "observed_at": "2026-12-02T03:28:05.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-02T00:47:37.000Z"
+      "observed_at": "2026-12-02T03:28:05.000Z"
     }
   ],
   "cards": [
@@ -7318,6 +7318,57 @@
           "The menu demo collects every shard in order before it walks to the goal and never waits at a locked star",
           "The menu opens at the last-played mode level on app boot and after returning from play",
           "Menu and Level Preview write nothing to the device apart from the existing cycle telemetry receipt"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-haz-015_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-HAZ-015",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Key look: counter under Menu, Skeleton key icon, centred fit, level-start card",
+        "description": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-02T03:28:05.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-015",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-015",
+        "source_status": "current",
+        "source_updated_at": "2026-12-02T03:28:05.000Z"
+      },
+      "content": {
+        "summary": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create.",
+        "objective": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create.",
+        "acceptance_criteria": [
+          "The counter sits under the Menu button, shows taken over count, and uses a solid outline",
+          "The key is centred in its tile and never touches a wall edge at any tile size",
+          "The Key card shows at the start of a level that has a locked star and keys, once per level and twice per session"
         ],
         "discoveries": [],
         "next_actions": [],
@@ -17959,9 +18010,9 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 344,
-    "exported_public_card_count": 344,
-    "exported_open_card_count": 127,
+    "stable_identity_count": 345,
+    "exported_public_card_count": 345,
+    "exported_open_card_count": 128,
     "exported_completed_card_count": 85,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,

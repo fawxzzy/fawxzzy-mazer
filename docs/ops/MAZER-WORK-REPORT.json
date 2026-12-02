@@ -3,21 +3,21 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-02T00:47:37.000Z",
+    "registryUpdatedAt": "2026-12-02T03:28:05.000Z",
     "boardSync": {
-      "at": "2026-12-02T00:47:37.000Z",
-      "appliedEventCount": 578,
-      "lastEventId": "73773156fc41"
+      "at": "2026-12-02T03:28:05.000Z",
+      "appliedEventCount": 579,
+      "lastEventId": "07ad6ce28097"
     }
   },
   "counters": {
-    "total": 344,
-    "open": 127,
+    "total": 345,
+    "open": 128,
     "completed": 193,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 75,
+      "in-review": 76,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
@@ -3184,6 +3184,14 @@
       "note": ""
     },
     {
+      "id": "MAZER-HAZ-015",
+      "title": "Key look: counter under Menu, Skeleton key icon, centred fit, level-start card",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#756",
+      "note": ""
+    },
+    {
       "id": "MAZER-MODE-001",
       "title": "Game modes shell with Endless and a leaderboard tab per mode",
       "status": "review",
@@ -5233,6 +5241,10 @@
       "sub": null
     },
     "MAZER-HAZ-014": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-HAZ-015": {
       "bucket": "in-review",
       "sub": null
     }
