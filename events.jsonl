@@ -581,3 +581,4 @@
 {"card":"MAZER-HAZ-012","description":"Placement contract v2 for shards: dead-end key off the shortest route, HUD keep-out, switch flavour L20-140, farthest-dead-end tie-break from L288, menu profile.","evidence":{"deployedBuild":"jfetg58s6","deviceChecked":false,"headless":true,"prs":[{"mergedSha":"bb163ab8314535c778029f298ea1df1b55407a6f","number":752,"repo":"fawxzzy/mazer"}]},"id":"6cdb2405b106","status":"review","text":"Merged (PR 752) and live: dead-end key placement; headless only, no phone check yet.","title":"Shard placement v2: the key sits in a dead end off the route","ts":"2026-12-02T00:45:25Z","v":1}
 {"card":"MAZER-HAZ-012","id":"fdb07091c66b","text":"x","ts":"2026-12-02T00:46:19Z","v":1}
 {"card":"MAZER-HAZ-013","id":"b3f9a26113f0","text":"x","ts":"2026-12-02T00:46:23Z","v":1}
+{"card":"MAZER-HAZ-014","id":"5c9276936459","text":"x","ts":"2026-12-02T00:46:29Z","v":1}
