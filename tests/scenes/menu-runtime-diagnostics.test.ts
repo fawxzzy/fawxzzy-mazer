@@ -283,8 +283,10 @@ describe('menu runtime diagnostics', () => {
       configurable: true,
       value: runtimeWindow
     });
+    // writable: later files in a single-thread run assign globalThis.document directly.
     Object.defineProperty(globalThis, 'document', {
       configurable: true,
+      writable: true,
       value: runtimeDocument
     });
 
@@ -699,6 +701,7 @@ describe('menu runtime diagnostics', () => {
       });
       Object.defineProperty(globalThis, 'document', {
         configurable: true,
+        writable: true,
         value: previousDocument
       });
     }
