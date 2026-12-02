@@ -29,6 +29,8 @@ import { GOAL_STAR_SPIN } from './goalStarSpin';
 import { MOTION_DURATION_MS, MOTION_EASING, MOTION_LOOP_MS, MOTION_REDUCED_MS } from './motionScale';
 import { TWIN_STARS } from './endpointTileSkins';
 import { mixColor } from './boardTileStyle';
+import { drawKeyGlyph, resolveKeyGlyphReach, resolveKeyGlyphShape } from './keyGlyph';
+import { resolveShardGlyphVariant, type ShardGlyphVariant } from './shardGlyphVariant';
 import { phaserMaterialAliases } from '../theme/tokens';
 
 export const SHARD_LOOK = Object.freeze({
@@ -184,6 +186,62 @@ export const resolveShardBreathScale = (timeMs: number, reducedMotion: boolean):
 };
 
 /**
+ * Board fit (2026-12-02, Zac: "whatever key or shard we use needs to be centred in the tiles and not overlapping over
+ * any edges"). The glyph is drawn about the tile centre, but the visible floor is smaller than the tile: a corridor
+ * tile loses a lit rim and an inner shadow band on each closed side and a dead end is capped by a semicircle, so the
+ * clean floor is a strip (and a disc at a dead end) only about 0.33 of a tile from the centre (measured on a 24.5 px
+ * tile at DPR 3, 2026-12-02). The old box (0.8 tile tall, then x1.08 breathing and a keyline) reached the walls. The
+ * outer edge of the glyph at its biggest breath, keyline included, now stays inside `reachOfTile`.
+ */
+export const SHARD_BOARD_FIT = Object.freeze({
+  /** Outermost reach from the tile centre (peak breath + keyline), as a share of the tile: a hair inside the 0.33 floor. */
+  reachOfTile: 0.31,
+  /** The keyline on a board tile: this share of the tile, never thicker than the hairline nor thinner than the min. */
+  keylineOfTile: 0.035,
+  keylineMinCss: 0.5,
+  /** The ping ring grows until its outer edge reaches this share of the tile (inside the cell), then stops. */
+  pingReachOfTile: 0.47
+});
+
+export interface ShardBoardGlyph {
+  readonly halfHeight: number;
+  readonly halfWidth: number;
+  readonly keylinePx: number;
+  /** The silhouette's farthest point from the centre, per unit of half-height (1 for the gem). */
+  readonly unitReach: number;
+}
+
+/** Pure: the box the glyph is drawn in on a board tile of `tile` css px, fitted so it stays inside the floor. */
+export const resolveShardBoardGlyph = (
+  tile: number,
+  variant: ShardGlyphVariant = resolveShardGlyphVariant(),
+  hairline: number = 1
+): ShardBoardGlyph => {
+  const g = SHARD_LOOK.gem;
+  const ratio = g.halfWidthOfTile / g.halfHeightOfTile;
+  const size = Number.isFinite(tile) && tile > 0 ? tile : 0;
+  const keylinePx = Math.min(hairline, Math.max(SHARD_BOARD_FIT.keylineMinCss, size * SHARD_BOARD_FIT.keylineOfTile));
+  const unitReach = variant === 'gem' ? Math.max(1, Math.hypot(ratio, g.girdleRise)) : resolveKeyGlyphReach(variant, ratio, g.girdleRise);
+  const room = (size * SHARD_BOARD_FIT.reachOfTile) - (keylinePx * 1.6);
+  const fitted = room / (unitReach * g.breatheMax);
+  const halfHeight = Math.max(0, Math.min(size * g.halfHeightOfTile, fitted));
+  return { halfHeight, halfWidth: halfHeight * ratio, keylinePx, unitReach };
+};
+
+/**
+ * The ping's scale on a fitted board glyph: `scale` (from `resolveShardPing`, `fromScale`..`toScale`) squeezed so the
+ * ring's outer edge never leaves the tile cell. Never larger than `scale`.
+ */
+export const resolveShardBoardPingScale = (scale: number, tile: number, glyph: ShardBoardGlyph): number => {
+  const k = SHARD_LOOK.ping;
+  const reach = glyph.halfHeight * glyph.unitReach;
+  if (!(reach > 0) || !(tile > 0)) return scale;
+  const cap = Math.max(k.fromScale, ((tile * SHARD_BOARD_FIT.pingReachOfTile) - (k.strokeCss / 2)) / reach);
+  const share = Math.min(1, (cap - k.fromScale) / (k.toScale - k.fromScale));
+  return k.fromScale + ((scale - k.fromScale) * share);
+};
+
+/**
  * The next gem's mini ping at `timeMs`: a gem outline leaving at the breath's peak, growing from
  * `ping.fromScale` to `ping.toScale` of the gem and fading out over `durationShare` of the period. Null
  * between pings and under reduced motion.
@@ -321,13 +379,16 @@ export const resolveShardCollectPop = (sinceCollectMs: number, reducedMotion: bo
   return { scale: 1 + ((k.popScale - 1) * MOTION_EASING.easeOutCubic(t)), alpha: 1 - t };
 };
 
-/** HUD pill model: one gem per shard up to the cap (filled = taken), and no text; past the cap, one gem and n / N. */
-export const SHARD_HUD_MAX_PIPS = 8;
+/**
+ * HUD pill model (2026-12-01, Zac: "needs the numbers still like 0/1"): the count is ALWAYS shown as taken/total. One
+ * slot per key up to the cap (filled = taken, a solid outline while missing); past the cap, one filled slot and the count.
+ */
+export const SHARD_HUD_MAX_PIPS = 4;
 
-export const resolveShardHudModel = (count: number, collected: number): { pips: boolean[] | null; label: string | null } => {
+export const resolveShardHudModel = (count: number, collected: number): { pips: boolean[] | null; label: string } => {
   const taken = Math.max(0, Math.min(collected, count));
   const pips = count > 0 && count <= SHARD_HUD_MAX_PIPS ? Array.from({ length: count }, (_, i) => i < taken) : null;
-  return { pips, label: pips === null ? `${taken} / ${count}` : null };
+  return { pips, label: `${taken}/${count}` };
 };
 
 /**
@@ -484,6 +545,17 @@ export const drawShardGem = (
   tone: number = SHARD_GOLD
 ): void => {
   if (alpha <= 0 || halfHeight <= 0 || halfWidth <= 0) return;
+  const variant = resolveShardGlyphVariant();
+  if (variant !== 'gem') {
+    drawKeyGlyph(graphics, variant, cx, cy, halfHeight, halfWidth, alpha, keylinePx, {
+      keyline: SHARD_GEM_KEYLINE,
+      highlight: SHARD_GEM_HIGHLIGHT,
+      sliverAlpha: SHARD_LOOK.gem.sliverAlpha,
+      colours: resolveShardGemFacetColours(tone),
+      girdleRise: SHARD_LOOK.gem.girdleRise
+    });
+    return;
+  }
   const key = resolveShardGemGeometry(cx, cy, halfHeight + (keylinePx * 1.6), halfWidth + (keylinePx * 1.15));
   graphics.fillStyle(SHARD_GEM_KEYLINE, alpha);
   graphics.fillPoints([key.top, key.right, key.bottom, key.left].map((p) => ({ x: p.x, y: p.y })), true);
@@ -515,6 +587,16 @@ export const drawShardGemOutline = (
   alpha: number
 ): void => {
   if (alpha <= 0 || halfHeight <= 0 || halfWidth <= 0 || strokePx <= 0) return;
+  const variant = resolveShardGlyphVariant();
+  if (variant !== 'gem') {
+    graphics.lineStyle(strokePx, color, Math.min(1, alpha));
+    graphics.strokePoints(
+      resolveKeyGlyphShape(variant, cx, cy, halfHeight, halfWidth, SHARD_LOOK.gem.girdleRise).silhouette.map((p) => ({ x: p.x, y: p.y })),
+      true,
+      true
+    );
+    return;
+  }
   const g = resolveShardGemGeometry(cx, cy, halfHeight, halfWidth);
   graphics.lineStyle(strokePx, color, Math.min(1, alpha));
   graphics.strokePoints([g.top, g.right, g.bottom, g.left].map((p) => ({ x: p.x, y: p.y })), true, true);

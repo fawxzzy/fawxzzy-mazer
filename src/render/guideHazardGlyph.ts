@@ -75,7 +75,7 @@ export const drawGuideHazardGlyph = (
       return;
     }
     case 'hazard-shard': {
-      // The board's sharp gem (shardLook.ts), so the Guide row and the intro card match what play shows.
+      // The board's key (shardLook.ts drawShardGem, A Skeleton by default), so the Guide row matches what play shows.
       drawShardGem(graphics, centerX, centerY, 8 * unit, 8 * unit * (SHARD_LOOK.gem.halfWidthOfTile / SHARD_LOOK.gem.halfHeightOfTile), 1, Math.max(1, unit));
       return;
     }

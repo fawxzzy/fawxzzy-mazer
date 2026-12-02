@@ -51,14 +51,14 @@ export interface ShardNoticeCopy {
 }
 
 /**
- * First-time notice: what to do, in the Guide's words (the Shard row in legacyGuideContent.ts says "Take the shards in
- * order. The star stays locked until you do."; this names the count, and one shard needs no order).
+ * First-time notice: what to do, in the Guide's words (the Key row in legacyGuideContent.ts says "Take the keys in
+ * order. The star stays locked until you do."; this names the count, and one key needs no order).
  */
 export const resolveShardFirstNotice = (count: number): ShardNoticeCopy => ({
   title: 'New',
   body: count > 1
-    ? `Take the ${count} shards in order. The star stays locked until you do.`
-    : 'Take the shard first. The star stays locked until you do.',
+    ? `Take the ${count} keys in order. The star stays locked until you do.`
+    : 'Take the key first. The star stays locked until you do.',
   actionLabel: 'Got it',
   tone: 'info'
 });

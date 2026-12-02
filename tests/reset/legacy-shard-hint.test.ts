@@ -29,9 +29,9 @@ describe('shard hint', () => {
     expect(isShardLockLevel(resolveShardFirstLevel()!)).toBe(true);
   });
 
-  test('copy names one shard or N shards; the unlock notice dismisses itself', () => {
-    expect(resolveShardFirstNotice(1).body).toMatch(/the shard/);
-    expect(resolveShardFirstNotice(3).body).toMatch(/3 shards in order/);
+  test('copy names one key or N keys; the unlock notice dismisses itself', () => {
+    expect(resolveShardFirstNotice(1).body).toMatch(/the key first/);
+    expect(resolveShardFirstNotice(3).body).toMatch(/3 keys in order/);
     expect(resolveShardFirstNotice(1).actionLabel).toBeTruthy();
     expect(SHARD_UNLOCKED_NOTICE.autoDismissMs).toBeGreaterThan(0);
     expect(SHARD_UNLOCKED_NOTICE.tone).toBe('success');
@@ -271,7 +271,7 @@ describe('in-flow notice DOM (reusable)', () => {
     const { mountInFlowNotice } = await import('../../src/ui/notice/inFlowNotice');
     const { resolveMechanicIconAccentCss } = await import('../../src/render/mechanicIcons');
     const { doc, frames } = fakeDocument(true);
-    const handle = mountInFlowNotice({ title: 'New', heading: 'Shard', icon: 'shard', body: 'Take the 3 shards in order.', topPx: 40, reducedMotion: false }, doc);
+    const handle = mountInFlowNotice({ title: 'New', heading: 'Key', icon: 'shard', body: 'Take the 3 keys in order.', topPx: 40, reducedMotion: false }, doc);
     const banner = handle.element as unknown as FakeElement;
     expect(banner.children[0]!.className).toBe('mazer-status-banner__glyph');
     expect(banner.children[0]!.getAttribute('aria-hidden')).toBe('true');
@@ -283,9 +283,9 @@ describe('in-flow notice DOM (reusable)', () => {
     // Copy stays out of the live region until the next frame (same as the plain card).
     expect(banner.querySelector('.mazer-status-banner__heading')!.textContent).toBe('');
     frames.forEach((frame) => frame());
-    expect(banner.querySelector('.mazer-status-banner__heading')!.textContent).toBe('Shard');
+    expect(banner.querySelector('.mazer-status-banner__heading')!.textContent).toBe('Key');
     expect(banner.querySelector('.mazer-status-banner__marker')!.textContent).toBe('New');
-    expect(banner.querySelector('.mazer-status-banner__message')!.textContent).toBe('Take the 3 shards in order.');
+    expect(banner.querySelector('.mazer-status-banner__message')!.textContent).toBe('Take the 3 keys in order.');
     handle.close();
   });
 
@@ -293,7 +293,7 @@ describe('in-flow notice DOM (reusable)', () => {
     const { mountInFlowNotice } = await import('../../src/ui/notice/inFlowNotice');
     const { shardToneCss } = await import('../../src/render/shardLook');
     const { doc } = fakeDocument(false);
-    const live = mountInFlowNotice({ title: 'New', heading: 'Shard', icon: 'locked-star', body: 'b', topPx: 0, reducedMotion: false, iconShardTone: 0xff0000, accent: shardToneCss(0xff0000) }, doc);
+    const live = mountInFlowNotice({ title: 'New', heading: 'Key', icon: 'locked-star', body: 'b', topPx: 0, reducedMotion: false, iconShardTone: 0xff0000, accent: shardToneCss(0xff0000) }, doc);
     const liveBanner = live.element as unknown as FakeElement;
     expect(liveBanner.style['--mazer-neon-accent']).toBe('#ff0000');
     live.setShardTone!(0x00ff00);
@@ -302,7 +302,7 @@ describe('in-flow notice DOM (reusable)', () => {
     live.setShardTone!(0x0000ff);
     expect(liveBanner.style['--mazer-neon-accent']).toBe('#00ff00');
 
-    const fixed = mountInFlowNotice({ heading: 'Shard', icon: 'locked-star', body: 'b', topPx: 0, reducedMotion: false, iconShardTone: 0xff0000, accent: '#abcdef' }, doc);
+    const fixed = mountInFlowNotice({ heading: 'Key', icon: 'locked-star', body: 'b', topPx: 0, reducedMotion: false, iconShardTone: 0xff0000, accent: '#abcdef' }, doc);
     fixed.setShardTone!(0x00ff00);
     expect((fixed.element as unknown as FakeElement).style['--mazer-neon-accent']).toBe('#abcdef');
     fixed.close();
@@ -347,8 +347,8 @@ describe('Guide and hint say the same thing', () => {
   test('the Guide Shard row is the hint in general form (order, then the locked star)', async () => {
     const { resolveLegacyGuideHazardRow } = await import('../../src/legacy-runtime/legacyGuideContent');
     const guide = resolveLegacyGuideHazardRow('shard').text;
-    expect(guide).toBe('Take the shards in order. The star stays locked until you do.');
-    expect(resolveShardFirstNotice(3).body).toBe(guide.replace('the shards', 'the 3 shards'));
+    expect(guide).toBe('Take the keys in order. The star stays locked until you do.');
+    expect(resolveShardFirstNotice(3).body).toBe(guide.replace('the keys', 'the 3 keys'));
     const lockSentence = guide.slice(guide.indexOf('The star'));
     expect(resolveShardFirstNotice(1).body.endsWith(lockSentence)).toBe(true);
   });

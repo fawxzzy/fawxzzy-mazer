@@ -29,6 +29,7 @@ import {
 } from '../../src/render/shardLook';
 import { resolveShardHudAlpha, resolveShardHudPill, SHARD_HUD } from '../../src/render/shardSceneLayer';
 import { resolveShardHudFrame } from '../../src/render/shardPlayPresenter';
+import { resolveLegacyHeaderControlFrame } from '../../src/legacy-runtime/legacyHeaderControl';
 import { designTokens } from '../../src/theme/tokens';
 
 /*
@@ -174,29 +175,42 @@ describe('next-gem mini ping', () => {
 });
 
 describe('HUD chip', () => {
-  test('one gem per shard up to the cap, filled as collected, and no text; past the cap one gem and n / N', () => {
-    expect(resolveShardHudModel(3, 1)).toEqual({ pips: [true, false, false], label: null });
-    expect(resolveShardHudModel(3, 9)).toEqual({ pips: [true, true, true], label: null });
-    expect(resolveShardHudModel(SHARD_HUD_MAX_PIPS + 1, 2)).toEqual({ pips: null, label: `2 / ${SHARD_HUD_MAX_PIPS + 1}` });
+  test('one slot per key up to the cap, filled as collected; the taken/total count is always there; past the cap one slot', () => {
+    expect(resolveShardHudModel(1, 0)).toEqual({ pips: [false], label: '0/1' });
+    expect(resolveShardHudModel(3, 1)).toEqual({ pips: [true, false, false], label: '1/3' });
+    expect(resolveShardHudModel(3, 9)).toEqual({ pips: [true, true, true], label: '3/3' });
+    expect(resolveShardHudModel(SHARD_HUD_MAX_PIPS + 1, 2)).toEqual({ pips: null, label: `2/${SHARD_HUD_MAX_PIPS + 1}` });
   });
 
-  test('the pill is a slim strip in the leading slot: never taller than the slot, gems inside it, text only past the cap', () => {
+  test('a missing slot is a solid outline, never dots', () => {
+    expect(SHARD_HUD.missingStrokePx).toBeGreaterThan(0);
+    expect(Object.keys(SHARD_HUD)).not.toContain('missingDotsPerEdge');
+    expect(Object.keys(SHARD_HUD)).not.toContain('missingDotRadius');
+  });
+
+  test('the pill is a slim strip under the Menu button: never taller than its slot, slots and count inside it', () => {
     const frame = resolveShardHudFrame({ width: 390, height: 844, hudHeight: 64, hudTop: 0 })!;
     const three = resolveShardHudPill(resolveShardHudModel(3, 1), frame, 40);
     expect(three.height).toBe(Math.min(SHARD_HUD.height, Math.round(frame.size)));
     expect(three.height).toBeLessThan(frame.size + 1);
     expect(three.top).toBeGreaterThanOrEqual(frame.top);
     expect(three.top + three.height).toBeLessThanOrEqual(frame.top + frame.size + 1);
-    expect(three.left).toBe(Math.round(frame.left));
-    expect(three.textX).toBeNull();
+    // Right-aligned: the pill's right edge is the frame's anchor x, and it grows leftward.
+    expect(frame.alignRight).toBe(true);
+    expect(three.left + three.width).toBe(Math.round(frame.left));
+    expect(three.left).toBeLessThan(frame.left);
+    expect(three.textX).not.toBeNull();
+    expect(three.textX! + 40).toBeLessThanOrEqual(three.left + three.width);
     expect(three.gems.map((gem) => gem.filled)).toEqual([true, false, false]);
     for (const gem of three.gems) {
       expect(gem.cx - three.gemHalfWidth).toBeGreaterThanOrEqual(three.left);
       expect(gem.cx + three.gemHalfWidth).toBeLessThanOrEqual(three.left + three.width);
     }
     expect((three.gemHalfHeight * 2)).toBeLessThan(three.height);
-    // The text width is ignored without a count; past the cap the pill grows by it.
-    expect(resolveShardHudPill(resolveShardHudModel(3, 1), frame, 400).width).toBe(three.width);
+    // The count's width counts: a wider count makes a wider pill.
+    expect(resolveShardHudPill(resolveShardHudModel(3, 1), frame, 80).width).toBe(three.width + 40);
+    // The default (left-aligned) frame still starts at its left edge.
+    expect(resolveShardHudPill(resolveShardHudModel(3, 1), { left: 20, top: 8, size: 22 }, 40).left).toBe(20);
     const many = resolveShardHudPill(resolveShardHudModel(SHARD_HUD_MAX_PIPS + 4, 2), frame, 30);
     expect(many.gems).toHaveLength(1);
     expect(many.textX).not.toBeNull();
@@ -234,13 +248,28 @@ describe('HUD chip', () => {
 });
 
 describe('HUD chip frame', () => {
-  test('takes the leading header slot, left of centre, inside the header lane', () => {
+  test('hangs under the trailing Menu button: right of centre, right edges aligned, below the button and clear of it', () => {
     expect(resolveShardHudFrame(null)).toBeNull();
-    const frame = resolveShardHudFrame({ width: 390, height: 844, hudHeight: 64, hudTop: 0 })!;
-    expect(frame.left).toBeGreaterThanOrEqual(0);
-    expect(frame.left + frame.size).toBeLessThan(390 / 2);
-    expect(frame.top).toBeGreaterThanOrEqual(0);
-    expect(frame.top + frame.size).toBeLessThanOrEqual(64);
+    const header = { width: 390, height: 844, hudHeight: 64, hudTop: 0 };
+    const frame = resolveShardHudFrame(header)!;
+    const menu = resolveLegacyHeaderControlFrame({ ...header, placement: 'trailing' });
+    expect(frame.alignRight).toBe(true);
+    expect(frame.left).toBeGreaterThan(390 / 2);
+    expect(frame.left).toBeLessThanOrEqual(390);
+    // Right edge sits on the painted glyph's right edge (the glyph overhangs its control frame by 7.5% a side).
+    expect(frame.left).toBeGreaterThanOrEqual(menu.right);
+    expect(frame.left - menu.right).toBeLessThanOrEqual(Math.ceil(menu.height * 0.075));
+    // Below the button's frame and its overhang, with a gap.
+    expect(frame.top).toBeGreaterThan(menu.bottom + Math.floor(menu.height * 0.075));
+    expect(frame.size).toBe(SHARD_HUD.height);
+  });
+
+  test('the top-left header slot is free again', () => {
+    const header = { width: 390, height: 844, hudHeight: 64, hudTop: 0 };
+    const frame = resolveShardHudFrame(header)!;
+    const leading = resolveLegacyHeaderControlFrame({ ...header, placement: 'leading' });
+    const pill = resolveShardHudPill(resolveShardHudModel(3, 0), frame, 24);
+    expect(pill.left).toBeGreaterThan(leading.right);
   });
 });
 

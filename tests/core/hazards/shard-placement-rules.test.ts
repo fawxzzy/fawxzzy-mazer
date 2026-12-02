@@ -50,7 +50,7 @@ describe('placement contract v2: the pure formulas', () => {
     expect(SHARD_END_CLEARANCE_TILES).toBe(4);
   });
 
-  test('rule 5: the play HUD zone is top-left, at most 8 tiles wide, and covers exactly that rectangle', () => {
+  test('rule 5: the play HUD zone is top-RIGHT (under the Menu button), at most 8 tiles wide, and covers exactly that rectangle', () => {
     expect(resolveShardPlayHudKeepOut({ width: 59, height: 131 })).toEqual({ cols: 8, rows: 6 });
     expect(resolveShardPlayHudKeepOut({ width: 117, height: 65 })).toEqual({ cols: 8, rows: 5 });
     expect(resolveShardPlayHudKeepOut({ width: 9, height: 9 })).toEqual({ cols: 3, rows: 2 });
@@ -58,9 +58,13 @@ describe('placement contract v2: the pure formulas', () => {
     const cells = resolveShardHudCells(graph, { cols: 8, rows: 6 });
     expect(cells.size).toBe(48);
     for (const cell of cells) {
-      expect(graph.cellX(cell)).toBeLessThan(8);
+      expect(graph.cellX(cell)).toBeGreaterThanOrEqual(graph.width - 8);
+      expect(graph.cellX(cell)).toBeLessThan(graph.width);
       expect(graph.cellY(cell)).toBeLessThan(6);
     }
+    // The top-left corner is free again.
+    expect(cells.has(0)).toBe(false);
+    expect(cells.has(graph.width - 1)).toBe(true);
     expect(resolveShardHudCells(graph, null).size).toBe(0);
   });
 

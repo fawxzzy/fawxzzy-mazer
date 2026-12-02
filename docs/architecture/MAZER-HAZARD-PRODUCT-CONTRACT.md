@@ -165,7 +165,7 @@ kind is met alone before it is mixed with the others.
     the maze was generated, so the pathing can be redesigned under it). (1) Each key in a dead end (one exit), off every
     shortest start -> star route. (2) Below saturation the detour is in `[max(4, min(d/4, deepest branch/2)), 0.6 d]`.
     (3) At least `max(8, 0.2 d)` steps and 4 tiles from the start and the star. (4) Keys at least `max(12, d / (2(k+1)))`
-    steps apart, each farther from the start than the last. (5) Off a top-left HUD zone (at most 8 tiles wide), dropped
+    steps apart, each farther from the start than the last. (5) Off a top-RIGHT HUD zone (the counter hangs under the Menu button since 2026-12-01; at most 8 tiles wide), dropped
     if it would leave no cell that passes (1), (3) and (4). (6) From saturation the strict band above is unchanged: the
     last key is a tie-break among cells that already land in it (the dead end farthest from the star), the rule also
     steers the earlier keys (its tiers within a slack of each leg's aim), and with up to 8 keys an in-band attempt whose

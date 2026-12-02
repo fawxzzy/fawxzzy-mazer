@@ -383,11 +383,11 @@ export const LEGACY_GUIDE_HAZARD_ROWS: readonly LegacyGuideHazardRow[] = Object.
     text: 'A Hunter chases you, slower than you move. It gives up after three catches.'
   },
   {
-    heading: 'Shard',
+    heading: 'Key',
     icon: hazardBoardIcon('hazard-shard', { module: 'src/render/shardLook.ts', symbol: 'drawShardGem' }, 'hazard-shard-icon-calls-board-gem-draw'),
     id: 'hazard-shard',
     kind: 'shard',
-    text: 'Take the shards in order. The star stays locked until you do.'
+    text: 'Take the keys in order. The star stays locked until you do.'
   }
 ]);
 

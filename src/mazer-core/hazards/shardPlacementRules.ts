@@ -11,7 +11,8 @@
  * 3. Clear of both ends: at least `max(8, d/5)` steps AND 4 tiles from the start and from the star.
  * 4. Several keys: each pair at least `max(12, d / (2 (k + 1)))` steps apart, and each key farther from the start
  *    than the one before it (the route does not double back).
- * 5. Not under the HUD chip (top-left zone from the profile); dropped when it would leave no cell that passes
+ * 5. Not under the HUD counter (top-RIGHT zone from the profile, under the Menu button; was top-left until 2026-12-01);
+ *    dropped when it would leave no cell that passes
  *    rules 1, 3 and 4.
  * 6. From saturation on (strict per-level rung) the band itself is untouched. The final key is a tie-break among
  *    cells that already land in the exact band (the farthest qualifying key from the star wins: out-and-back);
@@ -59,7 +60,7 @@ export const SHARD_MENU_MAX_KEYS = 3;
 
 export type ShardPlacementProfileId = 'play' | 'menu';
 
-/** Top-left grid zone (in tiles) a key avoids because the HUD chip covers it. */
+/** Top-RIGHT grid zone (in tiles) a key avoids because the HUD counter (under the Menu button) covers it. */
 export interface ShardHudKeepOut {
   readonly cols: number;
   readonly rows: number;
@@ -71,16 +72,17 @@ export interface ShardPlacementProfile {
   readonly strictTail: boolean;
   /** Most keys a maze gets on this profile (null = the allocator's count). */
   readonly maxCount: number | null;
-  /** HUD zone in tiles from the top-left corner, or null when the surface shows no HUD chip. */
+  /** HUD zone in tiles from the top-RIGHT corner, or null when the surface shows no HUD counter. */
   readonly hudKeepOut: ShardHudKeepOut | null;
 }
 
 const clampInt = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, Math.round(value)));
 
 /**
- * The play HUD zone for a board, in tiles. The chip sits at the leading header slot over the board's top-left
- * corner; a pure rule cannot read css px, so the zone scales with the grid instead: a quarter of the width (3..8
- * tiles) and a sixteenth of the height (2..6 tiles). Conservative on small boards (big tiles), capped on big ones.
+ * The play HUD zone for a board, in tiles. Since 2026-12-01 the counter hangs under the trailing Menu button, over the
+ * board's top-RIGHT corner (it was top-left); a pure rule cannot read css px, so the zone scales with the grid instead:
+ * a quarter of the width (3..8 tiles) and a sixteenth of the height (2..6 tiles). Conservative on small boards (big
+ * tiles), capped on big ones.
  */
 export const resolveShardPlayHudKeepOut = (board: { readonly width: number; readonly height: number }): ShardHudKeepOut => ({
   cols: clampInt(Math.ceil(board.width / 4), 3, SHARD_HUD_KEEP_OUT_MAX_COLS),
@@ -137,14 +139,14 @@ export const resolveShardPairSpacing = (startGoalDistance: number, count: number
   Math.max(SHARD_PAIR_MIN_STEPS, Math.ceil(startGoalDistance / (2 * (Math.max(1, count) + 1))))
 );
 
-/** Cells inside a top-left HUD zone. */
+/** Cells inside a top-right HUD zone. */
 export const resolveShardHudCells = (graph: HazardGraph, keepOut: ShardHudKeepOut | null): Set<HazardCellId> => {
   const cells = new Set<HazardCellId>();
   if (keepOut === null) return cells;
   const cols = Math.min(graph.width, Math.max(0, Math.floor(keepOut.cols)));
   const rows = Math.min(graph.height, Math.max(0, Math.floor(keepOut.rows)));
   for (let y = 0; y < rows; y += 1) {
-    for (let x = 0; x < cols; x += 1) cells.add((y * graph.width) + x);
+    for (let x = graph.width - cols; x < graph.width; x += 1) cells.add((y * graph.width) + x);
   }
   return cells;
 };

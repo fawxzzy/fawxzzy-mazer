@@ -187,8 +187,10 @@ describe('edge live check', () => {
           configurable: true,
           value: {}
         });
+        // writable: later files in a single-thread run (frame-budget-guard, trail-bloom-clip) assign globalThis.document directly.
         Object.defineProperty(globalThis, 'document', {
           configurable: true,
+          writable: true,
           value: {
             documentElement: {
               getAttribute: (name: string) => (
@@ -211,6 +213,7 @@ describe('edge live check', () => {
           });
           Object.defineProperty(globalThis, 'document', {
             configurable: true,
+            writable: true,
             value: originalDocument
           });
         }

@@ -21,7 +21,7 @@ import {
   type LegacyShardUnlockNoticeStore,
   type ShardNoticeStorage
 } from '../legacy-runtime/legacyShardNoticeStore';
-import { resolveLegacyHeaderControlFrame } from '../legacy-runtime/legacyHeaderControl';
+import { LEGACY_HEADER_ICON_GLYPH_SCALE, resolveLegacyHeaderControlFrame } from '../legacy-runtime/legacyHeaderControl';
 import type { LegacyMazeSnapshot, LegacyPoint } from '../legacy-runtime/legacyMaze';
 import {
   createLegacyShardRun,
@@ -41,7 +41,7 @@ import { centerOfCell } from './boardTileBake';
 import { CoachMarkView } from './coachMarkView';
 import { MOTION_DURATION_MS } from './motionScale';
 import { resolveShardTone, shardToneCss, SHARD_LOCKED_GOAL_BEACON_VISIBLE, SHARD_LOOK, type ShardPoint } from './shardLook';
-import { ShardSceneLayer, type ShardBoardLayout, type ShardHudFrame } from './shardSceneLayer';
+import { SHARD_HUD, ShardSceneLayer, type ShardBoardLayout, type ShardHudFrame } from './shardSceneLayer';
 import { designTokens } from '../theme/tokens';
 import { LEGACY_GUIDE_ROWS, resolveLegacyGuideHazardRow } from '../legacy-runtime/legacyGuideContent';
 import { DEFAULT_BOARD_TILE_STYLE } from './boardTileStyle';
@@ -90,7 +90,7 @@ export interface ShardFrameInput {
   readonly surface?: 'play' | 'menu';
 }
 
-/** What the header control frame needs (legacyHeaderControl.ts), minus the slot: the chip always sits leading. */
+/** What the header control frame needs (legacyHeaderControl.ts), minus the slot: the pill always hangs under the trailing Menu button. */
 export interface ShardHeaderInput {
   readonly width: number;
   readonly height: number;
@@ -100,11 +100,21 @@ export interface ShardHeaderInput {
   readonly sizeScale?: number;
 }
 
-/** Pure: the HUD chip's frame in the leading header slot (the slot the old leaderboard icon left free). */
+/**
+ * Pure: the HUD pill's frame (2026-12-01, Zac: "move the counter to be placed under the drop down menu button"). It hangs
+ * under the trailing Menu button: right edges aligned with the painted glyph (the glyph overhangs its control frame), one
+ * small gap below it. The top-left slot is free again.
+ */
 export const resolveShardHudFrame = (header: ShardHeaderInput | null): ShardHudFrame | null => {
   if (header === null) return null;
-  const frame = resolveLegacyHeaderControlFrame({ ...header, placement: 'leading' });
-  return { left: frame.left, top: frame.top, size: frame.height };
+  const frame = resolveLegacyHeaderControlFrame({ ...header, placement: 'trailing' });
+  const overhang = Math.ceil(frame.height * ((LEGACY_HEADER_ICON_GLYPH_SCALE - 1) / 2));
+  return {
+    left: frame.right + overhang,
+    top: frame.bottom + overhang + designTokens.spacingPx[1]!,
+    size: SHARD_HUD.height,
+    alignRight: true
+  };
 };
 
 export interface ShardPlayPresenterOptions {

@@ -73,15 +73,16 @@ export const FIRST_TIME_NOTICE_KEY = 'firsttime.card';
 export const FIRST_TIME_CARD_ICON: Readonly<Partial<Record<FirstTimeCardId, MechanicIconId>>> = Object.freeze({
   'mechanic.wrap': 'wrap',
   'mechanic.switch': 'switch',
-  'mechanic.locked-gate': 'locked-star',
+  // The Key card wears the key (2026-12-01, Zac picked A Skeleton): the same picture the board, counter and Guide row draw.
+  'mechanic.locked-gate': 'shard',
   'mechanic.pulse-gate': 'pulse-gate',
   'tip.trail': 'trail',
   'level-1.goal': 'goal'
 });
 
 /**
- * Cards that wear the live shard tone (2026-12-01, Zac: the shard's connected colour materials shift with it): the
- * Shard card's icon, accent and coach ring follow the rainbow; reduced motion holds the resting gold. Other cards keep
+ * Cards that wear the live key tone (2026-12-01, Zac: the key's connected colour materials shift with it): the
+ * Key card's icon, accent and coach ring follow the rainbow; reduced motion holds the resting gold. Other cards keep
  * their fixed accents.
  */
 const SHARD_TONE_CARDS: ReadonlySet<FirstTimeCardId> = new Set<FirstTimeCardId>(['mechanic.locked-gate']);
@@ -278,6 +279,15 @@ export const resolveLegacyFirstTimeShardTouch = (
 };
 
 /**
+ * Pure (2026-12-01): the cell the Shard card rings when a level opens with keys to take, or null when this level has
+ * none (no hazard layer, a failed placement, the star open). The card then fires at the level start instead of waiting
+ * for the first pickup (Zac: "not seeing the guide cards or tutorials if this is suppose to be first time appearence").
+ */
+export const resolveLegacyFirstTimeShardLevelStart = (shards: LegacyFirstTimeShardView | null | undefined): LegacyPoint | null => (
+  shards?.goalLocked === true ? shards.untakenShardCell(0) : null
+);
+
+/**
  * Pure (slice 8): the Pulse Gate the player just moved next to (one cell away on a row or column, or onto it), the
  * nearest when there are several; null off play or when none is that close. A move next to a gate is the touch, so
  * the card fires before the gate can block the player.
@@ -330,6 +340,8 @@ export interface LegacyFirstTimeFrameInput {
   readonly litSwitchKeys?: ReadonlySet<string>;
   /** The opened border cell to ring for a Switch that just lit (the nearer of its two). */
   readonly resolveSwitchAnchor?: (key: string) => LegacyPoint | null;
+  /** The shard run on this board (absent while the hazard layer is off): a level with keys to take opens the Shard card. */
+  readonly shards?: LegacyFirstTimeShardView | null;
 }
 
 /** What the scene draws this frame: the dotted ring on `anchor`, with `label` (empty = ring only). */
@@ -395,6 +407,8 @@ export const createLegacyFirstTimeCardController = (deps: LegacyFirstTimeCardCon
   /** The last accepted step on this level (the trail tip's step-back test). */
   let lastStep: { from: LegacyPoint; to: LegacyPoint } | null = null;
   let queuedTouches: FirstTimeTouchKind[] = [];
+  /** The level whose start already offered the Shard card (once per level object; a retry of the same maze does not re-offer). */
+  let shardIntroLevel: object | null = null;
 
   const closeNotice = (): void => {
     pending = null;
@@ -576,6 +590,14 @@ export const createLegacyFirstTimeCardController = (deps: LegacyFirstTimeCardCon
       const s = ensureSession();
       syncLevel(input.level, input.nowMs);
       pollSwitches(s, input);
+      if (input.playing && input.level !== null && shardIntroLevel !== input.level) {
+        // A level that opens with keys to take offers the Shard card right away (the session's caps and seen record decide).
+        const start = resolveLegacyFirstTimeShardLevelStart(input.shards);
+        if (start !== null) {
+          shardIntroLevel = input.level;
+          fire(s, ['shard-level-start'], input.nowMs, (target) => (target === 'next-untaken-shard' ? start : null));
+        }
+      }
       if (queuedTouches.length > 0 && input.playing && input.level !== null) {
         const touches = queuedTouches;
         queuedTouches = [];
@@ -678,7 +700,7 @@ const COACH_ACCENT: Readonly<Partial<Record<FirstTimeCardId, number>>> = Object.
   'level-1.goal': MECHANIC_ICON_ACCENT.goal,
   // The hazard cards ring in their icon's accent: the shard gold (the reduced-motion rest; with motion the Shard ring
   // follows the live shard tone, see resolveLegacyFirstTimeCardShardTone), the Pulse Gate colour.
-  'mechanic.locked-gate': MECHANIC_ICON_ACCENT['locked-star'],
+  'mechanic.locked-gate': MECHANIC_ICON_ACCENT.shard,
   'mechanic.pulse-gate': MECHANIC_ICON_ACCENT['pulse-gate']
 });
 
@@ -770,6 +792,7 @@ const installSceneHost = (scene: Phaser.Scene): SceneHost | null => {
     const draw = controller.frame({
       litSwitchKeys: hasSwitches ? readLegacyBleedGateTriggeredKeys(maze) : undefined,
       resolveSwitchAnchor: (key) => (maze === null ? null : resolveLegacyFirstTimeSwitchAnchor(maze, key, view.player ?? null)),
+      shards: view.shards ?? null,
       nowMs: time,
       level: view.maze ?? null,
       playing,
@@ -853,6 +876,17 @@ const resolveSceneHost = (scene: Phaser.Scene): SceneHost | null => {
  */
 export const noteLegacyFirstTimeStep = (scene: Phaser.Scene, from: LegacyPoint, to: LegacyPoint): void => {
   resolveSceneHost(scene)?.step(from, to);
+};
+
+/**
+ * MenuScene's create-time hook (2026-12-01): install the host when the scene is built, not on the first accepted step.
+ * The level-start Shard card is offered by the host's frame poll (`resolveLegacyFirstTimeShardLevelStart`), so a host that
+ * only existed after the first move meant a level that opens with a key to take showed no card until the player moved
+ * (Zac: "still not seeing any guides tutorials or cards"). Flag off: one flag read, nothing created or registered.
+ * Call after the board container and `boardDynamicGraphics` exist (the coach ring is slotted under the crisp cast).
+ */
+export const armLegacyFirstTimeHost = (scene: Phaser.Scene): void => {
+  resolveSceneHost(scene);
 };
 
 /**

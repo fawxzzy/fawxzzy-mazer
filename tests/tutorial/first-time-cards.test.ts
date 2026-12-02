@@ -104,7 +104,7 @@ describe('first-time card registry', () => {
 
   it('carries the spec section 4 / 8 copy unchanged, the hazard cards reading their Guide rows', () => {
     const shard = resolveFirstTimeCard('mechanic.locked-gate');
-    expect(shard.notice).toMatchObject({ heading: 'Shard', body: 'Take the shards in order. The star stays locked until you do.' });
+    expect(shard.notice).toMatchObject({ heading: 'Key', body: 'Take the keys in order. The star stays locked until you do.' });
     expect(shard.notice!.body).toBe(LEGACY_GUIDE_HAZARD_ROWS.find((row) => row.id === 'hazard-shard')!.text);
     expect(shard.coach).toEqual({ target: 'next-untaken-shard', label: 'Take this next', ring: 'dotted' });
 
@@ -134,7 +134,7 @@ describe('first-time card registry', () => {
   });
 
   it('maps each first touch to its card (D5)', () => {
-    expect(resolveFirstTimeCard('mechanic.locked-gate').touches).toEqual(['shard-pickup', 'locked-star-step']);
+    expect(resolveFirstTimeCard('mechanic.locked-gate').touches).toEqual(['shard-level-start', 'shard-pickup', 'locked-star-step']);
     expect(resolveFirstTimeCard('mechanic.pulse-gate').touches).toEqual(['pulse-gate-adjacent']);
     expect(resolveFirstTimeCard('mechanic.switch').touches).toEqual(['switch-trigger']);
     expect(resolveFirstTimeCard('mechanic.wrap').touches).toEqual(['wrap-step']);
@@ -149,7 +149,7 @@ describe('first-time card registry', () => {
     ]);
     expect(LEGACY_FIRST_TIME_LIVE_CARD_IDS).not.toContain('mechanic.pulse-gate');
     const shardCard = resolveFirstTimeCard('mechanic.locked-gate');
-    expect(shardCard.notice).toMatchObject({ heading: 'Shard', body: resolveLegacyGuideHazardRow('shard').text, actionLabel: 'Got it' });
+    expect(shardCard.notice).toMatchObject({ heading: 'Key', body: resolveLegacyGuideHazardRow('shard').text, actionLabel: 'Got it' });
     expect(shardCard.coach).toMatchObject({ target: 'next-untaken-shard', label: 'Take this next' });
     const gateCard = resolveFirstTimeCard('mechanic.pulse-gate');
     expect(gateCard.notice).toMatchObject({ heading: 'Pulse Gate', body: resolveLegacyGuideHazardRow('pulseGate').text, actionLabel: 'Got it' });

@@ -47,7 +47,9 @@ vi.mock('../../src/render/shardSceneLayer', () => ({
     }
     isAnimating(): boolean { return false; }
     destroy(): void {}
-  }
+  },
+  /** The presenter reads the pill height from the real module; a partial mock keeps that one number. */
+  SHARD_HUD: { height: 22 }
 }));
 vi.mock('../../src/render/coachMarkView', () => ({
   CoachMarkView: class {

@@ -273,7 +273,7 @@ const drawSwitchGlyph = (g: IconGraphics, centerX: number, centerY: number, badg
   }));
 };
 
-/** A shard: a chip tile with the board's sharp gem on it, at the board's gem share of the tile. */
+/** A key (the shard): a chip tile with the board's key on it (drawShardGem hands off to the active key glyph, A Skeleton by default), at the old gem's share of the tile. */
 const drawShardGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: number, centerY: number, size: number): void => {
   drawSingleCell(g, env, centerX, centerY, size);
   drawShardGem(
