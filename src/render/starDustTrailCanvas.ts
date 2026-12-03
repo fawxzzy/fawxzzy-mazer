@@ -63,7 +63,16 @@ export const STAR_DUST_TRAIL = Object.freeze({
 export interface StarDustSegment extends TrailCanvasSegment {
   previous: { x: number; y: number; distance?: number };
   current: { x: number; y: number; distance?: number };
+  /**
+   * Trail length limit tail (trailLengthLimit.ts): shrinks the sparkles on this segment (0..1) so the tail dissolves
+   * with its keylines (the keylines are one batched stroke at one alpha, so fading the fill alone leaves dark rings).
+   * At or under STAR_DUST_MIN_RADIUS_SCALE the sparkle is not placed. Unset: full size, exactly as before.
+   */
+  radiusScale?: number;
 }
+
+/** A sparkle shrunk to this share or less (radiusScale) is not placed: its keyline would only read as a dark dot. */
+export const STAR_DUST_MIN_RADIUS_SCALE = 0.35;
 
 export interface StarDustDrawOptions {
   originX: number;
@@ -217,6 +226,11 @@ export const placeStarDustSparkles = (
       if (d > d0 + len + 1e-9 || (!last && d >= d0 + len - 1e-9)) {
         break;
       }
+      const radiusScale = s.radiusScale;
+      if (radiusScale !== undefined && !(radiusScale > STAR_DUST_MIN_RADIUS_SCALE)) {
+        index += 1;
+        continue;
+      }
       const t = (d - d0) / len;
       const sizeHash = hashSparkleIndex(index, 1);
       const phaseHash = hashSparkleIndex(index, 2);
@@ -226,7 +240,8 @@ export const placeStarDustSparkles = (
       const radius = tile
         * (k.minRadiusTileRatio + ((k.maxRadiusTileRatio - k.minRadiusTileRatio) * sizeHash))
         * (1 - (k.taper * age))
-        * twinkle;
+        * twinkle
+        * (radiusScale === undefined ? 1 : radiusScale);
       const angle = options.animated ? (seconds * k.spinRadPerSec) + (phaseHash * TAU) : phaseHash * TAU;
       const glint = options.animated ? k.glintMax * Math.max(0, (twinkleWave - 0.8) / 0.2) : 0;
       const base = count * STRIDE;

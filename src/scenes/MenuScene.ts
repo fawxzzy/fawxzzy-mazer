@@ -65,6 +65,7 @@ import {
   TRAIL_TAIL_FADE,
   type ReducedMotionSource
 } from '../render/reducedMotion';
+import { resolveTrailTailFeather, resolveTrailTailTrim } from '../render/trailLengthLimit';
 import { alignBoundsToWholePixels, alignCameraToWholePixels } from '../render/pixelAlignment';
 import { AppLoaderOverlay } from '../render/appLoaderOverlay';
 import { isMazerBootSplashPresent } from '../boot/bootSplash';
@@ -10568,7 +10569,13 @@ export class MenuScene extends Phaser.Scene {
     if (geometry.totalLength <= 0 || geometry.vertices.length < 2) {
       return;
     }
-    const vertices = resampleTrailVertices(geometry.vertices, LEGACY_PLAY_TRAIL_RESAMPLE_INTERVAL_PX);
+    const resampledVertices = resampleTrailVertices(geometry.vertices, LEGACY_PLAY_TRAIL_RESAMPLE_INTERVAL_PX);
+    // Trail length limit (src/render/trailLengthLimit.ts, Zac 2026-12-03: newest 25 tiles): null while the route is not
+    // longer than the limit, so a short trail is drawn exactly as before. Only what is DRAWN is trimmed (history, walked
+    // trail, palette head and the redraw gate keep the whole route). Kept vertices keep their absolute distances (colour,
+    // sparkles, taper unchanged).
+    const tailTrim = resolveTrailTailTrim(resampledVertices, geometry.totalLength, tileSize);
+    const vertices = tailTrim ? tailTrim.vertices : resampledVertices;
     const perfBuildEndedAtMs = performance.now();
 
     // Trail Shine setting + reduced motion share this one gate (see
@@ -10582,7 +10589,7 @@ export class MenuScene extends Phaser.Scene {
     let shineState: ReturnType<typeof advanceTrailShineState> | null = null;
     if (shineEnabled) {
       shineState = advanceTrailShineState(
-        geometry.totalLength,
+        tailTrim ? tailTrim.visibleLength : geometry.totalLength,
         animationTime,
         this.trailShineLapStartedAtMs,
         this.trailShineLapCycleLength,
@@ -10667,9 +10674,16 @@ export class MenuScene extends Phaser.Scene {
       const baseColor = sample.glow;
       let coreColor = sample.core;
       let coreAlpha = ageAlpha * alphaMultiplier;
+      // Trail limit feather: fades the bloom, thread, ground and fills and shrinks the sparkles (keylines too) at the cut.
+      const tailFeather = tailTrim ? resolveTrailTailFeather(tailTrim, midDistance) : undefined;
+      if (tailFeather !== undefined) {
+        coreAlpha *= tailFeather;
+      }
 
       if (shineState && shineState.visible && shineState.halfLength > 0) {
-        const distanceFromShineCenter = Math.abs(midDistance - shineState.centerDistance);
+        // With a trail limit the shine laps the drawn part only (its distances start at the cut).
+        const shineDistance = tailTrim ? midDistance - tailTrim.cutDistance : midDistance;
+        const distanceFromShineCenter = Math.abs(shineDistance - shineState.centerDistance);
         if (distanceFromShineCenter <= shineState.halfLength) {
           const taper = 1 - clamp(distanceFromShineCenter / shineState.halfLength, 0, 1);
           const highlightStrength = taper * shineState.envelopeAlpha;
@@ -10687,7 +10701,7 @@ export class MenuScene extends Phaser.Scene {
         }
       }
 
-      segments.push({ previous, current, baseColor, coreColor, coreAlpha });
+      segments.push({ previous, current, baseColor, coreColor, coreAlpha, tailFeather });
     }
 
     // Composited on the real 2D canvas (src/render/navigationCoreTrailCanvas.ts),
@@ -10696,14 +10710,15 @@ export class MenuScene extends Phaser.Scene {
     // blur to reach for, and a raw CanvasRenderingContext2D gives real round
     // joins on one continuous path plus a genuine shadowBlur halo, neither
     // of which a Graphics stroke call exposes).
-    const canvasSegments: TrailLayerSegment[] = segments.map((segment) => ({
+    const canvasSegments: Array<TrailLayerSegment & Pick<StarDustSegment, 'radiusScale'>> = segments.map((segment) => ({
       previous: segment.previous,
       current: segment.current,
       glowColor: segment.baseColor,
       coreColor: segment.coreColor,
       alpha: segment.coreAlpha,
       // The dark ground follows the lifecycle fade only, never the age fade (keeps the core's contrast).
-      underlayAlpha: alphaMultiplier
+      underlayAlpha: segment.tailFeather === undefined ? alphaMultiplier : alphaMultiplier * segment.tailFeather,
+      ...(segment.tailFeather === undefined ? {} : { radiusScale: segment.tailFeather })
     }));
     this.drawTrailCanvasSegments(canvasSegments, coreWidth, glowWidth, underlayWidth, glowAlphaScale, {
       tileSize,
