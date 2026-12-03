@@ -252,6 +252,70 @@ test("plan is a dry run; apply writes registry, ledger, archive, export and repo
   assert.equal(fs.readFileSync(path.join(dir, "config/mazer-owner-work-registry.json"), "utf8"), after, "second apply is byte-identical");
 });
 
+test("a duplicate new is archived as skipped on apply: pending drops, card untouched, re-apply is a no-op, real events unchanged", () => {
+  const dir = scratchRepo();
+  const regPath = path.join(dir, "config/mazer-owner-work-registry.json");
+  const reg = JSON.parse(fs.readFileSync(regPath, "utf8"));
+  const existing = reg.workItems.find((c) => c.status === "review");
+  const neu = { title: "Recreated", description: "Plan text.", cardType: "feature", priority: "low", dependencies: [], acceptanceCriteria: ["one", "two", "three"] };
+  const dupe = base("2026-12-03T09:00:00Z", existing.id, { status: "planning", new: neu });
+  const events = path.join(dir, "dupes.jsonl");
+  fs.writeFileSync(events, `${canonicalJson(dupe)}\n`);
+  const archivePath = path.join(dir, "config/mazer-board-events.jsonl");
+  const now = Date.parse("2026-12-05T10:00:00Z");
+
+  // Before apply: counted pending, plan warns and says what apply will do.
+  assert.equal(computeStatus(dir, { eventFiles: [events] }, now).pending, 1);
+  const planLines = [];
+  assert.equal(runBoardSync(["plan", "--events", events], dir, (l) => planLines.push(l)), 0);
+  assert.match(planLines.join("\n"), /duplicate new for .* ignored/);
+  assert.match(planLines.join("\n"), /1 duplicate new event\(s\) archived as skipped/);
+  assert.equal(fs.existsSync(archivePath), false, "plan must not write");
+
+  assert.equal(runBoardSync(["apply", "--events", events], dir, () => {}), 0);
+  const archived = parseJsonl(fs.readFileSync(archivePath, "utf8"), "archive").events.map((e) => e.event);
+  assert.equal(archived.length, 1);
+  assert.equal(archived[0].id, dupe.id, "archive keeps the content id, so it matches the pending event");
+  assert.equal(archived[0].skipped, "duplicate-new");
+  assert.equal(eventId(archived[0]), dupe.id);
+  const after = JSON.parse(fs.readFileSync(regPath, "utf8"));
+  assert.deepEqual(after.workItems, reg.workItems, "no card changes");
+  assert.equal(after.updatedAt, reg.updatedAt);
+  assert.equal(after.provenance.boardSync.appliedEventCount, 1);
+  assert.deepEqual(checkIntegrity(dir).errors, []);
+  assert.equal(computeStatus(dir, { eventFiles: [events] }, now).pending, 0);
+
+  // Idempotent: second apply writes nothing.
+  const archiveBytes = fs.readFileSync(archivePath, "utf8");
+  const regBytes = fs.readFileSync(regPath, "utf8");
+  const again = [];
+  assert.equal(runBoardSync(["apply", "--events", events], dir, (l) => again.push(l)), 0);
+  assert.match(again.join("\n"), /nothing to apply/);
+  assert.equal(fs.readFileSync(archivePath, "utf8"), archiveBytes);
+  assert.equal(fs.readFileSync(regPath, "utf8"), regBytes);
+
+  // A genuine new card in the same queue still folds as before, alongside the duplicate.
+  const fresh = base("2026-12-03T10:00:00Z", "MAZER-TEST-902", { status: "planning", new: neu });
+  const mixed = path.join(dir, "mixed.jsonl");
+  fs.writeFileSync(mixed, `${canonicalJson(dupe)}\n${canonicalJson(fresh)}\n`);
+  assert.equal(runBoardSync(["apply", "--events", mixed], dir, () => {}), 0);
+  const final = JSON.parse(fs.readFileSync(regPath, "utf8"));
+  assert.equal(final.workItems.length, reg.workItems.length + 1);
+  assert.equal(final.workItems.at(-1).id, "MAZER-TEST-902");
+  assert.equal(final.provenance.boardSync.appliedEventCount, 2);
+  const lines = parseJsonl(fs.readFileSync(archivePath, "utf8"), "archive").events.map((e) => e.event);
+  assert.deepEqual(lines.map((e) => e.skipped), ["duplicate-new", undefined]);
+  assert.deepEqual(checkIntegrity(dir).errors, []);
+});
+
+test("the skipped marker is only valid as duplicate-new on a new-card event", () => {
+  const ok = { v: 1, ts: "2026-11-13T00:00:00Z", card: "MAZER-A-001", text: "fine" };
+  assert.match(validateEventShape({ ...ok, skipped: "duplicate-new" }).join(), /skipped is only/);
+  const neu = { title: "T", description: "D.", cardType: "feature", dependencies: [], acceptanceCriteria: ["a", "b", "c"] };
+  assert.deepEqual(validateEventShape({ ...ok, new: neu, skipped: "duplicate-new" }), []);
+  assert.match(validateEventShape({ ...ok, new: neu, skipped: "other" }).join(), /skipped is only/);
+});
+
 test("an event the exporter rejects aborts apply before anything is written", () => {
   const dir = scratchRepo();
   const reg = JSON.parse(fs.readFileSync(path.join(dir, "config/mazer-owner-work-registry.json"), "utf8"));
