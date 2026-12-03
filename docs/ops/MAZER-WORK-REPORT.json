@@ -3,11 +3,11 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-02T03:28:05.000Z",
+    "registryUpdatedAt": "2026-12-03T06:31:55.000Z",
     "boardSync": {
-      "at": "2026-12-02T03:28:05.000Z",
-      "appliedEventCount": 579,
-      "lastEventId": "07ad6ce28097"
+      "at": "2026-12-03T06:31:55.000Z",
+      "appliedEventCount": 581,
+      "lastEventId": "e1180f8d9e88"
     }
   },
   "counters": {
@@ -3188,7 +3188,7 @@
       "title": "Key look: counter under Menu, Skeleton key icon, centred fit, level-start card",
       "status": "review",
       "priority": "medium",
-      "prs": "#756",
+      "prs": "#756, #758, #759",
       "note": ""
     },
     {
