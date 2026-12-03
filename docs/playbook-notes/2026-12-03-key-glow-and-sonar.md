@@ -1,0 +1,14 @@
+# 2026-12-03 - Board key: key-shaped glow and sonar ring
+
+- WHAT changed:
+  - `src/render/keyLook.ts` (new, pure): the key look registry. `?keyLook=` takes a comma list of `glow,sonar,plate`, or `none` for the plain key. The default (no switch, or anything unknown) is `glow,sonar`. Numbers live in `KEY_LOOK`; `resolveKeySonar(timeMs, reducedMotion)` gives the ring's scale on the key and its alpha (null under reduced motion and between rings); `resolveKeyGlowPulse` ties the halo to the key's breath.
+  - `src/render/shardSceneLayer.ts`: `drawKeyLooks` paints UNDER the keys, from the key's own silhouette via `drawShardGemOutline` (never a circle). Glow = the silhouette stroked at 8 widths (16 to 3.4 css px), each at 0.11 alpha, in the shard tone, at the key's current breath size, dimmer for later keys. Sonar = one outline from 1x the key to 3x, fading, only for the next key, every 2.4 s, none under reduced motion.
+  - `src/render/shardLook.ts`: `resolveShardBoardGlyph` takes an optional `fit.reachOfTile` (default unchanged, 0.31). Only the unpicked `plate` look uses it.
+  - Tests: `tests/render/key-look.test.ts` (parsing and default, default glyph fit unchanged, sonar timing and reduced motion, glow pulse, and the recorded paint calls: silhouettes only, no circles, next key vs later vs collected, `none` paints nothing).
+- WHY it changed:
+  - Zac 2026-12-02: "the key icon is really hard to spot / see in the maze". Measured on real captures: the key is held to 0.31 of a tile (his earlier "centred in the tiles and not overlapping any edges"), about 15 css px in a 24 px corridor, gold at the same luminance as the teal floor, thin shape, weak ping. It cannot grow, so the levers are halo and motion.
+  - He picked glow + sonar from the options page, then "glow and sonar ring in the shape of the object so a key", then "get it deployed". The first build used circles; the shaped build replaces them.
+- Review notes (headless captures, phone 390x844@3, `?previewLevel=` with `&seed=22`): a 4-step glow banded into hard-edged boxes beside the walls and was barely visible at whole-maze size; 8 steps at 0.11 alpha fall off smoothly and read at whole-maze size. The halo does tint the corridor rim and spills faintly onto the dark void past a dead end; that is by design (the same as the end star's beacon).
+- Rule: a highlight for a shape that cannot grow should follow the shape's own silhouette and ride the existing breath/ping clock; circles around a glyph read as a different object.
+- Registry: `plate` (dark disc and ring under a smaller key) was previewed and not picked; it stays reachable with `?keyLook=plate` like the unpicked `?keyIcon=` designs.
+- Status: source only until merged and deployed. Not covered: real device, reduced-motion on a phone, multi-key levels with a later key on screen (unit-tested only), high-contrast themes.
