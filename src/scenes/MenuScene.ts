@@ -10716,8 +10716,9 @@ export class MenuScene extends Phaser.Scene {
       glowColor: segment.baseColor,
       coreColor: segment.coreColor,
       alpha: segment.coreAlpha,
-      // The dark ground follows the lifecycle fade only, never the age fade (keeps the core's contrast).
-      underlayAlpha: segment.tailFeather === undefined ? alphaMultiplier : alphaMultiplier * segment.tailFeather,
+      // The dark ground follows the lifecycle fade only, never the age fade (keeps the core's contrast). The length limit's
+      // cut feather also fades it, so the trimmed end leaves no dark stub (x * 1 is exact: untrimmed trails are unchanged).
+      underlayAlpha: alphaMultiplier * (segment.tailFeather ?? 1),
       ...(segment.tailFeather === undefined ? {} : { radiusScale: segment.tailFeather })
     }));
     this.drawTrailCanvasSegments(canvasSegments, coreWidth, glowWidth, underlayWidth, glowAlphaScale, {
