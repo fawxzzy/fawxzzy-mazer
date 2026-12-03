@@ -44,6 +44,124 @@ export const KEY_LOOK = Object.freeze({
   })
 });
 
+/** The numbers one sonar ring needs (resolveKeySonar). */
+export interface SonarShape {
+  readonly periodMs: number;
+  readonly durationMs: number;
+  readonly fromScale: number;
+  readonly toScale: number;
+  readonly strokeCss: number;
+  readonly peakAlpha: number;
+}
+
+/**
+ * How strong the key look is (`?keyPower=`, 2026-12-03). Zac, after A shipped: "why doesnt the key object have a key shaped
+ * ping effect like i asked for before? and its glow is weak its still hard to see". A real capture showed why: at about
+ * 12 css px tall the key's 2 px ping widens only to 3x and sits on its own halo, so it reads as a smudge; the halo's outer
+ * strokes are 0.11 alpha. Every strength is drawn from the key's own silhouette, never circles. A is the look shipped in
+ * #759 and stays the reference; the others only change the numbers below.
+ */
+export interface KeyPowerPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly glow: { readonly widthsCss: readonly number[]; readonly stepAlpha: number; readonly swing: number };
+  /** A bright outline hugging the key (white-mixed tone), drawn after the halo and under the key; 0 stroke = none. */
+  readonly core: { readonly strokeCss: number; readonly alpha: number; readonly whiteMix: number };
+  readonly sonar: SonarShape & {
+    readonly rings: number;
+    /** Each extra ring starts this long after the one before it. */
+    readonly staggerMs: number;
+    /** Alpha stays high until late (1 - t squared) instead of fading linearly. */
+    readonly holdAlpha: boolean;
+    /** A dark outline of the same shape under each ring so it reads over the teal walls; 0 = none. */
+    readonly casingExtraCss: number;
+    readonly casingAlpha: number;
+  };
+}
+
+const glowStack = (from: number, to: number, steps: number): readonly number[] =>
+  Object.freeze(Array.from({ length: steps }, (_, i) => Math.round((from + (((to - from) * i) / (steps - 1))) * 10) / 10));
+
+export const KEY_POWER_PRESETS = Object.freeze({
+  A: Object.freeze({
+    id: 'A',
+    label: 'Shipped (#759)',
+    glow: KEY_LOOK.glow,
+    core: Object.freeze({ strokeCss: 0, alpha: 0, whiteMix: 0 }),
+    sonar: Object.freeze({ ...KEY_LOOK.sonar, rings: 1, staggerMs: 0, holdAlpha: false, casingExtraCss: 0, casingAlpha: 0 })
+  }),
+  B: Object.freeze({
+    id: 'B',
+    label: 'Brighter and wider',
+    glow: Object.freeze({ widthsCss: glowStack(24, 4, 8), stepAlpha: 0.2, swing: 0.4 }),
+    core: Object.freeze({ strokeCss: 0, alpha: 0, whiteMix: 0 }),
+    sonar: Object.freeze({
+      periodMs: MOTION_LOOP_MS.blink, durationMs: 1800, fromScale: 1, toScale: 4.5, strokeCss: 3, peakAlpha: 1,
+      rings: 1, staggerMs: 0, holdAlpha: true, casingExtraCss: 0, casingAlpha: 0
+    })
+  }),
+  C: Object.freeze({
+    id: 'C',
+    label: 'Neon outline + big ping',
+    glow: Object.freeze({ widthsCss: glowStack(24, 4, 8), stepAlpha: 0.2, swing: 0.4 }),
+    core: Object.freeze({ strokeCss: 4.5, alpha: 0.95, whiteMix: 0.55 }),
+    sonar: Object.freeze({
+      periodMs: MOTION_LOOP_MS.blink, durationMs: 2000, fromScale: 1, toScale: 6, strokeCss: 3, peakAlpha: 1,
+      rings: 1, staggerMs: 0, holdAlpha: true, casingExtraCss: 3, casingAlpha: 0.6
+    })
+  }),
+  D: Object.freeze({
+    id: 'D',
+    label: 'Neon outline + three-ring sonar',
+    glow: Object.freeze({ widthsCss: glowStack(28, 4, 8), stepAlpha: 0.24, swing: 0.4 }),
+    core: Object.freeze({ strokeCss: 4.5, alpha: 0.95, whiteMix: 0.55 }),
+    sonar: Object.freeze({
+      periodMs: MOTION_LOOP_MS.blink, durationMs: 2200, fromScale: 1, toScale: 7, strokeCss: 3, peakAlpha: 1,
+      rings: 3, staggerMs: 800, holdAlpha: true, casingExtraCss: 3, casingAlpha: 0.6
+    })
+  })
+});
+export type KeyPowerId = keyof typeof KEY_POWER_PRESETS;
+export const KEY_POWER_QUERY_PARAM = 'keyPower';
+/** The strength everyone sees. A until Zac picks. */
+export const DEFAULT_KEY_POWER: KeyPowerId = 'A';
+
+/** `?keyPower=` value (or a whole search string) to a preset id; no switch or anything unknown is the default. */
+export const parseKeyPower = (search: string | null | undefined): KeyPowerId => {
+  if (typeof search !== 'string' || search.length === 0) return DEFAULT_KEY_POWER;
+  let raw: string | null = null;
+  try {
+    raw = new URLSearchParams(search.startsWith('?') || search.includes('=') ? search : `${KEY_POWER_QUERY_PARAM}=${search}`).get(KEY_POWER_QUERY_PARAM);
+  } catch {
+    return DEFAULT_KEY_POWER;
+  }
+  const id = raw === null ? '' : raw.trim().toUpperCase();
+  return Object.prototype.hasOwnProperty.call(KEY_POWER_PRESETS, id) ? (id as KeyPowerId) : DEFAULT_KEY_POWER;
+};
+
+let cachedPower: KeyPowerId | null = null;
+let powerOverride: KeyPowerId | null = null;
+
+/** The active strength: a test override, else the page's `?keyPower=` (read once), else the default. */
+export const resolveKeyPower = (): KeyPowerPreset => {
+  if (powerOverride !== null) return KEY_POWER_PRESETS[powerOverride];
+  if (cachedPower === null) {
+    let search = '';
+    try {
+      search = typeof globalThis.location === 'undefined' ? '' : globalThis.location.search;
+    } catch {
+      search = '';
+    }
+    cachedPower = parseKeyPower(search);
+  }
+  return KEY_POWER_PRESETS[cachedPower];
+};
+
+/** Tests and demo pages: force a strength (null restores the page's own). */
+export const setKeyPowerOverride = (id: KeyPowerId | null): void => {
+  powerOverride = id;
+};
+
 /** What everyone sees: the key-shaped glow and sonar. */
 export const DEFAULT_KEY_LOOKS: KeyLookSet = new Set<KeyLookId>(['glow', 'sonar']);
 const NONE: KeyLookSet = new Set<KeyLookId>();
@@ -96,15 +214,20 @@ const wrap = (value: number, period: number): number => ((value % period) + peri
  * The sonar outline at `timeMs`: its scale on the key (1 = the key's own size) and alpha. It leaves the key, widens over the
  * walls and fades. Null between rings and under reduced motion (no moving rings there, like every other ping).
  */
-export const resolveKeySonar = (timeMs: number, reducedMotion: boolean): { scale: number; alpha: number } | null => {
+export const resolveKeySonar = (
+  timeMs: number,
+  reducedMotion: boolean,
+  k: SonarShape = KEY_LOOK.sonar,
+  holdAlpha = false
+): { scale: number; alpha: number } | null => {
   if (reducedMotion || !Number.isFinite(timeMs)) return null;
-  const k = KEY_LOOK.sonar;
   const within = wrap(timeMs, k.periodMs);
   if (within >= k.durationMs) return null;
   const t = within / k.durationMs;
   return {
     scale: k.fromScale + ((k.toScale - k.fromScale) * MOTION_EASING.easeOutCubic(t)),
-    alpha: k.peakAlpha * (1 - t)
+    // Linear fade (the shipped ping), or held bright then dropping (a ping that is still readable at its widest).
+    alpha: k.peakAlpha * (holdAlpha ? 1 - (t * t) : 1 - t)
   };
 };
 

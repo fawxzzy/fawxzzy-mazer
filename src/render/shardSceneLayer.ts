@@ -20,8 +20,8 @@
  */
 import Phaser from 'phaser';
 import { centerOfCell } from './boardTileBake';
-import { boardMaterial } from './boardTileStyle';
-import { KEY_LOOK, resolveKeyGlowPulse, resolveKeyLook, resolveKeySonar, type KeyLookSet } from './keyLook';
+import { boardMaterial, mixColor } from './boardTileStyle';
+import { KEY_LOOK, resolveKeyGlowPulse, resolveKeyLook, resolveKeyPower, resolveKeySonar, type KeyLookSet } from './keyLook';
 import { MOTION_DURATION_MS } from './motionScale';
 import { resolveStarPoints } from './endpointTileSkins';
 import { getTypeScaleStep, resolveTypeFaceStack } from './typeScale';
@@ -313,17 +313,22 @@ export class ShardSceneLayer {
     reducedMotion: boolean
   ): void {
     const g = this.boardGraphics;
+    const power = resolveKeyPower();
     const breath = resolveShardBreathScale(nowMs, reducedMotion);
     for (let index = source.collected; index < source.count; index += 1) {
       const p = centre(source.shardX(index), source.shardY(index));
       const next = index === source.collected;
       const keyAlpha = fade * (next ? 1 : SHARD_LOOK.gem.laterAlpha);
       if (looks.has('glow')) {
-        const k = KEY_LOOK.glow;
+        const k = power.glow;
         const pulse = next ? resolveKeyGlowPulse(breath, SHARD_LOOK.gem.breatheMin, SHARD_LOOK.gem.breatheMax) : 1;
         // Hugs the key: its own silhouette stroked wide to narrow, at the key's current breath size.
         const size = next ? resolveShardBreathScale(nowMs, reducedMotion) : 1;
         for (const width of k.widthsCss) drawShardGemOutline(g, p.x, p.y, halfHeight * size, halfWidth * size, width, tone, keyAlpha * k.stepAlpha * pulse);
+        // A bright rim right at the key's edge (stronger strengths only), so the key separates from the floor it sits on.
+        if (power.core.strokeCss > 0) {
+          drawShardGemOutline(g, p.x, p.y, halfHeight * size, halfWidth * size, power.core.strokeCss, mixColor(tone, COLOR['text.primary'], power.core.whiteMix), keyAlpha * power.core.alpha * pulse);
+        }
       }
       if (looks.has('plate')) {
         const k = KEY_LOOK.plate;
@@ -333,9 +338,13 @@ export class ShardSceneLayer {
         g.strokeCircle(p.x, p.y, tile * k.radiusOfTile);
       }
       if (looks.has('sonar') && next) {
-        const ring = resolveKeySonar(nowMs, reducedMotion);
-        if (ring !== null) {
-          drawShardGemOutline(g, p.x, p.y, halfHeight * ring.scale, halfWidth * ring.scale, KEY_LOOK.sonar.strokeCss, tone, fade * ring.alpha);
+        const s = power.sonar;
+        for (let ringIndex = 0; ringIndex < s.rings; ringIndex += 1) {
+          const ring = resolveKeySonar(nowMs - (ringIndex * s.staggerMs), reducedMotion, s, s.holdAlpha);
+          if (ring === null) continue;
+          // A dark outline under the ring so it still reads where it crosses the light teal walls.
+          if (s.casingExtraCss > 0) drawShardGemOutline(g, p.x, p.y, halfHeight * ring.scale, halfWidth * ring.scale, s.strokeCss + s.casingExtraCss, COLOR['bg.canvas'], fade * ring.alpha * s.casingAlpha);
+          drawShardGemOutline(g, p.x, p.y, halfHeight * ring.scale, halfWidth * ring.scale, s.strokeCss, tone, fade * ring.alpha);
         }
       }
     }

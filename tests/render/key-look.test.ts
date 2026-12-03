@@ -1,13 +1,19 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   DEFAULT_KEY_LOOKS,
+  DEFAULT_KEY_POWER,
   KEY_LOOK,
+  KEY_POWER_PRESETS,
   parseKeyLook,
+  parseKeyPower,
   resolveKeyGlowPulse,
   resolveKeyLook,
+  resolveKeyPower,
   resolveKeySonar,
   setKeyLookOverride,
-  type KeyLookId
+  setKeyPowerOverride,
+  type KeyLookId,
+  type KeyPowerId
 } from '../../src/render/keyLook';
 import { SHARD_BOARD_FIT, SHARD_LOOK, resolveShardBoardGlyph } from '../../src/render/shardLook';
 import { setShardGlyphVariantOverride } from '../../src/render/shardGlyphVariant';
@@ -23,6 +29,7 @@ import { ShardSceneLayer } from '../../src/render/shardSceneLayer';
 
 afterEach(() => {
   setKeyLookOverride(null);
+  setKeyPowerOverride(null);
   setShardGlyphVariantOverride(null);
 });
 
@@ -159,5 +166,116 @@ describe('drawKeyLooks paints the key silhouette, never a circle', () => {
 
   test('the plain key (none) paints nothing extra', () => {
     expect(paint(set(), { nowMs: 400, reducedMotion: false })).toEqual([]);
+  });
+});
+
+/*
+ * Key strength (`?keyPower=`, 2026-12-03). Zac: "why doesnt the key object have a key shaped ping effect like i asked for
+ * before? and its glow is weak its still hard to see". A is the shipped look and must not move; B to D only turn the numbers up.
+ */
+describe('parseKeyPower', () => {
+  test('no switch, empty and unknown values are the default strength', () => {
+    expect(DEFAULT_KEY_POWER).toBe('A');
+    for (const search of [undefined, null, '', '?x=1', '?keyPower=', '?keyPower=Z', '?keyPower=constructor']) {
+      expect(parseKeyPower(search)).toBe(DEFAULT_KEY_POWER);
+    }
+  });
+
+  test('a letter picks a strength, any case, alongside other params', () => {
+    expect(parseKeyPower('?keyPower=c')).toBe('C');
+    expect(parseKeyPower('?previewLevel=28&seed=22&keyPower=D')).toBe('D');
+    expect(parseKeyPower('B')).toBe('B');
+  });
+
+  test('resolveKeyPower follows the override, then falls back to the page default', () => {
+    setKeyPowerOverride('C');
+    expect(resolveKeyPower().id).toBe('C');
+    setKeyPowerOverride(null);
+    expect(resolveKeyPower().id).toBe(DEFAULT_KEY_POWER);
+  });
+});
+
+describe('key strengths', () => {
+  const ids = Object.keys(KEY_POWER_PRESETS) as KeyPowerId[];
+
+  test('A is exactly the look shipped in #759', () => {
+    const a = KEY_POWER_PRESETS.A;
+    expect(a.glow).toBe(KEY_LOOK.glow);
+    expect(a.core.strokeCss).toBe(0);
+    expect(a.sonar).toMatchObject({ ...KEY_LOOK.sonar, rings: 1, holdAlpha: false, casingExtraCss: 0 });
+  });
+
+  test('every step up is stronger: wider, brighter halo, a wider ping, never less visible', () => {
+    for (let i = 1; i < ids.length; i += 1) {
+      const lower = KEY_POWER_PRESETS[ids[i - 1]!];
+      const higher = KEY_POWER_PRESETS[ids[i]!];
+      expect(higher.glow.widthsCss[0]!).toBeGreaterThanOrEqual(lower.glow.widthsCss[0]!);
+      expect(higher.glow.stepAlpha).toBeGreaterThanOrEqual(lower.glow.stepAlpha);
+      expect(higher.sonar.toScale).toBeGreaterThanOrEqual(lower.sonar.toScale);
+      expect(higher.sonar.strokeCss).toBeGreaterThanOrEqual(lower.sonar.strokeCss);
+    }
+  });
+
+  test('a ping always starts at the key and ends inside its period', () => {
+    for (const id of ids) {
+      const s = KEY_POWER_PRESETS[id].sonar;
+      expect(s.fromScale).toBe(1);
+      expect(s.durationMs).toBeLessThanOrEqual(s.periodMs);
+      expect(s.peakAlpha).toBeLessThanOrEqual(1);
+      expect(s.rings).toBeGreaterThanOrEqual(1);
+      expect(s.rings * s.staggerMs).toBeLessThanOrEqual(s.periodMs * s.rings);
+    }
+  });
+
+  test('a held ping is still bright at half way where the linear ping has halved', () => {
+    const s = KEY_POWER_PRESETS.C.sonar;
+    const held = resolveKeySonar(s.durationMs / 2, false, s, true)!;
+    const linear = resolveKeySonar(s.durationMs / 2, false, s, false)!;
+    expect(linear.alpha).toBeCloseTo(s.peakAlpha / 2, 5);
+    expect(held.alpha).toBeGreaterThan(linear.alpha);
+  });
+});
+
+describe('drawKeyLooks at each strength', () => {
+  test('the default strength paints exactly what A paints', () => {
+    const base = paint(set('glow', 'sonar'), { nowMs: 400, reducedMotion: false });
+    setKeyPowerOverride('A');
+    expect(paint(set('glow', 'sonar'), { nowMs: 400, reducedMotion: false })).toEqual(base);
+  });
+
+  test('C adds one bright rim at the key edge after the halo, in the key shape', () => {
+    setKeyPowerOverride('C');
+    const calls = paint(set('glow'), { nowMs: 0, reducedMotion: true });
+    const widths = strokeWidths(calls);
+    expect(widths).toHaveLength(KEY_POWER_PRESETS.C.glow.widthsCss.length + 1);
+    expect(widths.slice(0, -1)).toEqual([...KEY_POWER_PRESETS.C.glow.widthsCss]);
+    expect(widths[widths.length - 1]).toBe(KEY_POWER_PRESETS.C.core.strokeCss);
+    expect(calls.some((c) => c.op === 'fillCircle' || c.op === 'strokeCircle')).toBe(false);
+  });
+
+  test('C puts a dark casing under its ping', () => {
+    setKeyPowerOverride('C');
+    const s = KEY_POWER_PRESETS.C.sonar;
+    const calls = paint(set('sonar'), { nowMs: 400, reducedMotion: false });
+    expect(strokeWidths(calls)).toEqual([s.strokeCss + s.casingExtraCss, s.strokeCss]);
+  });
+
+  test('D sends three rings at once, 800 ms apart, and none under reduced motion', () => {
+    setKeyPowerOverride('D');
+    const s = KEY_POWER_PRESETS.D.sonar;
+    const live = paint(set('sonar'), { nowMs: 1700, reducedMotion: false });
+    expect(live.filter((c) => c.op === 'strokePoints')).toHaveLength(s.rings * 2);
+    expect(strokeWidths(live)).toEqual([s.strokeCss + s.casingExtraCss, s.strokeCss, s.strokeCss + s.casingExtraCss, s.strokeCss, s.strokeCss + s.casingExtraCss, s.strokeCss]);
+    expect(paint(set('sonar'), { nowMs: 1700, reducedMotion: true })).toEqual([]);
+  });
+
+  test('only the NEXT key sends rings, at every strength', () => {
+    for (const id of Object.keys(KEY_POWER_PRESETS) as KeyPowerId[]) {
+      setKeyPowerOverride(id);
+      const one = paint(set('sonar'), { nowMs: 100, reducedMotion: false, count: 1 });
+      const three = paint(set('sonar'), { nowMs: 100, reducedMotion: false, count: 3 });
+      expect(one.length).toBeGreaterThan(0);
+      expect(three).toEqual(one);
+    }
   });
 });
