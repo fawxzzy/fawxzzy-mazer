@@ -25,7 +25,7 @@ export const KEEP_UPDATE_LINES = 3;
 export const UPDATE_MARKER = "Board update ";
 const UPDATE_LINE = /(?:^| )Board update \d{4}-\d{2}-\d{2}: .*?(?= Board update \d{4}-\d{2}-\d{2}: |$)/gs;
 
-const ALLOWED_KEYS = new Set(["v", "id", "ts", "card", "status", "text", "title", "description", "acceptanceCriteria", "new", "evidence", "blocker", "verify", "note", "lane", "reopen", "archive", "by"]);
+const ALLOWED_KEYS = new Set(["v", "id", "ts", "card", "status", "text", "title", "description", "acceptanceCriteria", "new", "evidence", "blocker", "verify", "note", "lane", "reopen", "archive", "by", "skipped"]);
 const EVIDENCE_KEYS = new Set(["prs", "deployedBuild", "headless", "deviceChecked", "checkedOn"]);
 const NEW_KEYS = new Set(["title", "description", "cardType", "priority", "dependencies", "acceptanceCriteria"]);
 
@@ -37,9 +37,12 @@ export function canonicalJson(value) {
   return JSON.stringify(value);
 }
 
-/** Content id: first 12 hex chars of sha256 over the canonical event without `id` and `by`. */
+/** Content id: first 12 hex chars of sha256 over the canonical event without `id`, `by` and `skipped` (the archive marker for a duplicate new). */
+/** Archive marker for a `new` event whose card already existed: archived so it stops counting as pending, never applied. */
+export const SKIPPED_DUPLICATE_NEW = "duplicate-new";
+
 export function eventId(event) {
-  const { id: _id, by: _by, ...rest } = event;
+  const { id: _id, by: _by, skipped: _skipped, ...rest } = event;
   return crypto.createHash("sha256").update(canonicalJson(rest)).digest("hex").slice(0, 12);
 }
 
@@ -103,6 +106,7 @@ export function validateEventShape(event) {
   if (typeof event.ts !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(event.ts) || Number.isNaN(Date.parse(event.ts))) errors.push("ts must be an ISO UTC timestamp like 2026-11-13T12:00:00Z");
   if (typeof event.card !== "string" || !CARD_ID.test(event.card)) errors.push("card must be a stable MAZER-AREA-NNN id");
   if (event.status !== undefined && !STATUSES.includes(event.status)) errors.push(`status must be one of ${STATUSES.join(", ")} ("archived" is refused)`);
+  if (event.skipped !== undefined && (event.skipped !== SKIPPED_DUPLICATE_NEW || event.new === undefined)) errors.push(`skipped is only "${SKIPPED_DUPLICATE_NEW}", on a new-card event (written by the fold, not by hand)`);
   if (event.archive !== undefined && event.archive !== true) errors.push("archive must be true when present");
   if (event.archive === true && event.reopen === true) errors.push("archive and reopen cannot be combined");
   if (event.archive === true && event.new !== undefined) errors.push("a new card cannot be archived in the same event; complete it first");
@@ -254,7 +258,7 @@ export function recomputeProvenance(registry) {
 /**
  * Fold events into copies of the registry and ledger.
  * @param {{registry: object, ledger: object, events: Array<{event: object, source?: string, line?: number}>, appliedIds?: Set<string>}} input
- * @returns {{registry, ledger, applied: object[], skipped: object[], errors: string[], warnings: string[], changes: object[]}}
+ * @returns {{registry, ledger, applied: object[], skipped: object[], duplicateNew: object[], errors: string[], warnings: string[], changes: object[]}}
  */
 export function foldEvents({ registry: registryIn, ledger: ledgerIn, events, appliedIds = new Set() }) {
   const registry = clone(registryIn);
@@ -263,6 +267,7 @@ export function foldEvents({ registry: registryIn, ledger: ledgerIn, events, app
   const errors = [];
   const warnings = [];
   const skipped = [];
+  const duplicateNew = [];
   const applied = [];
   const changes = new Map();
   const where = (item) => `${item.source ?? "events"}${item.line ? `:${item.line}` : ""}`;
@@ -305,7 +310,7 @@ export function foldEvents({ registry: registryIn, ledger: ledgerIn, events, app
     let card = byId.get(event.card);
     const creating = event.new !== undefined;
     if (creating) {
-      if (card) { warnings.push(`${where(item)} ${event.card}: duplicate new for ${event.card} ignored; recreate under a fresh id`); skipped.push({ id: event.id, card: event.card, reason: "duplicate new ignored" }); continue; }
+      if (card) { warnings.push(`${where(item)} ${event.card}: duplicate new for ${event.card} ignored; recreate under a fresh id`); skipped.push({ id: event.id, card: event.card, reason: "duplicate new ignored" }); duplicateNew.push({ ...event, skipped: SKIPPED_DUPLICATE_NEW }); continue; }
       for (const dep of event.new.dependencies ?? []) if (!byId.has(dep)) problems.push(`dependency ${dep} is not a registry card`);
     } else if (!card) problems.push("card is not in the registry (create it with a `new` block)");
     if (problems.length) { errors.push(...problems.map((p) => `${where(item)} ${event.card}: ${p}`)); continue; }
@@ -371,7 +376,7 @@ export function foldEvents({ registry: registryIn, ledger: ledgerIn, events, app
     recomputeProvenance(registry);
     registry.updatedAt = applied.map((e) => normalizeTs(e.ts)).sort().at(-1);
   }
-  return { registry, ledger, applied, skipped, errors, warnings, changes: [...changes.values()] };
+  return { registry, ledger, applied, skipped, duplicateNew, errors, warnings, changes: [...changes.values()] };
 }
 
 /** Trigger policy: due when enough events or the oldest pending event is old enough. */

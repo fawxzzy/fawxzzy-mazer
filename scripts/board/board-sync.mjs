@@ -177,15 +177,16 @@ export function computePlan(repoRoot, options = {}) {
   const fold = foldEvents({ registry: state.registry, ledger: state.ledger, events: pending.items, appliedIds: archived.ids });
   const errors = [...pending.errors, ...archived.errors, ...fold.errors];
   const plan = { state, fold, errors, archived, outputs: null, summary: null };
-  if (errors.length || !fold.applied.length) return plan;
+  const archiveEvents = [...fold.applied, ...fold.duplicateNew];
+  if (errors.length || !archiveEvents.length) return plan;
 
-  const totalApplied = archived.events.length + fold.applied.length;
-  fold.registry.provenance.boardSync = { at: fold.registry.updatedAt, appliedEventCount: totalApplied, lastEventId: fold.applied.at(-1).id };
+  const totalApplied = archived.events.length + archiveEvents.length;
+  fold.registry.provenance.boardSync = { at: fold.registry.updatedAt, appliedEventCount: totalApplied, lastEventId: archiveEvents.at(-1).id };
   const registryText = serializeJson(fold.registry, state.registryRaw);
   let ledgerText;
   try { ledgerText = patchLedgerText(state.ledgerRaw, state.ledger, fold.ledger); }
   catch (error) { errors.push(error.message); return plan; }
-  const archiveAppend = fold.applied.map((e) => `${canonicalJson(e)}\n`).join("");
+  const archiveAppend = archiveEvents.map((e) => `${canonicalJson(e)}\n`).join("");
 
   // Build every generated output in memory first: a rejected export or report aborts before any file is written.
   const sourceBytes = readOwnerExportSources(repoRoot);
@@ -206,7 +207,8 @@ export function computePlan(repoRoot, options = {}) {
   };
   plan.summary = {
     events: fold.applied.length,
-    alreadyApplied: fold.skipped.length,
+    alreadyApplied: fold.skipped.length - fold.duplicateNew.length,
+    duplicateNewArchived: fold.duplicateNew.length,
     cardsChanged: fold.changes.length,
     newCards: fold.changes.filter((c) => c.created).map((c) => c.card),
     cards: state.registry.workItems.length + fold.changes.filter((c) => c.created).length,
@@ -223,8 +225,8 @@ export function formatPlan(plan) {
   if (errors.length) { L.push(`board-sync: REFUSED, ${errors.length} problem(s); nothing written`); for (const e of errors) L.push(`  - ${e}`); }
   for (const w of fold.warnings) L.push(`  warning: ${w}`);
   if (errors.length) return L.join("\n");
-  if (!fold.applied.length) return [...L, `board-sync: nothing to apply (${fold.skipped.length} event(s) already in the archive)`].join("\n");
-  L.push(`board-sync plan: ${summary.events} event(s) -> ${summary.cardsChanged} card(s) changed, ${summary.newCards.length} new (${summary.cards} cards total); registry ${summary.registryBytesDelta >= 0 ? "+" : ""}${summary.registryBytesDelta} bytes; ${summary.alreadyApplied} already applied`);
+  if (!summary) return [...L, `board-sync: nothing to apply (${fold.skipped.length} event(s) already in the archive)`].join("\n");
+  L.push(`board-sync plan: ${summary.events} event(s) -> ${summary.cardsChanged} card(s) changed, ${summary.newCards.length} new (${summary.cards} cards total); registry ${summary.registryBytesDelta >= 0 ? "+" : ""}${summary.registryBytesDelta} bytes; ${summary.alreadyApplied} already applied${summary.duplicateNewArchived ? `; ${summary.duplicateNewArchived} duplicate new event(s) archived as skipped (card text unchanged)` : ""}`);
   for (const c of fold.changes) {
     const move = c.created ? `NEW (${c.to})` : c.from === c.to ? `${c.to} (text only)` : `${c.from} -> ${c.to}`;
     L.push(`  ${c.card.padEnd(18)} ${move}${c.prs ? `  ${c.prs.join(" ")}` : ""}${c.deployedBuild ? `  deployed ${c.deployedBuild}` : ""}${c.events > 1 ? `  (${c.events} events)` : ""}`);
