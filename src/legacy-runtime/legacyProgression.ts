@@ -9,6 +9,7 @@ import { clampInteger } from './legacyDefaults';
 import { LAST_BUDGET_LEVEL, resolveGeometryBudgetProfile } from './legacyGeometryBudget';
 import type { LegacyMazeGenerationProfile, LegacyMazeSnapshot, LegacyPoint } from './legacyMaze';
 import { resolveLegacyMenuBoardAspectRatio, resolveLegacyMenuLayout } from './legacyMenuLayout';
+import { createStampedMemo } from './stampedMemo';
 import { designTokens, legacyPhaserAliases } from '../theme/tokens';
 import { LEGACY_TRAIL_SHINE_COLOR, LEGACY_TRAIL_SHINE_EDGE_COLOR } from './legacyIridescentMaterial';
 import {
@@ -1873,6 +1874,30 @@ export const resolveLegacyProgressionViewportScaleCap = (
   return isPhoneMenu ? Math.min(25, boardScale) : 25;
 };
 
+// MAZER-PERF-018: the production diagnostics publisher recomputes the complexity breakdown (a walk over every maze tile) every
+// 1.5 s for a maze that only changes between levels. Memoised by the maze object; the stamp covers every field the breakdown
+// reads, so swapping or resizing any of them recomputes (src/legacy-runtime/stampedMemo.ts). Only this diagnostics path uses
+// it: generation scores each candidate once and keeps calling resolveLegacyMazeComplexity directly.
+const diagnosticsComplexityMemo = createStampedMemo(
+  (maze: LegacyMazeSnapshot, _arg: undefined) => resolveLegacyMazeComplexity(maze),
+  (maze) => [
+    maze.grid,
+    maze.width,
+    maze.height,
+    maze.goal,
+    maze.solutionPath,
+    maze.solutionPath.length,
+    maze.routeQualityStats,
+    maze.shortcutsCreated,
+    maze.shortcutStats,
+    maze.pathBuilderStats,
+    maze.generation
+  ]
+);
+
+/** Test hook: how many times the diagnostics complexity breakdown was really computed (not served from the memo). */
+export const countLegacyDiagnosticsComplexityComputes = (): number => diagnosticsComplexityMemo.computeCount;
+
 export const summarizeLegacyProgressionDiagnostics = (
   state: LegacyProgressionState,
   activeTrackId: LegacyProgressionTrackId,
@@ -1881,7 +1906,7 @@ export const summarizeLegacyProgressionDiagnostics = (
 ): LegacyProgressionDiagnostics => {
   const normalized = normalizeLegacyProgressionState(state);
   const activeTrack = normalized.tracks[activeTrackId];
-  const complexity = resolveLegacyMazeComplexity(maze);
+  const complexity = diagnosticsComplexityMemo.resolve(maze, undefined);
   const difficultyProfile = resolveLegacyProgressionDifficultyProfile(activeTrack);
   const targetComplexity = clampInteger(
     activeTrack.targetComplexity,

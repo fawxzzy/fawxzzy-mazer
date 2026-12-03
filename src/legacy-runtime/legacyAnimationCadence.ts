@@ -1,4 +1,5 @@
 import type { LegacyPoint } from './legacyMaze';
+import { createStampedMemo } from './stampedMemo';
 
 export const LEGACY_ANIMATION_CADENCE_VERSION = 'legacy-animation-cadence-v2' as const;
 export const LEGACY_TRAIL_SHINE_ONE_WAY_PERIOD_MS = 8000;
@@ -170,7 +171,7 @@ export const buildLegacyMazeRevealOrder = (maze: LegacyRevealMaze): LegacyPoint[
   return orderedTiles;
 };
 
-export const summarizeLegacyMazeRevealOrder = (
+const computeLegacyMazeRevealOrderSummary = (
   order: readonly LegacyPoint[],
   solutionPath: readonly LegacyPoint[]
 ): LegacyMazeRevealDiagnostics => {
@@ -204,3 +205,18 @@ export const summarizeLegacyMazeRevealOrder = (
     tileCount: order.length
   };
 };
+
+// MAZER-PERF-018: the production diagnostics publisher asks for this every 1.5 s and the answer only changes with a new
+// maze, so it is memoised by the identity of the reveal order (see stampedMemo.ts). Same numbers, a fresh object per call.
+const revealOrderSummaryMemo = createStampedMemo(
+  (order: readonly LegacyPoint[], solutionPath: readonly LegacyPoint[]) => computeLegacyMazeRevealOrderSummary(order, solutionPath),
+  (order, solutionPath) => [order.length, solutionPath, solutionPath.length]
+);
+
+export const summarizeLegacyMazeRevealOrder = (
+  order: readonly LegacyPoint[],
+  solutionPath: readonly LegacyPoint[]
+): LegacyMazeRevealDiagnostics => revealOrderSummaryMemo.resolve(order, solutionPath);
+
+/** Test hook: how many times the reveal-order summary was really computed (not served from the memo). */
+export const countLegacyMazeRevealOrderSummaryComputes = (): number => revealOrderSummaryMemo.computeCount;
