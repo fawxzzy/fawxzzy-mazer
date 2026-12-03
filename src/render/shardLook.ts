@@ -215,14 +215,16 @@ export interface ShardBoardGlyph {
 export const resolveShardBoardGlyph = (
   tile: number,
   variant: ShardGlyphVariant = resolveShardGlyphVariant(),
-  hairline: number = 1
+  hairline: number = 1,
+  /** Preview looks (keyLook.ts): a smaller reach (the plate). Defaults are the production fit. */
+  fit: { readonly reachOfTile?: number } = {}
 ): ShardBoardGlyph => {
   const g = SHARD_LOOK.gem;
   const ratio = g.halfWidthOfTile / g.halfHeightOfTile;
   const size = Number.isFinite(tile) && tile > 0 ? tile : 0;
   const keylinePx = Math.min(hairline, Math.max(SHARD_BOARD_FIT.keylineMinCss, size * SHARD_BOARD_FIT.keylineOfTile));
   const unitReach = variant === 'gem' ? Math.max(1, Math.hypot(ratio, g.girdleRise)) : resolveKeyGlyphReach(variant, ratio, g.girdleRise);
-  const room = (size * SHARD_BOARD_FIT.reachOfTile) - (keylinePx * 1.6);
+  const room = (size * (fit.reachOfTile ?? SHARD_BOARD_FIT.reachOfTile)) - (keylinePx * 1.6);
   const fitted = room / (unitReach * g.breatheMax);
   const halfHeight = Math.max(0, Math.min(size * g.halfHeightOfTile, fitted));
   return { halfHeight, halfWidth: halfHeight * ratio, keylinePx, unitReach };

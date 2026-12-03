@@ -21,6 +21,7 @@
 import Phaser from 'phaser';
 import { centerOfCell } from './boardTileBake';
 import { boardMaterial } from './boardTileStyle';
+import { KEY_LOOK, resolveKeyGlowPulse, resolveKeyLook, resolveKeySonar, type KeyLookSet } from './keyLook';
 import { MOTION_DURATION_MS } from './motionScale';
 import { resolveStarPoints } from './endpointTileSkins';
 import { getTypeScaleStep, resolveTypeFaceStack } from './typeScale';
@@ -235,12 +236,15 @@ export class ShardSceneLayer {
       return { x: cx, y: cy };
     };
     const fade = Math.min(1, layout.alpha);
+    // Key looks (keyLook.ts, `?keyLook=`): the key-shaped glow and sonar by default, `none` for the plain key.
+    const looks = resolveKeyLook();
     // Fitted to the floor (shardLook.ts SHARD_BOARD_FIT): centred, and clear of the walls at the biggest breath.
-    const glyph = resolveShardBoardGlyph(tile, resolveShardGlyphVariant(), HAIRLINE);
+    const glyph = resolveShardBoardGlyph(tile, resolveShardGlyphVariant(), HAIRLINE, looks.has('plate') ? { reachOfTile: KEY_LOOK.plate.keyReachOfTile } : {});
     const hh = glyph.halfHeight;
     const hw = glyph.halfWidth;
     const keyline = glyph.keylinePx;
     const tone = resolveShardTone(nowMs, reducedMotion);
+    if (looks.size > 0 && this.unlockAtMs === null) this.drawKeyLooks(looks, source, centre, tile, hh, hw, tone, fade, nowMs, reducedMotion);
     // The next gem's mini ping, under the gems: a gem outline in the tone that grows out and fades.
     if (this.unlockAtMs === null && source.collected < source.count) {
       const ping = resolveShardPing(nowMs, reducedMotion);
@@ -292,6 +296,48 @@ export class ShardSceneLayer {
         if (flight !== null) drawShardGem(g, flight.x, flight.y, hh * flight.scale, hw * flight.scale, fade * flight.alpha, keyline, tone);
       }
       if (visual.burst !== null) this.drawBurst(star, tile, visual.burst, fade, tone);
+    }
+  }
+
+  /** The key looks that sit UNDER the keys (keyLook.ts): the key-shaped halo, the preview plate, then the key-shaped sonar outline. */
+  private drawKeyLooks(
+    looks: KeyLookSet,
+    source: ShardLayerSource,
+    centre: (x: number, y: number) => ShardPoint,
+    tile: number,
+    halfHeight: number,
+    halfWidth: number,
+    tone: number,
+    fade: number,
+    nowMs: number,
+    reducedMotion: boolean
+  ): void {
+    const g = this.boardGraphics;
+    const breath = resolveShardBreathScale(nowMs, reducedMotion);
+    for (let index = source.collected; index < source.count; index += 1) {
+      const p = centre(source.shardX(index), source.shardY(index));
+      const next = index === source.collected;
+      const keyAlpha = fade * (next ? 1 : SHARD_LOOK.gem.laterAlpha);
+      if (looks.has('glow')) {
+        const k = KEY_LOOK.glow;
+        const pulse = next ? resolveKeyGlowPulse(breath, SHARD_LOOK.gem.breatheMin, SHARD_LOOK.gem.breatheMax) : 1;
+        // Hugs the key: its own silhouette stroked wide to narrow, at the key's current breath size.
+        const size = next ? resolveShardBreathScale(nowMs, reducedMotion) : 1;
+        for (const width of k.widthsCss) drawShardGemOutline(g, p.x, p.y, halfHeight * size, halfWidth * size, width, tone, keyAlpha * k.stepAlpha * pulse);
+      }
+      if (looks.has('plate')) {
+        const k = KEY_LOOK.plate;
+        g.fillStyle(COLOR['bg.canvas'], keyAlpha * k.fillAlpha);
+        g.fillCircle(p.x, p.y, tile * k.radiusOfTile);
+        g.lineStyle(k.ringStrokeCss, tone, keyAlpha * k.ringAlpha);
+        g.strokeCircle(p.x, p.y, tile * k.radiusOfTile);
+      }
+      if (looks.has('sonar') && next) {
+        const ring = resolveKeySonar(nowMs, reducedMotion);
+        if (ring !== null) {
+          drawShardGemOutline(g, p.x, p.y, halfHeight * ring.scale, halfWidth * ring.scale, KEY_LOOK.sonar.strokeCss, tone, fade * ring.alpha);
+        }
+      }
     }
   }
 
