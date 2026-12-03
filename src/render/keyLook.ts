@@ -123,8 +123,8 @@ export const KEY_POWER_PRESETS = Object.freeze({
 });
 export type KeyPowerId = keyof typeof KEY_POWER_PRESETS;
 export const KEY_POWER_QUERY_PARAM = 'keyPower';
-/** The strength everyone sees. A until Zac picks. */
-export const DEFAULT_KEY_POWER: KeyPowerId = 'A';
+/** The strength everyone sees. C: Zac picked between B and C on a live options page (2026-12-03) and left the choice to Claude. A, B and D stay reachable with `?keyPower=`. */
+export const DEFAULT_KEY_POWER: KeyPowerId = 'C';
 
 /** `?keyPower=` value (or a whole search string) to a preset id; no switch or anything unknown is the default. */
 export const parseKeyPower = (search: string | null | undefined): KeyPowerId => {

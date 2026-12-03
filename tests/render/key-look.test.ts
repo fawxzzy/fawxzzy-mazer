@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   DEFAULT_KEY_LOOKS,
   DEFAULT_KEY_POWER,
@@ -129,6 +129,9 @@ const paint = (looks: ReadonlySet<KeyLookId>, opts: { nowMs: number; reducedMoti
 const strokeWidths = (calls: Call[]): number[] => calls.filter((c) => c.op === 'lineStyle').map((c) => c.args[0] as number);
 
 describe('drawKeyLooks paints the key silhouette, never a circle', () => {
+  // These pin the numbers of the look that shipped in #759, which is strength A; the default is now C (tested below).
+  beforeEach(() => setKeyPowerOverride('A'));
+
   test('glow is the key outline stacked at each configured width, widest first', () => {
     const calls = paint(set('glow'), { nowMs: 0, reducedMotion: true });
     expect(strokeWidths(calls)).toEqual([...KEY_LOOK.glow.widthsCss]);
@@ -171,11 +174,11 @@ describe('drawKeyLooks paints the key silhouette, never a circle', () => {
 
 /*
  * Key strength (`?keyPower=`, 2026-12-03). Zac: "why doesnt the key object have a key shaped ping effect like i asked for
- * before? and its glow is weak its still hard to see". A is the shipped look and must not move; B to D only turn the numbers up.
+ * before? and its glow is weak its still hard to see". A is the look that shipped in #759 and stays reachable with ?keyPower=A; C is now the default; B to D only turn the numbers up.
  */
 describe('parseKeyPower', () => {
   test('no switch, empty and unknown values are the default strength', () => {
-    expect(DEFAULT_KEY_POWER).toBe('A');
+    expect(DEFAULT_KEY_POWER).toBe('C');
     for (const search of [undefined, null, '', '?x=1', '?keyPower=', '?keyPower=Z', '?keyPower=constructor']) {
       expect(parseKeyPower(search)).toBe(DEFAULT_KEY_POWER);
     }
@@ -237,9 +240,9 @@ describe('key strengths', () => {
 });
 
 describe('drawKeyLooks at each strength', () => {
-  test('the default strength paints exactly what A paints', () => {
+  test('the default strength paints exactly what C paints', () => {
     const base = paint(set('glow', 'sonar'), { nowMs: 400, reducedMotion: false });
-    setKeyPowerOverride('A');
+    setKeyPowerOverride('C');
     expect(paint(set('glow', 'sonar'), { nowMs: 400, reducedMotion: false })).toEqual(base);
   });
 
