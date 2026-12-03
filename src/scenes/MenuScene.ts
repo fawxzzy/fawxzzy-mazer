@@ -10674,12 +10674,6 @@ export class MenuScene extends Phaser.Scene {
       const baseColor = sample.glow;
       let coreColor = sample.core;
       let coreAlpha = ageAlpha * alphaMultiplier;
-      // Trail limit feather: fades the bloom, thread, ground and fills and shrinks the sparkles (keylines too) at the cut.
-      const tailFeather = tailTrim ? resolveTrailTailFeather(tailTrim, midDistance) : undefined;
-      if (tailFeather !== undefined) {
-        coreAlpha *= tailFeather;
-      }
-
       if (shineState && shineState.visible && shineState.halfLength > 0) {
         // With a trail limit the shine laps the drawn part only (its distances start at the cut).
         const shineDistance = tailTrim ? midDistance - tailTrim.cutDistance : midDistance;
@@ -10699,6 +10693,13 @@ export class MenuScene extends Phaser.Scene {
           coreColor = mixLegacyIridescentColor(coreColor, LEGACY_PLAY_TRAIL_SHINE_HIGHLIGHT_COLOR, highlightStrength * 0.92);
           coreAlpha = Math.min(1, coreAlpha + (highlightStrength * 0.58));
         }
+      }
+
+      // Trail limit feather: fades the bloom, thread, ground and fills and shrinks the sparkles (keylines too) at the cut.
+      // Applied AFTER the shine so the travelling highlight cannot relight the faded end into a hard cut.
+      const tailFeather = tailTrim ? resolveTrailTailFeather(tailTrim, midDistance) : undefined;
+      if (tailFeather !== undefined) {
+        coreAlpha *= tailFeather;
       }
 
       segments.push({ previous, current, baseColor, coreColor, coreAlpha, tailFeather });
