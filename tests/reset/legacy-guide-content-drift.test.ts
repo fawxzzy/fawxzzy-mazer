@@ -47,6 +47,7 @@ import { buildLegacyMenuRows } from '../../src/legacy-runtime/legacyMenuRows';
 import { HELP_SCREEN_BUILD_DEFAULT } from '../../src/legacy-runtime/legacyHelpFlag';
 import { LEGACY_PLAY_MENU_LABELS, LEGACY_PLAY_MENU_ROW_IDS } from '../../src/legacy-runtime/legacyPlayMenu';
 import * as sparkPlayerSkin from '../../src/render/sparkPlayerSkin';
+import { TRAIL_LIMIT } from '../../src/render/trailLengthLimit';
 
 /**
  * Guide drift guard. Standing rule (Zac, 2026-11-06): any PR that changes
@@ -209,10 +210,18 @@ describe('guide copy only names things that exist', () => {
   });
 
   test('Trail row: the copy says the route is twinkling star dust, and the board and legend draw the Star dust skin', () => {
-    expect(row('trail').text).toMatch(/star dust marks your route/i);
+    expect(row('trail').text).toMatch(/star dust marks your last steps/i);
     expect(read('src/render/skinRegistry.ts')).toContain("DEFAULT_TRAIL_SKIN: TrailSkinId = 'star-dust'");
     expect(sceneMethod('private drawTrailCanvasSegments(')).toContain('drawStarDustTrailToCanvasContext(');
     expect(read('src/render/trailPalette.ts')).toMatch(/export const sampleIridescentTrail/);
+  });
+
+  test('Trail row: the copy says the trail is your LAST steps, and the scene draws only the newest tiles (2026-12-03)', () => {
+    // The drawn trail is the newest TRAIL_LIMIT.defaultTiles tiles (src/render/trailLengthLimit.ts); the row's 90-character
+    // cap leaves no room for the number, so the copy says "last steps". If the limit is ever removed, change the copy.
+    expect(row('trail').text).toMatch(/your last steps/);
+    expect(TRAIL_LIMIT.defaultTiles).toBeGreaterThan(0);
+    expect(MENU_SCENE).toContain('const tailTrim = resolveTrailTailTrim(resampledVertices, geometry.totalLength, tileSize);');
   });
 
   test('Trail row: the copy says stepping back wipes the trail, and the scene draws the walked trail (2026-11-25)', () => {

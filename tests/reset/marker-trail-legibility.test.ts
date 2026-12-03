@@ -108,7 +108,11 @@ describe('trail wiring in the scene', () => {
     expect(MENU_SCENE).toContain('const restingWidths = resolveTrailWidths(tileSize);');
     expect(MENU_SCENE).toContain('sampleIridescentTrail(colorPhaseTiles, trailColourTimeMs, !trailAnimated)');
     expect(MENU_SCENE).toContain('const LEGACY_PLAY_TRAIL_AGE_ALPHA_MIN = TRAIL_FADE_ALPHA_MIN;');
-    expect(MENU_SCENE).toContain('underlayAlpha: alphaMultiplier');
+    expect(MENU_SCENE).toContain('underlayAlpha: alphaMultiplier * (segment.tailFeather ?? 1),');
+    expect(MENU_SCENE).not.toMatch(/underlayAlpha:[^,\n]*ageAlpha/);
+    // The cut feather is applied after the shine, so the travelling highlight cannot relight the faded end.
+    expect(MENU_SCENE.indexOf('coreAlpha = Math.min(1, coreAlpha + (highlightStrength * 0.58));'))
+      .toBeLessThan(MENU_SCENE.indexOf('coreAlpha *= tailFeather;'));
     expect(MENU_SCENE).not.toContain('LEGACY_NAV_CORE_TRAIL_CALM_ENERGY_STOPS');
   });
 
