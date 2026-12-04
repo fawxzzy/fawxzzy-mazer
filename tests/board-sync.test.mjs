@@ -165,6 +165,18 @@ test("events are applied in timestamp order and generated update lines are cappe
   assert.equal(appendUpdateLine("Base. Board update 2026-01-01: one.", "Board update 2026-01-02: two."), "Base. Board update 2026-01-01: one. Board update 2026-01-02: two.");
 });
 
+test("registry.updatedAt never moves backwards: events older than it leave it alone, a newer event advances it", () => {
+  const stamp = "2026-12-04T00:59:18.000Z";
+  const reg = registry([card("MAZER-A-001", "planning", { updatedAt: stamp })]);
+  reg.updatedAt = stamp;
+  const older = fold(reg, [base("2026-12-03T10:00:00Z", "MAZER-A-001", { status: "review" })]);
+  assert.deepEqual(older.errors, []);
+  assert.equal(older.applied.length, 1);
+  assert.equal(older.registry.updatedAt, stamp, "an older event must not pull the registry below an existing card");
+  const newer = fold(reg, [base("2026-12-05T00:00:00Z", "MAZER-A-001", { status: "review" })]);
+  assert.equal(newer.registry.updatedAt, "2026-12-05T00:00:00.000Z");
+});
+
 test("already-applied and duplicate events are skipped (idempotent)", () => {
   const reg = registry([card("MAZER-A-001")]);
   const e = base("2026-11-13T00:00:00Z", "MAZER-A-001", { status: "review" });
@@ -193,6 +205,8 @@ test("the committed registry, ledger and archive are consistent and in canonical
 
 // ---- whole pipeline on a scratch copy of the repo inputs ---------------------------------------------------------------
 
+const SCRATCH_REGISTRY_STAMP = "2026-11-01T00:00:00.000Z";
+
 function scratchRepo() {
   const dir = tmp("repo");
   for (const rel of [
@@ -202,6 +216,12 @@ function scratchRepo() {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.copyFileSync(path.join(repoRoot, rel), path.join(dir, rel));
   }
+  // The copy is real board data, so its updatedAt values move forward with every real fold. The fixture events below are
+  // stamped 2026-12-03, and the report's "Board as of" and the status marker read the registry's updatedAt: pin the copied
+  // stamps to a fixed date older than every fixture event so these tests never depend on when the real board last synced.
+  // Text-level replace keeps the file's bytes, line endings included, exactly as copied.
+  const registryFile = path.join(dir, "config/mazer-owner-work-registry.json");
+  fs.writeFileSync(registryFile, fs.readFileSync(registryFile, "utf8").replace(/("updatedAt":\s*")[^"]+(")/g, (_m, open, close) => `${open}${SCRATCH_REGISTRY_STAMP}${close}`));
   return dir;
 }
 

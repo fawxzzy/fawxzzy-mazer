@@ -836,3 +836,12 @@ Use this file to record meaningful Playbook-governed repo changes in a concise, 
 - Pins: `tests/brand/pwa-launch-art-and-screenshots.test.ts` (every pixel is the page colour; the colour equals the splash, page and manifest colour; size under 5 KB), `tests/brand/mazer-app-image-single-source.test.ts` (version v3, one link per device in the list).
 - Not verified: a real iPhone. The status-bar offset is the likely cause of the shifted icon but is UNVERIFIED (only reasoned from `apple-mobile-web-app-status-bar-style: default`); the flat launch image removes both causes either way. iOS may keep the launch image it cached when the icon was added to the Home Screen, so the home-screen app may need removing and re-adding to show the new one.
 - Status: Applied
+
+## 2026-12-04 Board fold never moves the registry timestamp backwards
+
+- WHAT: `scripts/board/board-events.mjs` (`foldEvents` sets `registry.updatedAt` to the newest of the run's event times and the registry's current stamp); `tests/board-sync.test.mjs` (new regression test; the scratch repo pins the copied `updatedAt` values to 2026-11-01).
+- WHY: the first real fold after 2026-12-03 failed 5 of 41 board-sync tests. The fold took only the newest event time of that run, so events older than the registry's stamp pulled it below an existing card and the owner export refused (MAZER-HAZ-015 newer than the registry). The scratch tests copy the real registry, so they also inherited real dates and a hard-coded 2026-12-03 became a time bomb.
+- Rule: a derived "as of" stamp never moves backwards; a test that copies real data pins its time fields.
+- Pins: the new regression test (fails without the fix, checked) plus the 42-test board-sync suite green on both pre-fold and post-fold registry data.
+- Not verified: the board PR that folds MAZER-PWA-008 and MAZER-HAZ-015 (runs after this merges).
+- Status: Applied

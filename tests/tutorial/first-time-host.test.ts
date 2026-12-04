@@ -879,7 +879,7 @@ describe('first-time host: the trail tip (slice 9)', () => {
       title: 'New',
       heading: LEGACY_GUIDE_ROWS.find((row) => row.id === 'trail')!.heading,
       icon: 'trail',
-      body: 'Step back to wipe your trail.',
+      body: 'Stepping back lays star dust too, so your trail always shows your last steps.',
       actionLabel: 'Got it'
     });
   });
@@ -949,7 +949,7 @@ describe('first-time host: the level-1 goal coach (slice 9)', () => {
     r.step({ x: 3, y: 7 });
     r.step({ x: 2, y: 7 });
     r.frame();
-    expect(r.notices.shown.map((props) => props.body)).toEqual(['Step back to wipe your trail.']);
+    expect(r.notices.shown.map((props) => props.body)).toEqual(['Stepping back lays star dust too, so your trail always shows your last steps.']);
   });
 
   it('no goal to point at: nothing is drawn and the coach is not marked seen', () => {

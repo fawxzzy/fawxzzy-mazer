@@ -1,8 +1,9 @@
 /**
  * The grid path the play trail is drawn along, with its live head.
  *
- * The drawn trail is the path the player walked, ending on the player's logical tile (src/legacy-runtime/
- * legacyWalkedTrail.ts via MenuScene.resolveLegacyPlayPerfectPathTrail; until 2026-11-25 the shortest visited route).
+ * The drawn trail is the steps the player took, ending on the player's logical tile (src/legacy-runtime/
+ * legacyStepsTrail.ts via MenuScene.resolveLegacyPlayPerfectPathTrail; until 2026-11-25 the shortest visited route, until
+ * 2026-12-03 the walked path with step-backs un-written).
  * While a step glides, the head is drawn at the interpolated point
  * between the tile the player left (`previousTile`) and the tile it arrived on (the path's last point).
  *
@@ -12,7 +13,9 @@
  *  - Forward (previousTile is the path's own predecessor of the arrival tile): the arrival tile is the NEW end of the
  *    trail, so the head replaces it: [..., previous, head].
  *  - Backward (previousTile is NOT the path's predecessor: the player stepped back over its own trail, or came back
- *    into the start): the arrival tile is already inside the trail and the head is still beyond it, on the stretch
+ *    into the start). Not reachable from the steps trail since 2026-12-03, because a step back is written to the history
+ *    like any other step, so the path's predecessor of the arrival tile is always the tile just left. Kept for any caller
+ *    that hands in a path with the old un-write rule: the arrival tile is already inside the trail and the head is still beyond it, on the stretch
  *    being retraced. Replacing the arrival tile with the head skipped that tile, so the line ran from the tile before it
  *    straight to the head: it cut every corner at the arrival tile and snapped back when the glide ended. The tile
  *    must stay in the path and the head is appended after it: [..., tile, head].

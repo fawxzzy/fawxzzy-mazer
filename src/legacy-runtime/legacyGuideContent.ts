@@ -169,7 +169,7 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
       status: 'shared-with-board'
     },
     id: 'trail',
-    text: `Star dust marks your last steps; step back to wipe it. ${REDUCED_MOTION_SETTING_LABEL} in Settings calms it.`
+    text: `Star dust marks your last steps, back-steps too. ${REDUCED_MOTION_SETTING_LABEL} in Settings calms it.`
   },
   {
     heading: 'Wrap',
