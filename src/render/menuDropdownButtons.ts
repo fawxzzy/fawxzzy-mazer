@@ -94,6 +94,10 @@ export interface MenuDropdownHost<TId extends string = LegacyMenuDropdownItemId>
   dismissed?(): void;
   /** Rows whose pick leaves the panel open (in-game Sound toggle, the first press of a two-tap row). */
   keepOpenOnSelect?(id: TId): boolean;
+  /** THROWAWAY (update-ready options preview): paints a row's held highlight under it; returns the label colour or null. */
+  rowTone?(graphics: Phaser.GameObjects.Graphics, id: TId, rect: LegacyMenuDropdownRect, offsetY: number, alpha: number): string | null;
+  /** THROWAWAY (update-ready options preview): paints a badge on the closed toggle, around (0, 0); false = no badge. */
+  toggleBadge?(graphics: Phaser.GameObjects.Graphics, size: number, time: number, alpha: number): boolean;
 }
 
 export interface MenuDropdownToggleOptions {
@@ -268,6 +272,9 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     background.setDepth(MENU_DROPDOWN_TOGGLE_DEPTH);
     // Drawn around (0, 0) and positioned at the frame centre so the blink scale grows from the centre.
     const graphics = scene.add.graphics({ x: centerX, y: centerY }).setDepth(MENU_DROPDOWN_TOGGLE_DEPTH);
+    const badgeGraphics = this.host.toggleBadge === undefined
+      ? null
+      : scene.add.graphics({ x: centerX, y: centerY }).setDepth(MENU_DROPDOWN_TOGGLE_DEPTH);
     const label = scene.add.text(centerX, centerY, '', { fontFamily: this.host.fontFamily, fontSize: '1px' })
       .setOrigin(0.5)
       .setVisible(false);
@@ -301,6 +308,10 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         graphics.setAlpha(pressed ? 1 : Math.max(this.host.blinkAlpha(time, active), progress)).setScale(1);
       }
       openLabel?.setAlpha(progress).setVisible(this.state.open && progress > 0.01);
+      if (badgeGraphics !== null) {
+        badgeGraphics.clear();
+        this.host.toggleBadge?.(badgeGraphics, size, time, 1 - progress);
+      }
       if (this.closeRebuildPending && !this.isShown(time)) {
         this.closeRebuildPending = false;
         this.host.requestRebuild();
@@ -319,6 +330,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       updateFrame,
       destroy: () => {
         graphics.destroy();
+        badgeGraphics?.destroy();
         background.destroy();
         label.destroy();
         openLabel?.destroy();
@@ -398,6 +410,8 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     if (this.state.open && !disabled) {
       background.setInteractive({ useHandCursor: true });
     }
+    // THROWAWAY (update-ready preview): created first so it sits under this row's icon and label at the same depth.
+    const toneGraphics = this.host.rowTone === undefined ? null : scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH);
     const iconKey = this.host.textureKey(row.item.id);
     const iconFrame = this.host.textureFrame?.(row.item.id);
     // MAZER-UI-097: the lit row shows the icon's pressed bake (C: cyan ink), when one exists (whole textures only).
@@ -454,8 +468,10 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         return;
       }
       drawnKey = key;
+      toneGraphics?.clear();
+      const toneColor = toneGraphics === null ? null : (this.host.rowTone?.(toneGraphics, row.item.id, rect, offset, alpha) ?? null);
       label.setPosition(row.labelLeft, row.centerY + offset)
-        .setColor(toCyberArcadeCssHex(lit ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND))
+        .setColor(toneColor ?? toCyberArcadeCssHex(lit ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND))
         .setAlpha(alpha)
         .setVisible(alpha > 0.01);
       state?.setPosition(row.stateRight, row.centerY + offset).setAlpha(alpha).setVisible(alpha > 0.01);
@@ -483,6 +499,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       destroy: () => {
         icon?.destroy();
         iconGraphics?.destroy();
+        toneGraphics?.destroy();
         state?.destroy();
         background.destroy();
         label.destroy();

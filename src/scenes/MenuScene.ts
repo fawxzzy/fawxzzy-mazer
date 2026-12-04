@@ -394,6 +394,8 @@ import {
   type LegacyPlayMenuView
 } from '../legacy-runtime/legacyPlayMenu';
 import { MENU_ROW_ICON_SOURCES, drawMenuRowVectorIcon } from '../render/menuRowIcons';
+// THROWAWAY: update-ready options preview (?updateReadyPreview=...), not for merge.
+import { drawUpdateReadyBadge, isUpdateReadyBadgeShown, readUpdateReadyPreview, withUpdateReadyRow, wrapUpdateReadyHost } from '../render/updateReadyPreview';
 import {
   clearMazerPendingAccountAction,
   peekMazerPendingAccountAction,
@@ -11730,6 +11732,10 @@ export class MenuScene extends Phaser.Scene {
       MENU_DROPDOWN_FOREGROUND,
       blinkAlpha
     );
+    const updateReady = readUpdateReadyPreview();
+    if (updateReady !== null && isUpdateReadyBadgeShown('play')) {
+      drawUpdateReadyBadge(this.hudGraphics, frame.centerX, frame.centerY, frame.width, time, this.prefersLegacyReducedMotion(), updateReady);
+    }
   }
 
   private resolveLegacyPlayMenuToggleFrame(
@@ -14382,7 +14388,7 @@ export class MenuScene extends Phaser.Scene {
   // of Settings), the same as in a game; no pause, so the X just closes.
   private createLegacyMenuDropdown(): LegacyMenuDropdownController<LegacyMainMenuRowId> {
     let profileShown = true;
-    return new LegacyMenuDropdownController<LegacyMainMenuRowId>({
+    return new LegacyMenuDropdownController<LegacyMainMenuRowId>(wrapUpdateReadyHost({
       ...this.resolveLegacyMenuDropdownSharedHost<LegacyMainMenuRowId>(),
       keepOpenOnSelect: (id) => isLegacyMenuRowToggle(id),
       select: (id) => this.selectLegacyMainMenuRow(id),
@@ -14398,14 +14404,14 @@ export class MenuScene extends Phaser.Scene {
           this.uiDirty = true;
         }
       }
-    });
+    }, 'main', () => false));
   }
 
   // MAZER-UI-095: the in-game Menu. A second instance of the main menu's dropdown controller (same shared host, panel,
   // row model, hit zones, timings); the scene supplies the rows (legacyMenuRows.ts via legacyPlayMenu.ts) and what
   // each row does. The X and a tap outside the panel resume through the existing RESUME_RUN path.
   private createLegacyPlayMenu(): LegacyMenuDropdownController<LegacyPlayMenuRowId> {
-    return new LegacyMenuDropdownController<LegacyPlayMenuRowId>({
+    return new LegacyMenuDropdownController<LegacyPlayMenuRowId>(wrapUpdateReadyHost({
       ...this.resolveLegacyMenuDropdownSharedHost<LegacyPlayMenuRowId>(),
       dismissed: () => {
         // The Resume X sits under the closed Menu button's hit region: this same press must not reach the play-control
@@ -14420,7 +14426,7 @@ export class MenuScene extends Phaser.Scene {
         resetState: this.playResetConfirmState
       }),
       select: (id) => this.selectLegacyPlayMenuRow(id)
-    });
+    }, 'play', () => this.playCyclePath.length > 1));
   }
 
   // MAZER-UI-096: the main menu's rows. Settings opens the (trimmed) Settings sheet; Guide opens the Guide on that same
@@ -14552,7 +14558,7 @@ export class MenuScene extends Phaser.Scene {
     }
     const nowMs = this.time.now;
     const buttons = this.playMenu.buildButtons({
-      items: buildLegacyPlayMenuRows({
+      items: withUpdateReadyRow(buildLegacyPlayMenuRows({
         quitArmed: isLegacyQuitConfirmArmed(this.quitConfirmState, nowMs),
         resetArmed: isLegacyQuitConfirmArmed(this.playResetConfirmState, nowMs),
         resetAvailable: resolveLegacyPlayResetAvailability({
@@ -14562,7 +14568,7 @@ export class MenuScene extends Phaser.Scene {
         }),
         helpAvailable: this.helpLauncher.isEnabled(),
         soundEnabled: this.settings.soundEnabled
-      }),
+      }), 'play', nowMs),
       panelWidth: LEGACY_PLAY_MENU_PANEL_WIDTH_PX,
       safeArea: { left: safeArea.left, right: safeArea.right },
       toggle: {
@@ -14640,7 +14646,7 @@ export class MenuScene extends Phaser.Scene {
       soundEnabled: this.settings.soundEnabled
     });
     return this.menuDropdown.buildButtons({
-      items,
+      items: withUpdateReadyRow(items, 'main', this.time.now),
       safeArea: this.layout.headerSafeInset,
       toggleFrame: frame,
       toggleHit: createVisualRect(hit.left, hit.top, hit.width, hit.height),
