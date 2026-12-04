@@ -39,6 +39,12 @@ const staircase = (steps: number): LegacyPoint[] => (
   Array.from({ length: steps + 1 }, (_, i) => ({ x: Math.ceil(i / 2), y: Math.floor(i / 2) }))
 );
 
+/** A long staircase, then back and forth across a wrap edge (two tiles that are not neighbours: one zero-length subpath per step). */
+const wrapPingPong = (steps: number): LegacyPoint[] => [
+  ...staircase(59),
+  ...Array.from({ length: steps - 59 }, (_, i) => ({ x: i % 2 === 0 ? 0 : 30, y: 40 }))
+];
+
 /** The scene's own order: route, geometry, resample, trim. */
 const drawn = (history: readonly LegacyPoint[]) => {
   const route = resolveLegacyStepsTrail(history, history[history.length - 1]!);
@@ -53,13 +59,16 @@ const drawn = (history: readonly LegacyPoint[]) => {
 describe('steps trail cost: what is drawn does not grow with the history', () => {
   test.each([
     ['ping-pong', pingPong],
-    ['staircase', staircase]
-  ] as const)('%s: the trimmed stroke keeps the same vertex count at 100, 600 and 2000 steps', (_name, make) => {
+    ['staircase', staircase],
+    ['wrap ping-pong', wrapPingPong]
+  ] as const)('%s: the trimmed stroke keeps the same vertex count at 100, 600 and 2000 steps', (name, make) => {
     const kept = [100, 600, 2000].map((steps) => {
       const { trim, route, resampled } = drawn(make(steps));
       expect(route).toHaveLength(steps + 1); // one route tile per step, never more
       expect(trim, `${steps} steps`).not.toBeNull();
       expect(resampled.length).toBeGreaterThan(trim!.vertices.length);
+      // The wrap case really is the bad input shape: one zero-length subpath per step.
+      if (name === 'wrap ping-pong') expect(resampled.filter((v) => v.newSubpath).length).toBeGreaterThanOrEqual(steps - 59);
       return trim!.vertices.length;
     });
     // About 25 tiles of 14.6 px resampled every 4 px, plus corner and cut vertices: a few hundred at most, and flat.

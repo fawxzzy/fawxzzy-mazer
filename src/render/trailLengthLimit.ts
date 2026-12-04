@@ -107,10 +107,15 @@ export const trimTrailVerticesToTail = (
     kept.push({ x: a.x + ((b.x - a.x) * t), y: a.y + ((b.y - a.y) * t), distance: cut, newSubpath: false });
   }
   for (let i = k; i < vertices.length; i += 1) kept.push(vertices[i]!);
-  if (kept.length < 2) return null;
+  // A one-point subpath (a wrap crossing stepped across again and again) has no segment and draws nothing, but kept whole
+  // it grows with the history: ping-ponging over a wrap edge 4000 times kept 4093 vertices. Drop the interior ones; the
+  // newest vertex stays, so the last distance is still the route's total. The painter's segment loop skips a vertex that
+  // starts a subpath, so what is drawn is identical.
+  const drawable = kept.filter((v, i) => !(v.newSubpath && i < kept.length - 1 && kept[i + 1]!.newSubpath));
+  if (drawable.length < 2) return null;
   const feather = Math.max(0, featherPx);
   return {
-    vertices: kept,
+    vertices: drawable,
     cutDistance: cut,
     visibleLength: totalLength - cut,
     featherStrength: feather > 0 ? Math.min(1, cut / feather) : 0,

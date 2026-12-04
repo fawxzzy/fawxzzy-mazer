@@ -96,6 +96,24 @@ describe('trimTrailVerticesToTail', () => {
     expect(trim.vertices[0]).toBe(vertices[2]);
   });
 
+  test('one-point subpaths (a wrap crossing stepped across again and again) are dropped: same segments, bounded vertices', () => {
+    const vertices: TrailVertex[] = [];
+    for (let i = 0; i <= 60; i += 1) vertices.push({ x: i * TILE, y: 0, distance: i * TILE, newSubpath: i === 0 });
+    const total = 60 * TILE;
+    // Every crossing is its own zero-length subpath: it adds no distance and draws no line.
+    for (let i = 0; i < 500; i += 1) vertices.push({ x: (i % 2) * 300, y: 40, distance: total, newSubpath: true });
+    const trim = trimTrailVerticesToTail(vertices, total, 25 * TILE, 24)!;
+    // The cut vertex, the 25 tiles of real route, and the newest vertex: not 500 more.
+    expect(trim.vertices).toHaveLength(1 + 25 + 1);
+    expect(trim.vertices.at(-1)).toBe(vertices.at(-1));
+    expect(trim.vertices.at(-1)!.distance).toBe(total);
+    // What the painter would stroke (a vertex that does not start a subpath, joined to the one before it) is unchanged.
+    const strokes = (vs: readonly TrailVertex[]) => vs.slice(1).flatMap((v, i) => (v.newSubpath ? [] : [[vs[i]!.x, vs[i]!.y, v.x, v.y, v.distance]]));
+    const reference = [trim.vertices[0]!, ...vertices.filter((v, i) => i > 0 && v.distance > trim.cutDistance)];
+    expect(strokes(trim.vertices)).toEqual(strokes(reference));
+    expect(strokes(trim.vertices)).toHaveLength(25);
+  });
+
   test('the input route (the walked trail) is never mutated', () => {
     const vertices = route(60);
     const before = JSON.stringify(vertices);
