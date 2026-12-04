@@ -376,6 +376,11 @@ import {
 } from '../legacy-runtime/legacyMenuRows';
 import { createLegacyFeedbackLauncher } from '../legacy-runtime/legacyFeedbackLauncher';
 import { createLegacyHelpLauncher } from '../legacy-runtime/legacyHelpLauncher';
+import {
+  mazerUpdateReady,
+  resolveMenuUpdateReadyShown,
+  shouldUpdateReadyRebuildMenu
+} from '../legacy-runtime/legacyUpdateReady';
 import { createLegacyRatingPromptGate, type LegacyRatingPromptStep } from '../legacy-runtime/legacyRatingPrompt';
 import { LegacyMenuDropdownController, type MenuDropdownHost } from '../render/menuDropdownButtons';
 import {
@@ -1829,6 +1834,8 @@ export class MenuScene extends Phaser.Scene {
   private readonly presence = new LegacyPresenceController({ now: () => this.time.now });
   // The "<n> online" text of the main-menu dropdown's last row (null = no row); the UI rebuilds when it changes.
   private onlineRowText: string | null = null;
+  // MAZER-PWA-009: whether the main menu shows the gold "Update ready" row and the Menu badge (legacyUpdateReady.ts).
+  private menuUpdateReadyShown = false;
   private guestPlayGranted = false;
   private playerMessageToastGraphics!: Phaser.GameObjects.Graphics;
   // MAZER-MOTION-002: fading snapshot cover for Start / overlay open / overlay close (src/render/uiTransition.ts).
@@ -2647,6 +2654,14 @@ export class MenuScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.feedbackLauncher.destroy());
     this.helpLauncher.activate();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.helpLauncher.destroy());
+    // MAZER-PWA-009: a new version starts waiting -> rebuild, so the main menu shows the row and badge. Only on the bare
+    // main menu: a run, the pause or an open overlay is never rebuilt mid-gesture; closeOverlay() and enterMenuMode()
+    // rebuild later and pick the ready state up then.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, mazerUpdateReady.subscribe(() => {
+      if (shouldUpdateReadyRebuildMenu({ mode: this.mode, overlay: this.overlay })) {
+        this.uiDirty = true;
+      }
+    }));
     this.modeSelectLayer.activate();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.modeSelectLayer.destroy());
     this.time.delayedCall(1200, () => this.modeSelectLayer.prefetch());
@@ -14402,6 +14417,9 @@ export class MenuScene extends Phaser.Scene {
       case 'help':
         this.openLegacyHelp();
         return;
+      case 'update':
+        mazerUpdateReady.applyUpdate();
+        return;
       case 'sound':
         this.applyOverlayToggleFieldChange('soundEnabled');
         this.uiDirty = true;
@@ -14594,14 +14612,22 @@ export class MenuScene extends Phaser.Scene {
     });
     // Visual glyph stays 32-40px; the touch target is grown to the 44px floor (legacyHitTarget.ts).
     const hit = resolveLegacyMinHitRect(frame, this.layout);
+    // MAZER-PWA-009: an update that lands while the panel is open waits for the next closed rebuild (no row shifts).
+    this.menuUpdateReadyShown = resolveMenuUpdateReadyShown({
+      panelShown: this.menuDropdown.isShown(),
+      previous: this.menuUpdateReadyShown,
+      ready: mazerUpdateReady.isReady()
+    });
     const items = buildLegacyMenuRows('main', {
       helpAvailable: this.helpLauncher.isEnabled(),
       onlineText: this.onlineRowText,
       profileAvailable: this.authSnapshot.status !== 'unavailable',
-      soundEnabled: this.settings.soundEnabled
+      soundEnabled: this.settings.soundEnabled,
+      updateReady: this.menuUpdateReadyShown
     });
     return this.menuDropdown.buildButtons({
       items,
+      toggle: { updateBadge: this.menuUpdateReadyShown },
       safeArea: this.layout.headerSafeInset,
       toggleFrame: frame,
       toggleHit: createVisualRect(hit.left, hit.top, hit.width, hit.height),

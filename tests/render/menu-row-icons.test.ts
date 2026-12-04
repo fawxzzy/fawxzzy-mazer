@@ -5,7 +5,8 @@ import {
   LEGACY_MAIN_MENU_ROW_IDS,
   LEGACY_ONLINE_MENU_ROW_ID,
   LEGACY_PLAY_MENU_ROW_IDS,
-  LEGACY_SHARED_MENU_ROW_IDS
+  LEGACY_SHARED_MENU_ROW_IDS,
+  LEGACY_UPDATE_MENU_ROW_ID
 } from '../../src/legacy-runtime/legacyMenuRows';
 import { BUTTON_ICON_HUD_TEXTURE_IDS, isButtonIconId } from '../../src/render/buttonIcons';
 import {
@@ -17,8 +18,15 @@ import {
 // MAZER-UI-095/096/097: one icon registry for both Menu dropdowns, every glyph from the C Star Dust set.
 describe('menu row icons (menuRowIcons.ts)', () => {
   // The flagged Help row (legacyMenuRows.ts) sits on both screens, outside the const lists; the online status row is
-  // main-menu only (its `info` row draws a live dot, never this registry's icon).
-  const allIds = [...new Set([...LEGACY_MAIN_MENU_ROW_IDS, ...LEGACY_PLAY_MENU_ROW_IDS, LEGACY_HELP_MENU_ROW_ID, LEGACY_ONLINE_MENU_ROW_ID])];
+  // main-menu only (its `info` row draws a live dot, never this registry's icon); so is the "Update ready" notice row
+  // (MAZER-PWA-009: its `notice` row paints its own gold refresh glyph).
+  const allIds = [...new Set([
+    ...LEGACY_MAIN_MENU_ROW_IDS,
+    ...LEGACY_PLAY_MENU_ROW_IDS,
+    LEGACY_HELP_MENU_ROW_ID,
+    LEGACY_ONLINE_MENU_ROW_ID,
+    LEGACY_UPDATE_MENU_ROW_ID
+  ])];
 
   test('every row of either dropdown has exactly one icon source, and the shared rows draw the same icon on both', () => {
     expect(Object.keys(MENU_ROW_ICON_SOURCES).sort()).toEqual([...allIds].sort());

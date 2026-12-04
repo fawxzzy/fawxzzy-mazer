@@ -48,6 +48,11 @@ import {
   watchServiceWorkerInstallFailure
 } from './serviceWorkerCacheWarning';
 import { installMazerViewportGeometry, syncMazerGameToViewport } from './viewportGeometry';
+import {
+  bindMazerUpdateReadyReload,
+  mazerUpdateReady,
+  resolveUpdateReadyLabEnabled
+} from '../legacy-runtime/legacyUpdateReady';
 
 const LOCALHOST_SW_RESET_KEY = 'mazer:localhost-sw-reset:v1';
 
@@ -100,6 +105,21 @@ const isGameIdleForUpdate = (): boolean => {
   return scene?.mode === 'menu';
 };
 
+// MAZER-PWA-009: set by the service worker lifecycle when a real update starts waiting (null for the lab switch).
+let lifecycleReloadNow: (() => void) | null = null;
+
+const readUpdateReadyLabFromWindow = (): boolean => {
+  let search: string | null = null;
+  let storage: Storage | null = null;
+  try {
+    search = window.location.search;
+    storage = window.localStorage;
+  } catch {
+    // Storage or location blocked: no lab switch.
+  }
+  return resolveUpdateReadyLabEnabled({ search, storage });
+};
+
 const registerProductionServiceWorker = (): void => {
   installMazerProductionServiceWorker({
     hostname: window.location.hostname,
@@ -134,6 +154,12 @@ const registerProductionServiceWorker = (): void => {
         isHidden: () => document.visibilityState === 'hidden',
         isSafeToReload: isGameIdleForUpdate,
         addHiddenListener: (listener) => document.addEventListener('visibilitychange', listener)
+      },
+      // MAZER-PWA-009: the waiting update shows as the main menu's gold "Update ready" row and the Menu badge.
+      // The lifecycle's reloadNow marks it applied first, so the row's tap and the deferred hidden reload never both fire.
+      onUpdatePending: (reloadNow) => {
+        lifecycleReloadNow = reloadNow;
+        mazerUpdateReady.markReady('service-worker');
       },
       warmBootArt: () => {
         // First install: the worker now controls this page, so re-requesting the boot art through it (the browser's
@@ -270,6 +296,13 @@ const boot = async (): Promise<void> => {
   // Phaser rasterizes Text once, so the face must be ready before the first
   // Text exists. Bounded (MAZER_FONT_READY_TIMEOUT_MS): never throws, never hangs.
   await uiFontReady;
+  // MAZER-PWA-009: the "Update ready" row reloads through here; ?lab=update-ready (remembered, ?lab=off clears) forces
+  // the ready state so QA and a phone can see the row and badge without a real deploy. Before the game exists, so the
+  // first main menu already shows it.
+  bindMazerUpdateReadyReload(() => (lifecycleReloadNow ?? (() => window.location.reload()))());
+  if (readUpdateReadyLabFromWindow()) {
+    mazerUpdateReady.markReady('lab');
+  }
   markMazerBootStatus('game-creating');
   game = new Phaser.Game(createMazerPhaserConfig(viewportGeometry.getSnapshot().fullBleed));
   attachMazerGameToWindow(game);

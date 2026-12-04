@@ -32,6 +32,13 @@ import { themeIconColor } from '../theme/themes';
 import { resolveButtonIconPressedTextureKey } from './buttonIcons';
 import { drawPresenceDot } from './presenceCounterView';
 import {
+  UPDATE_READY_ACCENT,
+  drawUpdateReadyBadge,
+  drawUpdateReadyRefreshIcon,
+  drawUpdateReadyRowTone,
+  resolveUpdateReadyBadgePlan
+} from './updateReadyArt';
+import {
   LEGACY_PRESENCE_DOT_DIAMETER_PX,
   resolveLegacyPresenceDotAlpha
 } from '../legacy-runtime/legacyPresenceCounterLayout';
@@ -110,6 +117,8 @@ export interface MenuDropdownToggleOptions {
   readonly openAction?: string;
   /** Visible label drawn to the left of the open X (in game: "Resume"). Its touch area joins the toggle's. */
   readonly openLabel?: string | null;
+  /** MAZER-PWA-009: the gold ring-pulse "!" at the closed toggle's top-right corner (main menu, update waiting). */
+  readonly updateBadge?: boolean;
 }
 
 export interface MenuDropdownBuildInput<TId extends string = LegacyMenuDropdownItemId> {
@@ -275,11 +284,14 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     background.setDepth(MENU_DROPDOWN_TOGGLE_DEPTH);
     // Drawn around (0, 0) and positioned at the frame centre so the blink scale grows from the centre.
     const graphics = scene.add.graphics({ x: centerX, y: centerY }).setDepth(MENU_DROPDOWN_TOGGLE_DEPTH);
+    // MAZER-PWA-009: its own Graphics (world coordinates, never scaled by the blink) so the badge keeps full strength.
+    const badgeGraphics = input.toggle?.updateBadge === true ? scene.add.graphics().setDepth(MENU_DROPDOWN_TOGGLE_DEPTH) : null;
     const label = scene.add.text(centerX, centerY, '', { fontFamily: this.host.fontFamily, fontSize: '1px' })
       .setOrigin(0.5)
       .setVisible(false);
     let active = false;
     let drawnKey = '';
+    let drawnBadgeKey = '';
     // MAZER-UI-097: C's pressed look (soft cyan ring) shows while the pointer is on the toggle and for a beat after a tap.
     let pressedUntil = 0;
     background.on('pointerover', () => { active = true; });
@@ -308,6 +320,24 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         graphics.setAlpha(pressed ? 1 : Math.max(this.host.blinkAlpha(time, active), progress)).setScale(1);
       }
       openLabel?.setAlpha(progress).setVisible(this.state.open && progress > 0.01);
+      if (badgeGraphics !== null) {
+        const plan = resolveUpdateReadyBadgePlan({
+          centerX,
+          centerY,
+          openProgress: progress,
+          panelOpen: this.state.open,
+          reducedMotion: this.host.reducedMotion(),
+          size,
+          timeMs: time
+        });
+        // Redraw only on a change (a still Reduced Motion ring or a hidden badge costs nothing per frame).
+        const badgeKey = plan.visible ? `${plan.alpha.toFixed(3)}|${plan.pulsePhase.toFixed(3)}` : 'hidden';
+        if (badgeKey !== drawnBadgeKey) {
+          drawnBadgeKey = badgeKey;
+          badgeGraphics.clear();
+          drawUpdateReadyBadge(badgeGraphics, plan);
+        }
+      }
       if (this.closeRebuildPending && !this.isShown(time)) {
         this.closeRebuildPending = false;
         this.host.requestRebuild();
@@ -326,6 +356,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       updateFrame,
       destroy: () => {
         graphics.destroy();
+        badgeGraphics?.destroy();
         background.destroy();
         label.destroy();
         openLabel?.destroy();
@@ -398,6 +429,11 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     const info = row.item.info === true;
     const inert = disabled || info;
     const dotGraphics = info ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
+    // MAZER-PWA-009: the "Update ready" notice row (A1 gold look). Its tint is created first so it sits under the glyph
+    // and words at the same depth; it paints its own gold refresh glyph instead of the host's row icon.
+    const notice = row.item.notice === true;
+    const toneGraphics = notice ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
+    const noticeIconGraphics = notice ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
     const background = scene.add.rectangle(
       rect.left + (rect.width / 2),
       rect.top + (rect.height / 2),
@@ -410,7 +446,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     if (this.state.open && !inert) {
       background.setInteractive({ useHandCursor: true });
     }
-    const iconKey = this.host.textureKey(row.item.id);
+    const iconKey = notice ? null : this.host.textureKey(row.item.id);
     const iconFrame = this.host.textureFrame?.(row.item.id);
     // MAZER-UI-097: the lit row shows the icon's pressed bake (C: cyan ink), when one exists (whole textures only).
     const litIconKey = iconKey === null || iconFrame !== undefined ? null : resolveButtonIconPressedTextureKey(iconKey);
@@ -420,7 +456,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         .setOrigin(0.5, 0.5)
         .setDepth(MENU_DROPDOWN_ROW_DEPTH)
         .setVisible(false);
-    const iconGraphics = this.host.drawIcon === undefined ? null : scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH);
+    const iconGraphics = this.host.drawIcon === undefined || notice ? null : scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH);
     const label = scene.add.text(row.labelLeft, row.centerY, row.item.label, {
       color: toCyberArcadeCssHex(MENU_DROPDOWN_FOREGROUND),
       fontFamily: this.host.fontFamily,
@@ -469,7 +505,8 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       drawnKey = key;
       label.setPosition(row.labelLeft, row.centerY + offset)
         // An info row (the online count) is a status line, not a button: the same teal as a state word like "On".
-        .setColor(toCyberArcadeCssHex(lit || info ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND))
+        // The update notice keeps its gold words lit or not (its tint already marks it).
+        .setColor(toCyberArcadeCssHex(notice ? UPDATE_READY_ACCENT : (lit || info ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND)))
         .setAlpha(alpha)
         .setVisible(alpha > 0.01);
       state?.setPosition(row.stateRight, row.centerY + offset).setAlpha(alpha).setVisible(alpha > 0.01);
@@ -485,6 +522,13 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         if (!info) {
           this.host.drawIcon?.(iconGraphics, row.item.id, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha, lit);
         }
+      }
+      if (toneGraphics !== null) {
+        drawUpdateReadyRowTone(toneGraphics, rect, offset, alpha);
+      }
+      if (noticeIconGraphics !== null) {
+        noticeIconGraphics.clear();
+        drawUpdateReadyRefreshIcon(noticeIconGraphics, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha);
       }
       if (dotGraphics !== null) {
         dotGraphics.clear();
@@ -505,6 +549,8 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         icon?.destroy();
         iconGraphics?.destroy();
         dotGraphics?.destroy();
+        toneGraphics?.destroy();
+        noticeIconGraphics?.destroy();
         state?.destroy();
         background.destroy();
         label.destroy();

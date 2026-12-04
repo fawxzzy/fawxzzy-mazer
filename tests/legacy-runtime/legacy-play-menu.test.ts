@@ -485,6 +485,16 @@ describe('MAZER-UI-095 MenuScene wiring (source)', () => {
     expect(close).toContain("this.overlay = 'none';");
     expect(close.match(/this\.uiDirty = true;/g)?.length).toBeGreaterThanOrEqual(2);
     expect(sceneMethod('private resolveOnlineRowText(')).toContain('frame.visible && frame.value !== null ? formatOnline(frame.value) : null');
+    // MAZER-PWA-009: the update-ready signal follows the same rule (bare main menu only); closeOverlay() above and
+    // enterMenuMode() rebuild later, and the main build reads the ready state at that rebuild.
+    expect(SCENE).toContain(
+      'mazerUpdateReady.subscribe(() => {\n      if (shouldUpdateReadyRebuildMenu({ mode: this.mode, overlay: this.overlay })) {\n        this.uiDirty = true;\n      }\n    })'
+    );
+    expect(SCENE).not.toContain('mazerUpdateReady.subscribe(() => { this.uiDirty = true; })');
+    // Back from a run: enterMenuMode() installs the menu maze through applyGenerationRequest(), which always dirties the UI.
+    expect(sceneMethod('private enterMenuMode(')).toContain("reason: 'menu-return',");
+    expect(sceneMethod('private applyGenerationRequest(')).toMatch(/this\.uiDirty = true;\n\s+this\.armLegacyMenuStaticDrawStage\(\);/);
+    expect(sceneMethod('private buildLegacyMenuDropdownButtons(')).toContain('ready: mazerUpdateReady.isReady()');
     // In-game pause: no online text anywhere in its row build.
     const create = sceneMethod('private createLegacyPlayMenu(');
     expect(create).not.toContain('onlineText');
