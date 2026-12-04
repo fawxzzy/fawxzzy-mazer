@@ -1414,11 +1414,11 @@ export const resolveOptionsGuideRequiredLabels = (surface) => (
 // The rows are dropdown buttons (visual.buttons), not overlay text labels; the Settings row opens the trimmed
 // sheet, whose toggles are asserted after a real click.
 const PAUSE_MENU_EXPECTED_ROWS = Object.freeze([
-  'Settings',
-  'Guide',
   'Sound',
   'Reset level',
-  'Main menu'
+  'Main menu',
+  'Guide',
+  'Settings'
 ]);
 const waitForMenuRowLabels = async (page, rows, timeoutMs) => {
   const deadline = Date.now() + timeoutMs;

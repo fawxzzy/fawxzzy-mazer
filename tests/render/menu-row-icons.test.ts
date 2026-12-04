@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   LEGACY_HELP_MENU_ROW_ID,
   LEGACY_MAIN_MENU_ROW_IDS,
+  LEGACY_ONLINE_MENU_ROW_ID,
   LEGACY_PLAY_MENU_ROW_IDS,
   LEGACY_SHARED_MENU_ROW_IDS
 } from '../../src/legacy-runtime/legacyMenuRows';
@@ -15,8 +16,9 @@ import {
 
 // MAZER-UI-095/096/097: one icon registry for both Menu dropdowns, every glyph from the C Star Dust set.
 describe('menu row icons (menuRowIcons.ts)', () => {
-  // The flagged Help row (legacyMenuRows.ts) sits on both screens, outside the const lists.
-  const allIds = [...new Set([...LEGACY_MAIN_MENU_ROW_IDS, ...LEGACY_PLAY_MENU_ROW_IDS, LEGACY_HELP_MENU_ROW_ID])];
+  // The flagged Help row (legacyMenuRows.ts) sits on both screens, outside the const lists; the online status row is
+  // main-menu only (its `info` row draws a live dot, never this registry's icon).
+  const allIds = [...new Set([...LEGACY_MAIN_MENU_ROW_IDS, ...LEGACY_PLAY_MENU_ROW_IDS, LEGACY_HELP_MENU_ROW_ID, LEGACY_ONLINE_MENU_ROW_ID])];
 
   test('every row of either dropdown has exactly one icon source, and the shared rows draw the same icon on both', () => {
     expect(Object.keys(MENU_ROW_ICON_SOURCES).sort()).toEqual([...allIds].sort());

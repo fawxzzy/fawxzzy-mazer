@@ -47,10 +47,10 @@ const layoutFor = (viewport: { height: number; width: number }, safeArea = { lef
 const isWhole = (value: number): boolean => Number.isInteger(value);
 
 describe('legacy menu dropdown layout (L6 Menu A)', () => {
-  it('lists Settings, Guide, Sound, Profile and Leaderboard in that order (MAZER-UI-096 shared rows)', () => {
-    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.label)).toEqual(['Settings', 'Guide', 'Sound', 'Profile', 'Leaderboard']);
+  it('lists Sound, Profile, Leaderboard, Guide and Settings in that order (Zac 2026-12-03, most-tapped first)', () => {
+    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.label)).toEqual(['Sound', 'Profile', 'Leaderboard', 'Guide', 'Settings']);
     // QA harnesses find the destinations by the retired corner buttons' semantic names.
-    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.semanticAction)).toEqual(['Settings', 'Guide', 'Sound', 'Account', 'Leaderboard']);
+    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.semanticAction)).toEqual(['Sound', 'Account', 'Leaderboard', 'Guide', 'Settings']);
   });
 
   it.each(VIEWPORTS)('is whole px, 44 px rows, inside the viewport and under the toggle at %o', (viewport) => {
@@ -90,7 +90,7 @@ describe('legacy menu dropdown layout (L6 Menu A)', () => {
     const { frame, hit } = layoutFor(viewport);
     const items = LEGACY_MENU_DROPDOWN_ITEMS.filter((item) => item.id !== 'profile');
     const layout = resolveLegacyMenuDropdownLayout({ items, toggleFrame: frame, toggleHit: hit, viewport });
-    expect(layout.rows.map((row) => row.item.id)).toEqual(['settings', 'guide', 'sound', 'leaderboard']);
+    expect(layout.rows.map((row) => row.item.id)).toEqual(['sound', 'leaderboard', 'guide', 'settings']);
     expect(layout.panel.height).toBe(layoutFor(viewport).layout.panel.height - layout.rows[0]!.rect.height);
   });
 });
@@ -166,6 +166,36 @@ describe('legacy menu dropdown motion', () => {
     expect(resolveLegacyMenuDropdownRowAlpha(0, 0)).toBe(0);
     expect(resolveLegacyMenuDropdownRowAlpha(0.3, 0)).toBeGreaterThan(resolveLegacyMenuDropdownRowAlpha(0.3, 2));
     expect(resolveLegacyMenuDropdownRowAlpha(1, 2)).toBe(1);
+    // Five rows or fewer (and the default count) keep the original curve exactly: clamp(o * 2.2 - i * 0.3).
+    for (const progress of [0, 0.2, 0.5, 0.8, 1]) {
+      for (let index = 0; index < 5; index += 1) {
+        const original = Math.max(0, Math.min(1, (progress * 2.2) - (index * 0.3)));
+        expect(resolveLegacyMenuDropdownRowAlpha(progress, index)).toBe(original);
+        expect(resolveLegacyMenuDropdownRowAlpha(progress, index, 5)).toBe(original);
+        expect(resolveLegacyMenuDropdownRowAlpha(progress, index, 4)).toBe(original);
+      }
+    }
+    expect(resolveLegacyMenuDropdownRowAlpha(1, 4, 5)).toBe(1);
+    expect(resolveLegacyMenuDropdownRowAlpha(1, 5, 5)).toBeLessThan(1);
+  });
+
+  it('with six or seven rows the LAST row also reaches full alpha (it used to settle at 0.7 and 0.4), still one after another', () => {
+    for (const count of [6, 7]) {
+      for (let index = 0; index < count; index += 1) {
+        expect(resolveLegacyMenuDropdownRowAlpha(1, index, count), `${count} rows, row ${index}`).toBe(1);
+        expect(resolveLegacyMenuDropdownRowAlpha(0, index, count)).toBe(0);
+      }
+      // Staggered: at mid-open an earlier row is never dimmer than a later one, and the first leads the last.
+      for (const progress of [0.3, 0.45, 0.6]) {
+        for (let index = 1; index < count; index += 1) {
+          expect(resolveLegacyMenuDropdownRowAlpha(progress, index - 1, count)).toBeGreaterThanOrEqual(resolveLegacyMenuDropdownRowAlpha(progress, index, count));
+        }
+        expect(resolveLegacyMenuDropdownRowAlpha(progress, 0, count)).toBeGreaterThan(resolveLegacyMenuDropdownRowAlpha(progress, count - 1, count));
+      }
+    }
+  });
+
+  it('slides the panel in whole px', () => {
     expect(resolveLegacyMenuDropdownSlideOffset(0)).toBe(-LEGACY_MENU_DROPDOWN_SLIDE_PX);
     expect(resolveLegacyMenuDropdownSlideOffset(1)).toBe(0);
     for (const progress of [0.1, 0.33, 0.5, 0.77]) {

@@ -400,6 +400,7 @@ import {
   resolveMazerAccountActionStep
 } from '../legacy-runtime/legacyAccountActionHandoff';
 import { MENU_DROPDOWN_ACCENT, MENU_DROPDOWN_FOREGROUND, drawMenuBurgerGlyph } from '../render/menuDropdownArt';
+import { drawPresenceDot } from '../render/presenceCounterView';
 import {
   ensureMenuPlayLabelGlowTexture,
   resolveMenuPlayLabelAttention,
@@ -420,10 +421,7 @@ import {
 } from '../legacy-runtime/legacyAccountUsernameState';
 import { LegacyPresenceController } from '../legacy-runtime/legacyPresenceController';
 import { formatOnline } from '../legacy-runtime/legacyPresenceContract';
-import { PresenceCounterView } from '../render/presenceCounterView';
 import { resolveBoardWallFillRect } from '../render/boardWallFill';
-import { designTokens } from '../theme/tokens';
-import { resolveLegacyPresenceCounterPlacement } from '../legacy-runtime/legacyPresenceCounterLayout';
 import {
   LEGACY_UI_COMPACT_BREAKPOINT,
   resolveLegacyOverlayPanelLayout,
@@ -1663,9 +1661,6 @@ const LEGACY_WORDMARK_CHIP_FILL_CANVAS_MIX = 0.12;
 const LEGACY_WORDMARK_CHIP_RIM_LIGHTEN = 0.4;
 // MAZER-UI-024 menu "online" counter chips: the number in lit Mazer mint, the word ONLINE dimmer.
 const LEGACY_PRESENCE_CHIP_FILL = cyberArcadeMaterial.rail.mint;
-const LEGACY_PRESENCE_CHIP_RIM = mixLegacyIridescentColor(cyberArcadeMaterial.rail.mint, boardMaterial.white, 0.6);
-const LEGACY_PRESENCE_WORD_FILL = mixLegacyIridescentColor(cyberArcadeMaterial.rail.mint, boardMaterial.void, 0.7);
-const LEGACY_PRESENCE_WORD_RIM = mixLegacyIridescentColor(cyberArcadeMaterial.rail.mint, boardMaterial.void, 0.4);
 // One frame's worth of defer (at 60fps) for the goal-reached maze precompute
 // (applyLegacyWorldTurnPlayerMovement) -- just enough for the arrival
 // frame's render to happen before the still-blocking build runs, with
@@ -1832,6 +1827,8 @@ export class MenuScene extends Phaser.Scene {
   private authGateLocked = false;
   // MAZER-UI-024: menu "online now" counter (legacyPresenceController.ts). No session while signed out.
   private readonly presence = new LegacyPresenceController({ now: () => this.time.now });
+  // The "<n> online" text of the main-menu dropdown's last row (null = no row); the UI rebuilds when it changes.
+  private onlineRowText: string | null = null;
   private guestPlayGranted = false;
   private playerMessageToastGraphics!: Phaser.GameObjects.Graphics;
   // MAZER-MOTION-002: fading snapshot cover for Start / overlay open / overlay close (src/render/uiTransition.ts).
@@ -2154,7 +2151,6 @@ export class MenuScene extends Phaser.Scene {
   private boardTileDocks: BoardTileDock[] = [];
   private boardTileDockOwners: Uint8Array | null = null;
   private boardDynamicGraphics!: Phaser.GameObjects.Graphics;
-  private presenceView: PresenceCounterView | null = null;
   // Goal beacon (halo + ping): its own layer UNDER the trail canvas so the trail always sits on top of it.
   private goalBeaconGraphics!: Phaser.GameObjects.Graphics;
   // Find-me ping scheduler for the play-mode player locator (src/render/playerLocator.ts).
@@ -2605,7 +2601,6 @@ export class MenuScene extends Phaser.Scene {
     // Same real-2D-canvas approach as the player glow above, for the goal
     // star's own ambient halo -- see the field's own comment.
     this.boardDynamicGraphics = this.add.graphics();
-    this.presenceView = null;
     this.goalBeaconGraphics = this.add.graphics();
     this.titleGraphics = this.add.graphics();
     this.shards = this.hazardLab?.runtime
@@ -9774,7 +9769,7 @@ export class MenuScene extends Phaser.Scene {
     this.drawLegacyEdgeLasers(time, mazeLeft, mazeTop, mazeTileSize, renderedPlayerPoint, playerSpawnBurst);
 
     // The header menu button (L6 dropdown) is its own depth-3 GameObject above the board, so the trail can never paint over it.
-    this.drawLegacyMenuPresenceCounter(time);
+    // (The "online" counter used to be drawn here; since 2026-12-03 it is the dropdown's last row.)
     this.boardDynamicDirty = false;
   }
 
@@ -10247,62 +10242,24 @@ export class MenuScene extends Phaser.Scene {
   // MAZER-UI-024: presence runs only while signed in (menu or play); the counter redraws only on change.
   private tickLegacyPresence(time: number): void {
     this.presence.setSignedIn(this.authSnapshot.status === 'authenticated');
-    if (this.mode === 'menu' && this.presence.needsRedraw(time, this.prefersLegacyReducedMotion())) {
-      this.boardDynamicDirty = true;
+    // Zac 2026-12-03: the counter no longer has a header spot. It is the LAST row of the main-menu dropdown, part of the
+    // rebuilt UI, so the UI rebuilds when its text changes (the dot's pulse is the dropdown row's own frame update).
+    if (this.mode === 'menu') {
+      const text = this.resolveOnlineRowText(time);
+      if (text !== this.onlineRowText) {
+        this.onlineRowText = text;
+        this.uiDirty = true;
+      }
     }
   }
 
-  // MAZER-UI-033: the website header counter, copied exactly: dot, number, "online" (src/render/presenceCounterView.ts).
-  // Live = pulsing dot + "7 online"; signed in but no count yet = dim dot alone; signed out = nothing.
-  private drawLegacyMenuPresenceCounter(time: number): void {
-    if (this.mode !== 'menu' || this.overlay !== 'none' || !this.presence.isActive()) {
-      this.presenceView?.hide();
-      return;
+  /** The live count text the dropdown shows (null while signed out, idle or unknown: no row, no gap). */
+  private resolveOnlineRowText(time: number): string | null {
+    if (!this.presence.isActive()) {
+      return null;
     }
-    const reducedMotion = this.prefersLegacyReducedMotion();
-    const frame = this.presence.frame(time, reducedMotion);
-    const live = frame.visible && frame.value !== null;
-    this.presenceView ??= new PresenceCounterView(this, {
-      dotColor: LEGACY_PRESENCE_CHIP_FILL,
-      fontFamily: LEGACY_UI_FONT_FAMILY,
-      strokeColor: designTokens.color['bg.canvas'],
-      textColor: `#${cyberArcadeMaterial.rail.white.toString(16).padStart(6, '0')}`
-    });
-    const view = this.presenceView;
-    const placement = resolveLegacyPresenceCounterPlacement({
-      countText: live ? formatOnline(frame.value) : null,
-      layout: this.layout,
-      measure: (value) => view.measure(value)
-    });
-    view.draw(this.boardDynamicGraphics, placement, { live, reducedMotion, textAlpha: frame.alpha, timeMs: time });
-  }
-
-  // One word of chip cells for the menu counter (and its Guide icon): the number is the lit part, the word ONLINE the
-  // quiet label. Draws into the caller's graphics without clearing it.
-  private drawLegacyPresenceGlyphWord(
-    graphics: Phaser.GameObjects.Graphics,
-    text: string,
-    centerX: number,
-    centerY: number,
-    cellSize: number,
-    alpha: number,
-    lit: boolean
-  ): void {
-    const glyphLayout = resolveLegacyGlyphWordLayout(text, centerX, centerY, cellSize);
-    const geometry = resolveChipGridGeometry({
-      cellSize: glyphLayout.cellSize,
-      columns: glyphLayout.columns,
-      grid: glyphLayout.grid,
-      left: glyphLayout.left,
-      rows: glyphLayout.rows,
-      top: glyphLayout.top
-    });
-    const colors = lit
-      ? { fill: LEGACY_PRESENCE_CHIP_FILL, rim: LEGACY_PRESENCE_CHIP_RIM }
-      : { fill: LEGACY_PRESENCE_WORD_FILL, rim: LEGACY_PRESENCE_WORD_RIM };
-    for (const cell of glyphLayout.cells) {
-      drawChipCell(graphics, geometry, glyphLayout.left, glyphLayout.top, cell.column, cell.row, colors, alpha);
-    }
+    const frame = this.presence.frame(time, this.prefersLegacyReducedMotion());
+    return frame.visible && frame.value !== null ? formatOnline(frame.value) : null;
   }
 
   private resolveLegacyPlayElapsedMs(): number {
@@ -12722,10 +12679,8 @@ export class MenuScene extends Phaser.Scene {
         return;
       }
       case 'online-count': {
-        // The menu counter's own chip draw (drawLegacyPresenceGlyphWord), a sample two-digit number.
-        const columns = resolveLegacyGlyphWordLayout('12', 0, 0, 1).columns;
-        const cellSize = clamp(Math.floor((badgeRadius * 2 - 3) / Math.max(7, columns)), 2, 3);
-        this.drawLegacyPresenceGlyphWord(graphics, '12', centerX, centerY, cellSize, 1, true);
+        // The "<n> online" Menu row's own live dot (src/render/presenceCounterView.ts drawPresenceDot), frozen lit.
+        drawPresenceDot(graphics, LEGACY_PRESENCE_CHIP_FILL, centerX, centerY, Math.max(3, Math.round(badgeRadius * 0.34)), 1, true);
         return;
       }
       case 'menu-burger':
@@ -14345,6 +14300,7 @@ export class MenuScene extends Phaser.Scene {
       },
       fontFamily: LEGACY_UI_FONT_FAMILY,
       now: () => this.time.now,
+      presenceDotColor: LEGACY_PRESENCE_CHIP_FILL,
       placeIcon: (image, id, centerX, centerY, size, alpha) => {
         const icon = this.resolveLegacyMenuRowIconTexture(id);
         this.applyLegacyHudIconFrame(image, icon?.metrics ?? MAZER_HUD_SETTINGS_ICON_METRICS, centerX, centerY, size, alpha);
@@ -14636,6 +14592,7 @@ export class MenuScene extends Phaser.Scene {
     const hit = resolveLegacyMinHitRect(frame, this.layout);
     const items = buildLegacyMenuRows('main', {
       helpAvailable: this.helpLauncher.isEnabled(),
+      onlineText: this.onlineRowText,
       profileAvailable: this.authSnapshot.status !== 'unavailable',
       soundEnabled: this.settings.soundEnabled
     });

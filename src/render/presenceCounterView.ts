@@ -46,6 +46,28 @@ export const resolvePresencePillRect = (
   return { left, top: Math.round(text.centerY - (height / 2)), width: right - left, height };
 };
 
+/** The live dot: stacked glow rings (box-shadow 0 0 10px accent/0.55) then the dot. Shared by the header counter and the dropdown row. */
+export const drawPresenceDot = (
+  graphics: Pick<Phaser.GameObjects.Graphics, 'fillStyle' | 'fillCircle'>,
+  color: number,
+  centerX: number,
+  centerY: number,
+  radius: number,
+  alpha: number,
+  live: boolean
+): void => {
+  if (live) {
+    const rings = 4;
+    for (let ring = rings; ring >= 1; ring -= 1) {
+      const reach = radius + ((LEGACY_PRESENCE_GLOW_RADIUS_PX * ring) / rings);
+      graphics.fillStyle(color, (LEGACY_PRESENCE_GLOW_ALPHA / (rings * 2)) * alpha);
+      graphics.fillCircle(centerX, centerY, reach);
+    }
+  }
+  graphics.fillStyle(color, alpha);
+  graphics.fillCircle(centerX, centerY, radius);
+};
+
 export class PresenceCounterView {
   private readonly label: Phaser.GameObjects.Text;
 
@@ -92,17 +114,7 @@ export class PresenceCounterView {
       const pill = resolvePresencePillRect(layout.dot, layout.text, this.label.width, this.label.height);
       drawCoachMarkNeonPill(graphics, pill.left, pill.top, pill.width, pill.height, this.style.dotColor, options.textAlpha);
     }
-    if (options.live) {
-      // box-shadow 0 0 10px accent/0.55: a few stacked translucent rings, strongest at the dot.
-      const rings = 4;
-      for (let ring = rings; ring >= 1; ring -= 1) {
-        const reach = radius + ((LEGACY_PRESENCE_GLOW_RADIUS_PX * ring) / rings);
-        graphics.fillStyle(this.style.dotColor, (LEGACY_PRESENCE_GLOW_ALPHA / (rings * 2)) * alpha);
-        graphics.fillCircle(centerX, centerY, reach);
-      }
-    }
-    graphics.fillStyle(this.style.dotColor, alpha);
-    graphics.fillCircle(centerX, centerY, radius);
+    drawPresenceDot(graphics, this.style.dotColor, centerX, centerY, radius, alpha, options.live);
     if (layout.text === null) {
       this.label.setVisible(false);
       return;

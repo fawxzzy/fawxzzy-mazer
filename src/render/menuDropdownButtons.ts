@@ -30,6 +30,11 @@ import {
 import { toCyberArcadeCssHex } from './cyberArcadeMaterial';
 import { themeIconColor } from '../theme/themes';
 import { resolveButtonIconPressedTextureKey } from './buttonIcons';
+import { drawPresenceDot } from './presenceCounterView';
+import {
+  LEGACY_PRESENCE_DOT_DIAMETER_PX,
+  resolveLegacyPresenceDotAlpha
+} from '../legacy-runtime/legacyPresenceCounterLayout';
 
 /** Invisible hit zones (alpha 0.001 so Phaser still hit-tests them); the colour is a theme token, never seen. */
 const HIT_ZONE_FILL = MENU_DROPDOWN_PANEL_FILL;
@@ -94,6 +99,8 @@ export interface MenuDropdownHost<TId extends string = LegacyMenuDropdownItemId>
   dismissed?(): void;
   /** Rows whose pick leaves the panel open (in-game Sound toggle, the first press of a two-tap row). */
   keepOpenOnSelect?(id: TId): boolean;
+  /** Colour of the live dot on the "<n> online" info row (default: the panel accent). */
+  readonly presenceDotColor?: number;
 }
 
 export interface MenuDropdownToggleOptions {
@@ -386,6 +393,11 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     const row = layout.rows[index]!;
     const rect = row.rect;
     const disabled = row.item.disabled === true;
+    // An info row (the "<n> online" status line) is full brightness but never interactive; it shows the live dot in
+    // the icon slot instead of an icon.
+    const info = row.item.info === true;
+    const inert = disabled || info;
+    const dotGraphics = info ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
     const background = scene.add.rectangle(
       rect.left + (rect.width / 2),
       rect.top + (rect.height / 2),
@@ -395,7 +407,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       HIT_ZONE_ALPHA
     );
     background.setDepth(MENU_DROPDOWN_ROW_DEPTH);
-    if (this.state.open && !disabled) {
+    if (this.state.open && !inert) {
       background.setInteractive({ useHandCursor: true });
     }
     const iconKey = this.host.textureKey(row.item.id);
@@ -427,7 +439,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       this.host.prepareText(state);
     }
     const setHighlight = (on: boolean): void => {
-      if (on && this.state.open && !disabled) {
+      if (on && this.state.open && !inert) {
         this.highlightIndex = index;
       } else if (!on && this.highlightIndex === index) {
         this.highlightIndex = null;
@@ -436,7 +448,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     background.on('pointerover', () => setHighlight(true));
     background.on('pointerout', () => setHighlight(false));
     background.on('pointerdown', () => {
-      if (this.state.open && !disabled) {
+      if (this.state.open && !inert) {
         this.pick(row.item.id);
       }
     });
@@ -447,15 +459,17 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       }
       const progress = this.progress(time);
       const offset = resolveLegacyMenuDropdownSlideOffset(progress);
-      const alpha = resolveLegacyMenuDropdownRowAlpha(progress, index) * (disabled ? LEGACY_MENU_DROPDOWN_DISABLED_ALPHA : 1);
+      const alpha = resolveLegacyMenuDropdownRowAlpha(progress, index, layout.rows.length) * (disabled ? LEGACY_MENU_DROPDOWN_DISABLED_ALPHA : 1);
       const lit = this.highlightIndex === index;
-      const key = `${alpha.toFixed(3)}|${offset}|${lit}`;
+      const dotAlpha = info ? resolveLegacyPresenceDotAlpha(true, time, this.host.reducedMotion()) : 1;
+      const key = `${alpha.toFixed(3)}|${offset}|${lit}|${dotAlpha.toFixed(2)}`;
       if (key === drawnKey) {
         return;
       }
       drawnKey = key;
       label.setPosition(row.labelLeft, row.centerY + offset)
-        .setColor(toCyberArcadeCssHex(lit ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND))
+        // An info row (the online count) is a status line, not a button: the same teal as a state word like "On".
+        .setColor(toCyberArcadeCssHex(lit || info ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND))
         .setAlpha(alpha)
         .setVisible(alpha > 0.01);
       state?.setPosition(row.stateRight, row.centerY + offset).setAlpha(alpha).setVisible(alpha > 0.01);
@@ -468,7 +482,14 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       }
       if (iconGraphics !== null) {
         iconGraphics.clear();
-        this.host.drawIcon?.(iconGraphics, row.item.id, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha, lit);
+        if (!info) {
+          this.host.drawIcon?.(iconGraphics, row.item.id, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha, lit);
+        }
+      }
+      if (dotGraphics !== null) {
+        dotGraphics.clear();
+        const radius = LEGACY_PRESENCE_DOT_DIAMETER_PX / 2;
+        drawPresenceDot(dotGraphics, this.host.presenceDotColor ?? MENU_DROPDOWN_ACCENT, row.iconCenterX, row.centerY + offset, radius, alpha * dotAlpha, true);
       }
     };
     updateFrame(this.host.now());
@@ -483,6 +504,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       destroy: () => {
         icon?.destroy();
         iconGraphics?.destroy();
+        dotGraphics?.destroy();
         state?.destroy();
         background.destroy();
         label.destroy();

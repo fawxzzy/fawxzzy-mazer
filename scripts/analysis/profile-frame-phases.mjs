@@ -46,7 +46,7 @@ const SCENE_METHODS = [
   'update', 'drawDynamicBoard', 'drawLegacyContinuousPlayTrail', 'drawTrailCanvasSegments', 'drawPlayerGlowCanvas',
   'drawLegacyBleedOffGlow', 'drawLegacyEdgeLasers', 'drawLegacyEdgeMarkers', 'fillLegacyPlayerMarkerTile',
   'fillPlayDynamicMarkerTile', 'drawHud', 'drawStaticBoard', 'drawBoardPaths', 'drawBackdrop', 'drawLegacyLevelAnnouncer',
-  'drawLegacyMenuPresenceCounter', 'drawLegacyHazardGateLayer'
+  'drawLegacyHazardGateLayer'
 ];
 
 const INSTRUMENT = (methods) => {

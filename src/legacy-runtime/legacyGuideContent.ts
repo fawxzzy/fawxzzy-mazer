@@ -221,15 +221,15 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
     heading: 'Online',
     icon: {
       badge: 'circle',
-      boardDraw: { module: 'src/scenes/MenuScene.ts', symbol: 'drawLegacyPresenceGlyphWord' },
+      boardDraw: { module: 'src/render/presenceCounterView.ts', symbol: 'drawPresenceDot' },
       chipDraw: null,
       glyph: 'online-count',
       lane: null,
-      reasonId: 'online-count-calls-menu-counter-chip-draw',
+      reasonId: 'online-count-calls-menu-row-presence-dot-draw',
       status: 'shared-with-board'
     },
     id: 'online',
-    text: 'The dot and number at the top left show how many players are online right now.'
+    text: 'The last Menu row, with the glowing dot, shows how many players are online right now.'
   },
   {
     heading: 'Menu',
@@ -243,7 +243,7 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
       status: 'shared-with-board'
     },
     id: 'menu',
-    text: 'Top right: Settings (Dark mode), Guide, Sound, Profile, Leaderboard.'
+    text: 'Top right: Sound, Profile, Leaderboard, Guide, Settings (Dark mode) last.'
   },
   {
     heading: 'In a maze',
@@ -282,7 +282,7 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
  */
 export const LEGACY_GUIDE_HELP_MENU_ROW: LegacyGuideRow = Object.freeze({
   ...LEGACY_GUIDE_ROWS.find((row) => row.id === 'menu')!,
-  text: 'Top right: Settings (Dark mode), Guide, Help, Sound, Profile, Leaderboard.'
+  text: 'Top right: Sound, Profile, Leaderboard, Guide, Help, Settings (Dark mode) last.'
 });
 
 export const LEGACY_GUIDE_HELP_ROW: LegacyGuideRow = Object.freeze<LegacyGuideRow>({

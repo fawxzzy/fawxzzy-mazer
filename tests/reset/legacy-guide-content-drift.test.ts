@@ -46,6 +46,7 @@ import { LEGACY_MENU_DROPDOWN_ITEMS } from '../../src/legacy-runtime/legacyMenuD
 import { buildLegacyMenuRows } from '../../src/legacy-runtime/legacyMenuRows';
 import { HELP_SCREEN_BUILD_DEFAULT } from '../../src/legacy-runtime/legacyHelpFlag';
 import { LEGACY_PLAY_MENU_LABELS, LEGACY_PLAY_MENU_ROW_IDS } from '../../src/legacy-runtime/legacyPlayMenu';
+import * as presenceCounterView from '../../src/render/presenceCounterView';
 import * as sparkPlayerSkin from '../../src/render/sparkPlayerSkin';
 import { TRAIL_LIMIT } from '../../src/render/trailLengthLimit';
 
@@ -71,6 +72,7 @@ const exportsOf = (module: string): Record<string, unknown> | null => {
   if (module === 'src/render/edgeMarkers.ts') return edgeMarkers as Record<string, unknown>;
   if (module === 'src/render/sparkPlayerSkin.ts') return sparkPlayerSkin as Record<string, unknown>;
   if (module === 'src/render/menuDropdownArt.ts') return menuDropdownArt as Record<string, unknown>;
+  if (module === 'src/render/presenceCounterView.ts') return presenceCounterView as Record<string, unknown>;
   if (module === 'src/render/bleedGateRenderer.ts') return bleedGateRenderer as Record<string, unknown>;
   return null;
 };
@@ -496,9 +498,12 @@ describe('the scene paints exactly what the guide data declares', () => {
     expect(icon).toContain('drawBleedGatePlan(graphics, resolveBleedGateDrawPlan({');
     // levels: the dot-matrix wordmark chip renderer, same as the level announcer.
     expect(icon).toContain('this.drawLegacyGlyphWordTileBlock(graphics, layout, 0, 1, 1, false)');
-    // online: the Guide icon is a chip-word sample; the counter itself is the web-style dot + text (MAZER-UI-033).
-    expect(icon).toContain("this.drawLegacyPresenceGlyphWord(graphics, '12',");
-    expect(method('private drawLegacyMenuPresenceCounter(time: number): void')).toContain('view.draw(this.boardDynamicGraphics');
+    // online (Zac 2026-12-03): the Guide icon is the presence dot the last "<n> online" Menu row draws, from the one
+    // shared helper; the header counter it used to sample is gone.
+    expect(icon).toContain('drawPresenceDot(graphics, LEGACY_PRESENCE_CHIP_FILL,');
+    expect(read('src/render/presenceCounterView.ts')).toContain('export const drawPresenceDot = (');
+    expect(read('src/render/menuDropdownButtons.ts')).toContain('drawPresenceDot(dotGraphics,');
+    expect(read('src/scenes/MenuScene.ts')).not.toContain('drawLegacyMenuPresenceCounter');
     // you: the board's own Spark draw (src/render/sparkPlayerSkin.ts: ping, keyline, four facets), frozen for the icon,
     // the same function fillLegacyPlayerMarkerTile calls for the human player and for the menu demo's AI.
     expect(method('private drawLegacyOptionsGuidePlayerGlyph(')).toContain('drawSparkPlayer(graphics, frame, {');
