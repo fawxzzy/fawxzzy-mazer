@@ -6,8 +6,10 @@ import {
   mazerUpdateReady,
   resolveMenuUpdateReadyShown,
   resolveUpdateReadyLabEnabled,
+  shouldUpdateReadyRebuildMenu,
   type UpdateReadyLabStorage
 } from '../../src/legacy-runtime/legacyUpdateReady';
+import type { LegacyOverlayKind, LegacyRuntimeMode } from '../../src/legacy-runtime/legacyOverlayRouting';
 import {
   LEGACY_MENU_ROW_LABELS,
   LEGACY_MENU_ROW_SEMANTIC_ACTIONS,
@@ -82,6 +84,47 @@ describe('update-ready state (MAZER-PWA-009)', () => {
     expect(resolveMenuUpdateReadyShown({ panelShown: true, previous: false, ready: true })).toBe(false);
     expect(resolveMenuUpdateReadyShown({ panelShown: true, previous: true, ready: true })).toBe(true);
     expect(resolveMenuUpdateReadyShown({ panelShown: false, previous: true, ready: false })).toBe(false);
+  });
+
+  test('the signal rebuilds the UI only on the bare main menu: never mid-run, in the pause, or under an overlay', () => {
+    const overlays: LegacyOverlayKind[] = ['none', 'options', 'pause', 'auth', 'confirm-progression-reset', 'leaderboard', 'mode-select'];
+    for (const overlay of overlays) {
+      expect(shouldUpdateReadyRebuildMenu({ mode: 'menu', overlay })).toBe(overlay === 'none');
+      expect(shouldUpdateReadyRebuildMenu({ mode: 'play', overlay })).toBe(false);
+    }
+  });
+
+  test('a signal that lands while the UI must not rebuild still shows the row and badge at the next rebuild', () => {
+    // The scene's subscription, modelled: dirty only when the guard allows; closeOverlay()/enterMenuMode() always dirty.
+    const scene: { mode: LegacyRuntimeMode; overlay: LegacyOverlayKind; uiDirty: boolean } = { mode: 'play', overlay: 'none', uiDirty: false };
+    const state = createUpdateReadyState({ reload: vi.fn() });
+    state.subscribe(() => {
+      if (shouldUpdateReadyRebuildMenu(scene)) scene.uiDirty = true;
+    });
+    const rebuildMainMenu = (previous: boolean) => {
+      const shown = resolveMenuUpdateReadyShown({ panelShown: false, previous, ready: state.isReady() });
+      return { badge: shown, ids: resolveLegacyMenuRowIds('main', { updateReady: shown }) };
+    };
+    // Mid-run (and in the pause): no rebuild.
+    scene.overlay = 'pause';
+    state.markReady('service-worker');
+    expect(scene.uiDirty).toBe(false);
+    // Back on the menu (enterMenuMode dirties the UI): the row leads and the badge shows.
+    scene.mode = 'menu';
+    scene.overlay = 'none';
+    scene.uiDirty = true;
+    expect(rebuildMainMenu(false)).toEqual({ badge: true, ids: expect.arrayContaining(['update']) });
+    expect(rebuildMainMenu(false).ids[0]).toBe('update');
+
+    // Same with an overlay open in menu mode, then closed.
+    const other = createUpdateReadyState({ reload: vi.fn() });
+    const menuScene: { mode: LegacyRuntimeMode; overlay: LegacyOverlayKind; uiDirty: boolean } = { mode: 'menu', overlay: 'options', uiDirty: false };
+    other.subscribe(() => {
+      if (shouldUpdateReadyRebuildMenu(menuScene)) menuScene.uiDirty = true;
+    });
+    other.markReady('service-worker');
+    expect(menuScene.uiDirty).toBe(false);
+    expect(other.isReady()).toBe(true);
   });
 });
 

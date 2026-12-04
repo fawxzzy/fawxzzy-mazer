@@ -10,7 +10,7 @@ import { createUpdateReadyState } from '../../src/legacy-runtime/legacyUpdateRea
 // MAZER-PWA-009: the "Update ready" signal is the MAZER-PWA-006 deferred-update moment. These drive the real lifecycle
 // with a fake navigator.serviceWorker (an EventTarget firing 'controllerchange'); the real browser hook is checked live.
 
-const fakeServiceWorkerPage = (options: { controlledAtBoot: boolean; onUpdatePending?: () => void }) => {
+const fakeServiceWorkerPage = (options: { controlledAtBoot: boolean; onUpdatePending?: (reloadNow: () => void) => void }) => {
   const serviceWorker = new EventTarget();
   const page = { hidden: false, idle: false };
   const visibility = new EventTarget();
@@ -92,6 +92,22 @@ describe('update-ready signal from the service worker lifecycle (MAZER-PWA-009)'
     expect(sw.reload).toHaveBeenCalledOnce();
   });
 
+  test('a tap on the row through reloadNow reloads once; the still-armed hidden listener never reloads again', () => {
+    const captured: { reloadNow: (() => void) | null } = { reloadNow: null };
+    const sw = fakeServiceWorkerPage({ controlledAtBoot: true, onUpdatePending: (now) => { captured.reloadNow = now; } });
+    sw.controllerChange();
+    const reloadNow = captured.reloadNow;
+    if (!reloadNow) throw new Error('onUpdatePending got no reloadNow');
+    reloadNow();
+    expect(sw.reload).toHaveBeenCalledOnce();
+    // The unloading document fires visibilitychange(hidden) while the menu is idle: no second reload.
+    sw.page.hidden = true;
+    sw.page.idle = true;
+    sw.visibilityChange();
+    reloadNow();
+    expect(sw.reload).toHaveBeenCalledOnce();
+  });
+
   test('without deferReload (immediate reload) there is no signal', () => {
     const onUpdatePending = vi.fn();
     const reload = vi.fn();
@@ -118,11 +134,11 @@ describe('update-ready signal from the service worker lifecycle (MAZER-PWA-009)'
     expect(register).not.toHaveBeenCalled();
     const main = readFileSync(resolve(process.cwd(), 'src/boot/main.ts'), 'utf8').replace(/\r\n/g, '\n');
     const guard = main.indexOf("if (!isLocalhostRuntime() && 'serviceWorker' in navigator) {\n    installMazerServiceWorkerControllerReload({");
-    const hook = main.indexOf("onUpdatePending: () => mazerUpdateReady.markReady('service-worker')");
+    const hook = main.indexOf("onUpdatePending: (reloadNow) => {\n        lifecycleReloadNow = reloadNow;\n        mazerUpdateReady.markReady('service-worker');");
     expect(guard).toBeGreaterThan(-1);
     expect(hook).toBeGreaterThan(guard);
     expect(main.indexOf('\nconst boot = async', guard)).toBeGreaterThan(hook);
-    // The row's tap reloads through the same window.location.reload the deferred reload uses.
-    expect(main).toContain('bindMazerUpdateReadyReload(() => window.location.reload());');
+    // The row's tap reloads through the lifecycle's reloadNow on a real update (one reload, P3-1), plain reload in the lab.
+    expect(main).toContain('bindMazerUpdateReadyReload(() => (lifecycleReloadNow ?? (() => window.location.reload()))());');
   });
 });

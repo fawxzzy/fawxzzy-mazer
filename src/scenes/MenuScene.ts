@@ -376,7 +376,11 @@ import {
 } from '../legacy-runtime/legacyMenuRows';
 import { createLegacyFeedbackLauncher } from '../legacy-runtime/legacyFeedbackLauncher';
 import { createLegacyHelpLauncher } from '../legacy-runtime/legacyHelpLauncher';
-import { mazerUpdateReady, resolveMenuUpdateReadyShown } from '../legacy-runtime/legacyUpdateReady';
+import {
+  mazerUpdateReady,
+  resolveMenuUpdateReadyShown,
+  shouldUpdateReadyRebuildMenu
+} from '../legacy-runtime/legacyUpdateReady';
 import { createLegacyRatingPromptGate, type LegacyRatingPromptStep } from '../legacy-runtime/legacyRatingPrompt';
 import { LegacyMenuDropdownController, type MenuDropdownHost } from '../render/menuDropdownButtons';
 import {
@@ -2650,8 +2654,14 @@ export class MenuScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.feedbackLauncher.destroy());
     this.helpLauncher.activate();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.helpLauncher.destroy());
-    // MAZER-PWA-009: a new version starts waiting -> rebuild, so the main menu shows the row and badge (a run shows none).
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, mazerUpdateReady.subscribe(() => { this.uiDirty = true; }));
+    // MAZER-PWA-009: a new version starts waiting -> rebuild, so the main menu shows the row and badge. Only on the bare
+    // main menu: a run, the pause or an open overlay is never rebuilt mid-gesture; closeOverlay() and enterMenuMode()
+    // rebuild later and pick the ready state up then.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, mazerUpdateReady.subscribe(() => {
+      if (shouldUpdateReadyRebuildMenu({ mode: this.mode, overlay: this.overlay })) {
+        this.uiDirty = true;
+      }
+    }));
     this.modeSelectLayer.activate();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.modeSelectLayer.destroy());
     this.time.delayedCall(1200, () => this.modeSelectLayer.prefetch());

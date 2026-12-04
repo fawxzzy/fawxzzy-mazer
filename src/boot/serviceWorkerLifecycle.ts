@@ -32,9 +32,10 @@ export interface MazerServiceWorkerControllerReloadRuntime {
    * MAZER-PWA-009: called ONCE when a deferred update starts waiting (an update on an already-controlled page that did
    * not reload at once), never for the first install and never when `deferReload` is absent (that reloads at once).
    * Boot/main.ts forwards it to legacyUpdateReady.ts so the main menu can offer "Update ready". A throw here is
-   * swallowed: the deferred reload above keeps working regardless.
+   * swallowed: the deferred reload above keeps working regardless. `reloadNow` is the player's "load it now" path: it
+   * marks the update applied before reloading, so the still-armed hidden listener cannot fire a second reload.
    */
-  onUpdatePending?: () => void;
+  onUpdatePending?: (reloadNow: () => void) => void;
 }
 
 /** Same-origin paths the worker's boot-art runtime cache covers; keep in step with vite.config.ts (a test pins it). */
@@ -106,7 +107,13 @@ export const installMazerServiceWorkerControllerReload = (
     tryReload();
     if (!reloaded) {
       try {
-        runtime.onUpdatePending?.();
+        runtime.onUpdatePending?.(() => {
+          if (reloaded) {
+            return;
+          }
+          reloaded = true;
+          runtime.reload();
+        });
       } catch {
         // The notice is extra; the deferred reload must not depend on it.
       }

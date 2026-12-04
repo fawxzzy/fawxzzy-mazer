@@ -17,6 +17,7 @@
 // Pure: no Phaser, no DOM globals in the model. The reload is an injected runtime; storage access is inside try/catch.
 
 import { isLegacyLevelPreviewRoute } from './legacyLevelPreview';
+import type { LegacyOverlayKind, LegacyRuntimeMode } from './legacyOverlayRouting';
 
 export type UpdateReadySource = 'service-worker' | 'lab';
 
@@ -90,6 +91,17 @@ export const resolveMenuUpdateReadyShown = (input: {
   readonly panelShown: boolean;
   readonly previous: boolean;
 }): boolean => (input.panelShown ? input.previous : input.ready);
+
+/**
+ * Whether the update signal should rebuild the Menu scene's UI right now: only on the bare main menu. During a run, in
+ * the in-game pause, or with an overlay open (an Options slider drag, a leaderboard scroll) a rebuild would tear the UI
+ * down mid-gesture, the same hazard the online row guards against. Nothing is lost: ready stays true, and closeOverlay()
+ * and the return to the menu both rebuild, which is when the row and badge appear.
+ */
+export const shouldUpdateReadyRebuildMenu = (input: {
+  readonly mode: LegacyRuntimeMode;
+  readonly overlay: LegacyOverlayKind;
+}): boolean => input.mode === 'menu' && input.overlay === 'none';
 
 // ---- lab switch (?lab=update-ready), the legacyHelpFlag.ts shape
 
