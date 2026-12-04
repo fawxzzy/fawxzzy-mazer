@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_461723cceb01",
+  "export_id": "pbe_mazer_owner_registry_9b673ec589f1",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:461723cceb0180aa85b88daaa7b180b901bb2c14011a475abb6f42207ac2deb2",
-  "generated_at": "2026-12-04T00:59:18.000Z",
+  "source_revision": "sha256:9b673ec589f1dbf683fe26e0da72e8e217070729a9e1bd863cc37a1dfba40d1e",
+  "generated_at": "2026-12-04T01:56:58.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:b02c0bb9f51f54980e281fff30800d0d730ef0c45fc7ad2e06616719ac3db5a6",
-      "observed_at": "2026-12-04T00:59:18.000Z"
+      "revision": "sha256:d939bcf3f8d6116fcd10a6869a5b9ee80b7088bb22c6589369cc36dce71133d9",
+      "observed_at": "2026-12-04T01:56:58.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:82a0a1b17b745ed0be10a92aa48f13ca3780519849e4d94e758a61c3cc90aee8",
-      "observed_at": "2026-12-04T00:59:18.000Z"
+      "observed_at": "2026-12-04T01:56:58.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-04T00:59:18.000Z"
+      "observed_at": "2026-12-04T01:56:58.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-04T00:59:18.000Z"
+      "observed_at": "2026-12-04T01:56:58.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-04T00:59:18.000Z"
+      "observed_at": "2026-12-04T01:56:58.000Z"
     }
   ],
   "cards": [
@@ -9261,6 +9261,57 @@
       }
     },
     {
+      "idempotency_key": "pbk_mazer_mazer-perf-018_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-PERF-018",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Star-dust trail draws only the last 25 steps; a step back is written, not wiped",
+        "description": "The star-dust trail was the one cost that grew with a level. It now draws only the newest 25 tiles of the walked route, and stepping back writes star dust at the player end instead of wiping it, so the far end never redraws an old tile. A diagnostics memo, an op-budget guard and the Guide and first-time card copy went with it. Board update 2026-12-04: Live: the trail is the last 25 steps and a step back is written (steps trail), with the 25-tile limit and the diagnostics memo with its op-budget guard. Headless only; owner phone check pending. PR #761 merged (e2bf49e7), PR #762 merged (7effa7fa), PR #766 merged (2da19dae). Deployed: production build nsy4twty3. Checked only in headless Chromium, not on a real phone.",
+        "card_type": "reliability",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-04T01:56:58.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PERF-018",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PERF-018",
+        "source_status": "current",
+        "source_updated_at": "2026-12-04T01:56:58.000Z"
+      },
+      "content": {
+        "summary": "The star-dust trail was the one cost that grew with a level. It now draws only the newest 25 tiles of the walked route, and stepping back writes star dust at the player end instead of wiping it, so the far end never redraws an old tile. A diagnostics memo, an op-budget guard and the Guide and first-time card copy went with it. Board update 2026-12-04: Live: the trail is the last 25 steps and a step back is written (steps trail), with the 25-tile limit and the diagnostics memo with its op-budget guard. Headless only; owner phone check pending. PR #761 merged (e2bf49e7), PR #762 merged (7effa7fa), PR #766 merged (2da19dae). Deployed: production build nsy4twty3. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The star-dust trail was the one cost that grew with a level. It now draws only the newest 25 tiles of the walked route, and stepping back writes star dust at the player end instead of wiping it, so the far end never redraws an old tile. A diagnostics memo, an op-budget guard and the Guide and first-time card copy went with it. Board update 2026-12-04: Live: the trail is the last 25 steps and a step back is written (steps trail), with the 25-tile limit and the diagnostics memo with its op-budget guard. Headless only; owner phone check pending. PR #761 merged (e2bf49e7), PR #762 merged (7effa7fa), PR #766 merged (2da19dae). Deployed: production build nsy4twty3. Checked only in headless Chromium, not on a real phone.",
+        "acceptance_criteria": [
+          "The drawn trail never exceeds the newest 25 tiles of the route however long the level history grows, with no jump or dark ring at the old end",
+          "Stepping back writes star dust at the player end; going back and forth between two tiles stacks the whole trail under the player and the far end does not redraw an old tile",
+          "Owner confirms on a real phone, at a fractional screen scale, that the trail, its fade at the old end and the back-and-forth look are right"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
       "idempotency_key": "pbk_mazer_mazer-prog-001_v1",
       "record_kind": "project-work",
       "record_status": "active",
@@ -18061,9 +18112,9 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 346,
-    "exported_public_card_count": 346,
-    "exported_open_card_count": 129,
+    "stable_identity_count": 347,
+    "exported_public_card_count": 347,
+    "exported_open_card_count": 130,
     "exported_completed_card_count": 85,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,

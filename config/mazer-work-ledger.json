@@ -5915,6 +5915,34 @@
       "verify": [],
       "lane": null,
       "filesHint": []
+    },
+    "MAZER-PERF-018": {
+      "evidence": {
+        "prs": [
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 761,
+            "mergedSha": "e2bf49e794a381102c1973034bc9dd5c9d906717"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 762,
+            "mergedSha": "7effa7fa90def33347f7927d50b87f7cc273bac8"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 766,
+            "mergedSha": "2da19dae1cdde2b943f36257767e09e42a2126ba"
+          }
+        ],
+        "headless": true,
+        "deviceChecked": false,
+        "deployedBuild": "nsy4twty3"
+      },
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
     }
   }
 }

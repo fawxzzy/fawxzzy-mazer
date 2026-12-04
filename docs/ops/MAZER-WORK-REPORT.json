@@ -3,21 +3,21 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-04T00:59:18.000Z",
+    "registryUpdatedAt": "2026-12-04T01:56:58.000Z",
     "boardSync": {
-      "at": "2026-12-04T00:59:18.000Z",
-      "appliedEventCount": 589,
-      "lastEventId": "decd6b4b850d"
+      "at": "2026-12-04T01:56:58.000Z",
+      "appliedEventCount": 591,
+      "lastEventId": "6d562783f747"
     }
   },
   "counters": {
-    "total": 346,
-    "open": 129,
+    "total": 347,
+    "open": 130,
     "completed": 193,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 77,
+      "in-review": 78,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
@@ -3248,6 +3248,14 @@
       "note": ""
     },
     {
+      "id": "MAZER-PERF-018",
+      "title": "Star-dust trail draws only the last 25 steps; a step back is written, not wiped",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#761, #762, #766",
+      "note": ""
+    },
+    {
       "id": "MAZER-PWA-008",
       "title": "iOS launch image is a flat dark panel: no icon-only screen, no flicker",
       "status": "review",
@@ -5257,6 +5265,10 @@
       "sub": null
     },
     "MAZER-PWA-008": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-PERF-018": {
       "bucket": "in-review",
       "sub": null
     }
