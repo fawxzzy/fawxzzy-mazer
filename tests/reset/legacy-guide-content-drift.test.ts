@@ -224,9 +224,12 @@ describe('guide copy only names things that exist', () => {
     expect(MENU_SCENE).toContain('const tailTrim = resolveTrailTailTrim(resampledVertices, geometry.totalLength, tileSize);');
   });
 
-  test('Trail row: the copy says stepping back wipes the trail, and the scene draws the walked trail (2026-11-25)', () => {
-    expect(row('trail').text).toMatch(/step back to wipe it/);
-    expect(sceneMethod('private computeLegacyPlayPerfectPathTrail(')).toContain('resolveLegacyWalkedTrail(this.trail, this.player)');
+  test('Trail row: the copy says back-steps are drawn too, and the scene draws the steps trail with nothing un-written (2026-12-03)', () => {
+    // Zac 2026-12-03 picked "last 25 steps": a step back is written like any other step, so the old "step back to wipe it"
+    // would now be false. The route rule itself is pinned in tests/reset/legacy-steps-trail.test.ts.
+    expect(row('trail').text).toMatch(/back-steps too/);
+    expect(row('trail').text).not.toMatch(/wipe/);
+    expect(sceneMethod('private computeLegacyPlayPerfectPathTrail(')).toContain('resolveLegacyStepsTrail(this.trail, this.player)');
   });
 
   test('Trail row names the Settings toggle by its live label, and no Guide row names a removed setting', () => {

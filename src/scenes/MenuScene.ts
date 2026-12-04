@@ -337,7 +337,7 @@ import {
   type LegacyPlayMoveFlags,
   type LegacyPlayPointerStart
 } from '../legacy-runtime/legacyPlayStep';
-import { resolveLegacyWalkedTrail } from '../legacy-runtime/legacyWalkedTrail';
+import { resolveLegacyStepsTrail } from '../legacy-runtime/legacyStepsTrail';
 import {
   LegacyDirectionalIntentResolver,
   resolveLegacyCardinalDirectionsFromVector,
@@ -2386,7 +2386,7 @@ export class MenuScene extends Phaser.Scene {
   // drawLegacyContinuousPlayTrail call in play mode; null until the first
   // one runs (or if the trail is empty/off-screen that frame).
   private lastTrailPerfDiagnostics: LegacyTrailPerfDiagnostics | null = null;
-  // MAZER-PERF-002: the walked trail's route is memoised per (maze, trail, player), and the trail canvas is rebuilt only when
+  // MAZER-PERF-002: the steps trail's route is memoised per (maze, trail, player), and the trail canvas is rebuilt only when
   // its picture can differ (src/render/trailPerfectPathCache.ts, trailRedrawGate.ts).
   private readonly trailPerfectPathCache = new TrailPerfectPathCache();
   private trailDrawRecord: TrailDrawRecord | null = null;
@@ -9588,12 +9588,12 @@ export class MenuScene extends Phaser.Scene {
     return resolveWrapEndStationIds(this.resolveBleedOffDockVisualEligibility(), this.maze);
   }
 
-  // Play mode's drawn trail (MAZER trail walked path, owner 2026-11-25): the path the player actually walked, built
-  // from this.trail (one tile per accepted move; Trail Fade keeps the newest moves only, so the oldest kept move is the
-  // origin). It unwrites only when the player steps back onto the tile it came from; loops and self-crossings keep both
-  // passes, and wrap crossings stay non-adjacent pairs that the path builder splits (navigationCoreTrail.ts). It used to
-  // be the shortest route over the visited tiles, which jumped across loops. Rule and edge cases:
-  // src/legacy-runtime/legacyWalkedTrail.ts. Memoised by route identity (trailPerfectPathCache.ts).
+  // Play mode's drawn trail (owner 2026-11-25 walked path; 2026-12-03 "last 25 steps"): the steps the player took, built
+  // from this.trail (one tile per accepted move). A step back is written like any other step, nothing is un-written, so
+  // the trim to the newest 25 tiles (trailLengthLimit.ts) shows the last 25 steps and going back and forth stacks the
+  // trail under the player. Loops and self-crossings keep both passes, and wrap crossings stay non-adjacent pairs that the
+  // path builder splits (navigationCoreTrail.ts). Rule and edge cases: src/legacy-runtime/legacyStepsTrail.ts. Memoised
+  // by route identity (trailPerfectPathCache.ts).
   private resolveLegacyPlayPerfectPathTrail(): LegacyPoint[] {
     return this.trailPerfectPathCache.resolve(
       this.maze,
@@ -9604,7 +9604,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private computeLegacyPlayPerfectPathTrail(): LegacyPoint[] {
-    return resolveLegacyWalkedTrail(this.trail, this.player);
+    return resolveLegacyStepsTrail(this.trail, this.player);
   }
 
   private drawDynamicBoard(time: number): void {
@@ -9625,10 +9625,10 @@ export class MenuScene extends Phaser.Scene {
     // resolveLegacyPlayPerfectPathTrail only ever reads this.maze/this.trail/
     // this.player -- the exact same shared fields the menu demo AI already
     // populates every step, so it was never actually play-specific, just
-    // wired to only run there. Both surfaces draw the same walked trail
-    // (legacyWalkedTrail.ts: the path actually walked, unwritten only by
-    // stepping back along it), so the menu demo's walker, dead-end backtracks
-    // included, gets play's exact trail behavior, as asked.
+    // wired to only run there. Both surfaces draw the same steps trail
+    // (legacyStepsTrail.ts: the steps actually taken, back-steps included),
+    // so the menu demo's walker, dead-end backtracks included, gets play's
+    // exact trail behavior, as asked.
     // resolveLegacyMenuDeconstructTrailAlpha only reads menuStaticDrawLifecyclePhase
     // (shared by both surfaces, "menu" in the name is just legacy) -- it was
     // gated to menu mode here for no reason tied to the function itself, which
@@ -10571,8 +10571,8 @@ export class MenuScene extends Phaser.Scene {
     }
     const resampledVertices = resampleTrailVertices(geometry.vertices, LEGACY_PLAY_TRAIL_RESAMPLE_INTERVAL_PX);
     // Trail length limit (src/render/trailLengthLimit.ts, Zac 2026-12-03: newest 25 tiles): null while the route is not
-    // longer than the limit, so a short trail is drawn exactly as before. Only what is DRAWN is trimmed (history, walked
-    // trail, palette head and the redraw gate keep the whole route). Kept vertices keep their absolute distances (colour,
+    // longer than the limit, so a short trail is drawn exactly as before. Only what is DRAWN is trimmed (history, steps
+    // route, palette head and the redraw gate keep the whole route). Kept vertices keep their absolute distances (colour,
     // sparkles, taper unchanged).
     const tailTrim = resolveTrailTailTrim(resampledVertices, geometry.totalLength, tileSize);
     const vertices = tailTrim ? tailTrim.vertices : resampledVertices;
