@@ -115,7 +115,7 @@ const readUpdateReadyLabFromWindow = (): boolean => {
     search = window.location.search;
     storage = window.localStorage;
   } catch {
-    // Storage or location blocked: no lab switch.
+    // Location or storage blocked: storage is only used to remove the stale remembered value.
   }
   return resolveUpdateReadyLabEnabled({ search, storage });
 };
@@ -296,7 +296,7 @@ const boot = async (): Promise<void> => {
   // Phaser rasterizes Text once, so the face must be ready before the first
   // Text exists. Bounded (MAZER_FONT_READY_TIMEOUT_MS): never throws, never hangs.
   await uiFontReady;
-  // MAZER-PWA-009: the "Update ready" row reloads through here; ?lab=update-ready (remembered, ?lab=off clears) forces
+  // MAZER-PWA-009: the "Update ready" row reloads through here; ?lab=update-ready (this load only, never stored) forces
   // the ready state so QA and a phone can see the row and badge without a real deploy. Before the game exists, so the
   // first main menu already shows it.
   bindMazerUpdateReadyReload(() => (lifecycleReloadNow ?? (() => window.location.reload()))());
