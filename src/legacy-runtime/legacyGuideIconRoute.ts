@@ -1,7 +1,7 @@
 /**
  * Guide icon route: the Guide sheet's icons for every board thing come from the ONE mechanic icon registry
  * (src/render/mechanicIcons.ts), the same images the in-flow notice and the coach mark show, drawn by the board's own
- * painters. Glyphs with no board thing (Move, Levels, Online, Menu, In a maze, Sound, Sentry, Hunter) keep the scene's
+ * painters. Glyphs with no board thing (Move, Levels, Online, Menu, Update, In a maze, Sound, Sentry, Hunter) keep the scene's
  * own guide draw (MenuScene.drawLegacyGuideIcon).
  *
  * For goal, start, player, trail, wrap and switch the registry reproduces MenuScene's guide draw call for call

@@ -43,10 +43,11 @@ import * as boardTileBake from '../../src/render/boardTileBake';
 import * as edgeMarkers from '../../src/render/edgeMarkers';
 import * as menuDropdownArt from '../../src/render/menuDropdownArt';
 import { LEGACY_MENU_DROPDOWN_ITEMS } from '../../src/legacy-runtime/legacyMenuDropdown';
-import { buildLegacyMenuRows } from '../../src/legacy-runtime/legacyMenuRows';
+import { LEGACY_MENU_ROW_LABELS, buildLegacyMenuRows, resolveLegacyMenuRowIds } from '../../src/legacy-runtime/legacyMenuRows';
 import { HELP_SCREEN_BUILD_DEFAULT } from '../../src/legacy-runtime/legacyHelpFlag';
 import { LEGACY_PLAY_MENU_LABELS, LEGACY_PLAY_MENU_ROW_IDS } from '../../src/legacy-runtime/legacyPlayMenu';
 import * as presenceCounterView from '../../src/render/presenceCounterView';
+import * as updateReadyArt from '../../src/render/updateReadyArt';
 import * as sparkPlayerSkin from '../../src/render/sparkPlayerSkin';
 import { TRAIL_LIMIT } from '../../src/render/trailLengthLimit';
 
@@ -74,12 +75,13 @@ const exportsOf = (module: string): Record<string, unknown> | null => {
   if (module === 'src/render/menuDropdownArt.ts') return menuDropdownArt as Record<string, unknown>;
   if (module === 'src/render/presenceCounterView.ts') return presenceCounterView as Record<string, unknown>;
   if (module === 'src/render/bleedGateRenderer.ts') return bleedGateRenderer as Record<string, unknown>;
+  if (module === 'src/render/updateReadyArt.ts') return updateReadyArt as Record<string, unknown>;
   return null;
 };
 
 describe('guide structure', () => {
   test('rows are unique, ordered and short enough to wrap in two lines at 14px on 320 wide', () => {
-    expect(LEGACY_GUIDE_ROWS.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'menu-play', 'sound']);
+    expect(LEGACY_GUIDE_ROWS.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update', 'menu-play', 'sound']);
     expect(new Set(LEGACY_GUIDE_ROWS.map((r) => r.id)).size).toBe(LEGACY_GUIDE_ROWS.length);
     for (const r of LEGACY_GUIDE_ROWS) {
       expect(r.heading.length, r.id).toBeLessThanOrEqual(12);
@@ -454,9 +456,9 @@ describe('guide icons are tied to the draw functions the board uses', () => {
     }
   });
 
-  test('Chip wiring closed every chip-wiring todo: goal, start, you, trail, wrap, bleed-gate, modes, online and menu share a board draw; move and sound are guide-local', () => {
+  test('Chip wiring closed every chip-wiring todo: goal, start, you, trail, wrap, bleed-gate, modes, online, menu and update share a board draw; move and sound are guide-local', () => {
     const byStatus = (status: string): string[] => LEGACY_GUIDE_ROWS.filter((r) => r.icon.status === status).map((r) => r.id);
-    expect(byStatus('shared-with-board')).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu']);
+    expect(byStatus('shared-with-board')).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update']);
     expect(byStatus('guide-local')).toEqual(['move', 'menu-play', 'sound']);
     expect(byStatus('todo-wiring')).toEqual([]);
     expect(LEGACY_GUIDE_ROWS.filter((r) => r.icon.lane === 'chip-wiring').map((r) => r.id)).toEqual([]);
@@ -483,7 +485,7 @@ describe('the scene paints exactly what the guide data declares', () => {
   test('icons declared shared-with-board call the board draw function itself, not a copy', () => {
     const icon = method('\n  drawLegacyGuideIcon(');
     const shared = LEGACY_GUIDE_ROWS.filter((r) => r.icon.status === 'shared-with-board');
-    expect(shared.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu']);
+    expect(shared.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update']);
     // goal and start: one helper that paints a chip tile and then calls drawBoardMarkers itself.
     expect(icon).toContain("this.drawLegacyGuideBoardMarker(graphics, 'goal',");
     expect(icon).toContain("this.drawLegacyGuideBoardMarker(graphics, 'start',");
@@ -563,7 +565,7 @@ describe('Help rows (MAZER-ONB-001 family, only while the Help flag is on)', () 
   });
 
   test('flag on: the Menu row names Help and a Help row follows "In a maze"; nothing else moves', () => {
-    expect(withHelp.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'menu-play', 'help', 'sound']);
+    expect(withHelp.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update', 'menu-play', 'help', 'sound']);
     expect(withHelp.find((r) => r.id === 'menu')).toBe(LEGACY_GUIDE_HELP_MENU_ROW);
     expect(withHelp.find((r) => r.id === 'help')).toBe(LEGACY_GUIDE_HELP_ROW);
     expect(buildLegacyGuideSheetModel('pause', { help: true }).rows).toBe(withHelp);
@@ -633,11 +635,45 @@ describe('guide glossary copy (Guide option C, 2026-11-23)', () => {
     expect(play.length).toBeLessThanOrEqual(90);
   });
 
-  test('the glossary grid is four tiles across: 12 rows fill 3 lines, all 16 (hazards on) fill 4', async () => {
+  test('the glossary grid is four tiles across: 13 rows fill 4 lines, all 17 (hazards on) fill 5', async () => {
     const painter = await import('../../src/legacy-runtime/legacyGuideGlossaryPainter');
     expect(painter.GUIDE_GLOSSARY_COLUMNS).toBe(4);
     const line = painter.GUIDE_GLOSSARY_TILE_HEIGHT + painter.GUIDE_GLOSSARY_TILE_GAP;
-    expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(3 * line);
-    expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length + LEGACY_GUIDE_HAZARD_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(4 * line);
+    expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(4 * line);
+    expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length + LEGACY_GUIDE_HAZARD_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(5 * line);
+  });
+});
+
+describe('"Update ready" row (MAZER-PWA-009): the Guide names the real Menu row and draws its icon', () => {
+  test('the Guide row is pinned to the real main-menu row id "update": same label, leads the main Menu, never in a maze', () => {
+    const update = row('update');
+    expect(update.heading).toBe('Update');
+    expect(update.text).toContain(LEGACY_MENU_ROW_LABELS.update);
+    expect(LEGACY_MENU_ROW_LABELS.update).toBe('Update ready');
+    // "tops the Menu": the row leads the main dropdown while an update waits, and is absent otherwise.
+    expect(update.text).toMatch(/tops the Menu/);
+    expect(resolveLegacyMenuRowIds('main', { soundEnabled: true, updateReady: true })[0]).toBe('update');
+    expect(resolveLegacyMenuRowIds('main', { soundEnabled: true })).not.toContain('update');
+    // "Never mid-run": the in-game dropdown never carries it.
+    expect(update.text.endsWith('Never mid-run.')).toBe(true);
+    expect(resolveLegacyMenuRowIds('play', { soundEnabled: true, updateReady: true })).not.toContain('update');
+    // "a ! marks it": the Menu button badge draws an exclamation mark; "Tap to restart": the row reloads.
+    expect(update.text).toContain('a ! marks it');
+    expect(read('src/render/updateReadyArt.ts')).toContain('An exclamation mark (bar + dot)');
+    expect(read('src/render/menuDropdownButtons.ts')).toContain('drawUpdateReadyBadge(badgeGraphics, plan);');
+    expect(update.text).toContain('Tap to restart.');
+    expect(sceneMethod('private selectLegacyMainMenuRow(')).toMatch(/case 'update':\s+mazerUpdateReady\.applyUpdate\(\);/);
+  });
+
+  test('the icon is the row refresh painter itself: the Guide case and the Menu row both paint through paintUpdateReadyRefreshGlyph', () => {
+    const update = row('update');
+    expect(update.icon).toMatchObject({ glyph: 'update-refresh', status: 'shared-with-board' });
+    expect(update.icon.boardDraw).toEqual({ module: 'src/render/updateReadyArt.ts', symbol: 'paintUpdateReadyRefreshGlyph' });
+    expect(updateReadyArt.paintUpdateReadyRefreshGlyph).toBeTypeOf('function');
+    // The Menu row draws drawUpdateReadyRefreshIcon, which paints through the same function.
+    expect(read('src/render/menuDropdownButtons.ts')).toContain('drawUpdateReadyRefreshIcon(noticeIconGraphics,');
+    expect(read('src/render/updateReadyArt.ts')).toMatch(/graphics\.setVisible\(true\)\.setAlpha\(alpha\);\n\s+paintUpdateReadyRefreshGlyph\(graphics, centerX, centerY, size\);/);
+    expect(MENU_SCENE).toMatch(/case 'update-refresh':\n\s+\/\/[^\n]*\n\s+paintUpdateReadyRefreshGlyph\(graphics, centerX, centerY,/);
+    expect(MENU_SCENE).toContain("case 'update-refresh': return UPDATE_READY_ACCENT;");
   });
 });

@@ -37,6 +37,7 @@ export type LegacyGuideGlyph =
   | 'menu-pause'
   | 'sound-speaker'
   | 'help-lifebuoy'
+  | 'update-refresh'
   | 'hazard-gate'
   | 'hazard-sentry'
   | 'hazard-hunter'
@@ -71,7 +72,7 @@ export interface LegacyGuideIconSpec {
 }
 
 export interface LegacyGuideRow {
-  id: 'goal' | 'start' | 'you' | 'move' | 'trail' | 'wrap' | 'bleed-gate' | 'modes' | 'online' | 'menu' | 'menu-play' | 'sound' | 'help' | LegacyGuideHazardRowId;
+  id: 'goal' | 'start' | 'you' | 'move' | 'trail' | 'wrap' | 'bleed-gate' | 'modes' | 'online' | 'menu' | 'update' | 'menu-play' | 'sound' | 'help' | LegacyGuideHazardRowId;
   heading: string;
   text: string;
   icon: LegacyGuideIconSpec;
@@ -244,6 +245,23 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
     },
     id: 'menu',
     text: 'Top right: Sound, Profile, Leaderboard, Guide, Settings (Dark mode) last.'
+  },
+  {
+    // MAZER-PWA-009: the main menu's "Update ready" notice row (legacyMenuRows.ts row id 'update') and the Menu button's
+    // "!" badge, shown only once a newer build has finished downloading, never during a run. The icon is the row's own
+    // refresh glyph painter (src/render/updateReadyArt.ts), so the Guide and the Menu row cannot drift.
+    heading: 'Update',
+    icon: {
+      badge: 'circle',
+      boardDraw: { module: 'src/render/updateReadyArt.ts', symbol: 'paintUpdateReadyRefreshGlyph' },
+      chipDraw: null,
+      glyph: 'update-refresh',
+      lane: null,
+      reasonId: 'update-legend-calls-menu-row-refresh-draw',
+      status: 'shared-with-board'
+    },
+    id: 'update',
+    text: 'New version? Update ready tops the Menu and a ! marks it. Tap to restart. Never mid-run.'
   },
   {
     heading: 'In a maze',
