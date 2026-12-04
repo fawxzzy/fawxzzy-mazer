@@ -374,7 +374,11 @@ export function foldEvents({ registry: registryIn, ledger: ledgerIn, events, app
 
   if (applied.length) {
     recomputeProvenance(registry);
-    registry.updatedAt = applied.map((e) => normalizeTs(e.ts)).sort().at(-1);
+    // Never move backwards: the owner export rejects a card newer than the registry, and a fold whose events are all
+    // older than the registry's current stamp (clock skew, a late event) would otherwise pull it below an existing card.
+    const stamps = applied.map((e) => normalizeTs(e.ts));
+    if (registry.updatedAt) stamps.push(normalizeTs(registry.updatedAt));
+    registry.updatedAt = stamps.sort().at(-1);
   }
   return { registry, ledger, applied, skipped, duplicateNew, errors, warnings, changes: [...changes.values()] };
 }
