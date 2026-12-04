@@ -37,7 +37,7 @@ export interface LegacyMenuDropdownItem<TId extends string = LegacyMenuDropdownI
    */
   readonly info?: boolean;
   /**
-   * MAZER-PWA-008: the "Update ready" notice row. Tappable like any row, but held in the A1 gold look (tint, left bar,
+   * MAZER-PWA-009: the "Update ready" notice row. Tappable like any row, but held in the A1 gold look (tint, left bar,
    * gold words, refresh glyph, hairline under it) instead of the normal row ink (src/render/updateReadyArt.ts).
    */
   readonly notice?: boolean;

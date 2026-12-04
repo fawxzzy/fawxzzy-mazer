@@ -29,7 +29,7 @@ export interface MazerServiceWorkerControllerReloadRuntime {
     addHiddenListener: (listener: () => void) => void;
   };
   /**
-   * MAZER-PWA-008: called ONCE when a deferred update starts waiting (an update on an already-controlled page that did
+   * MAZER-PWA-009: called ONCE when a deferred update starts waiting (an update on an already-controlled page that did
    * not reload at once), never for the first install and never when `deferReload` is absent (that reloads at once).
    * Boot/main.ts forwards it to legacyUpdateReady.ts so the main menu can offer "Update ready". A throw here is
    * swallowed: the deferred reload above keeps working regardless.

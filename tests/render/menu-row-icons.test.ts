@@ -19,7 +19,7 @@ import {
 describe('menu row icons (menuRowIcons.ts)', () => {
   // The flagged Help row (legacyMenuRows.ts) sits on both screens, outside the const lists; the online status row is
   // main-menu only (its `info` row draws a live dot, never this registry's icon); so is the "Update ready" notice row
-  // (MAZER-PWA-008: its `notice` row paints its own gold refresh glyph).
+  // (MAZER-PWA-009: its `notice` row paints its own gold refresh glyph).
   const allIds = [...new Set([
     ...LEGACY_MAIN_MENU_ROW_IDS,
     ...LEGACY_PLAY_MENU_ROW_IDS,

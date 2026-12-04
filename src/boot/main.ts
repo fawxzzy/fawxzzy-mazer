@@ -152,7 +152,7 @@ const registerProductionServiceWorker = (): void => {
         isSafeToReload: isGameIdleForUpdate,
         addHiddenListener: (listener) => document.addEventListener('visibilitychange', listener)
       },
-      // MAZER-PWA-008: the waiting update shows as the main menu's gold "Update ready" row and the Menu badge.
+      // MAZER-PWA-009: the waiting update shows as the main menu's gold "Update ready" row and the Menu badge.
       onUpdatePending: () => mazerUpdateReady.markReady('service-worker'),
       warmBootArt: () => {
         // First install: the worker now controls this page, so re-requesting the boot art through it (the browser's
@@ -289,7 +289,7 @@ const boot = async (): Promise<void> => {
   // Phaser rasterizes Text once, so the face must be ready before the first
   // Text exists. Bounded (MAZER_FONT_READY_TIMEOUT_MS): never throws, never hangs.
   await uiFontReady;
-  // MAZER-PWA-008: the "Update ready" row reloads through here; ?lab=update-ready (remembered, ?lab=off clears) forces
+  // MAZER-PWA-009: the "Update ready" row reloads through here; ?lab=update-ready (remembered, ?lab=off clears) forces
   // the ready state so QA and a phone can see the row and badge without a real deploy. Before the game exists, so the
   // first main menu already shows it.
   bindMazerUpdateReadyReload(() => window.location.reload());

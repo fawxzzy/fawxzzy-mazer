@@ -20,7 +20,7 @@
  * pulsing dot (the header counter is gone). It is not a button, exists only while a count is known (>= 1), and is never
  * part of the in-game pause dropdown. It is kept out of the const lists, like Help.
  *
- * Update ready (MAZER-PWA-008, Zac's picks 2026-12-03): while a new version is waiting (legacyUpdateReady.ts) the main
+ * Update ready (MAZER-PWA-009, Zac's picks 2026-12-03): while a new version is waiting (legacyUpdateReady.ts) the main
  * menu's FIRST row is a gold "Update ready" notice; a tap reloads into the new build. Never in the in-game pause
  * dropdown (nothing shows during a run). Kept out of the const lists, like Help, so with no update waiting every list,
  * label set and order is exactly as before.

@@ -16,7 +16,7 @@ import {
 import { LegacyMenuDropdownController, type MenuDropdownHost } from '../../src/render/menuDropdownButtons';
 import { buildLegacyMenuRows, type LegacyMainMenuRowId } from '../../src/legacy-runtime/legacyMenuRows';
 
-// MAZER-PWA-008 look: A1 gold row, B2 gold ring-pulse badge (Reduced Motion = still ring).
+// MAZER-PWA-009 look: A1 gold row, B2 gold ring-pulse badge (Reduced Motion = still ring).
 
 type Call = [string, ...unknown[]];
 

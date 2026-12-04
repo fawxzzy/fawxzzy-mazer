@@ -1830,7 +1830,7 @@ export class MenuScene extends Phaser.Scene {
   private readonly presence = new LegacyPresenceController({ now: () => this.time.now });
   // The "<n> online" text of the main-menu dropdown's last row (null = no row); the UI rebuilds when it changes.
   private onlineRowText: string | null = null;
-  // MAZER-PWA-008: whether the main menu shows the gold "Update ready" row and the Menu badge (legacyUpdateReady.ts).
+  // MAZER-PWA-009: whether the main menu shows the gold "Update ready" row and the Menu badge (legacyUpdateReady.ts).
   private menuUpdateReadyShown = false;
   private guestPlayGranted = false;
   private playerMessageToastGraphics!: Phaser.GameObjects.Graphics;
@@ -2650,7 +2650,7 @@ export class MenuScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.feedbackLauncher.destroy());
     this.helpLauncher.activate();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.helpLauncher.destroy());
-    // MAZER-PWA-008: a new version starts waiting -> rebuild, so the main menu shows the row and badge (a run shows none).
+    // MAZER-PWA-009: a new version starts waiting -> rebuild, so the main menu shows the row and badge (a run shows none).
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, mazerUpdateReady.subscribe(() => { this.uiDirty = true; }));
     this.modeSelectLayer.activate();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.modeSelectLayer.destroy());
@@ -14598,7 +14598,7 @@ export class MenuScene extends Phaser.Scene {
     });
     // Visual glyph stays 32-40px; the touch target is grown to the 44px floor (legacyHitTarget.ts).
     const hit = resolveLegacyMinHitRect(frame, this.layout);
-    // MAZER-PWA-008: an update that lands while the panel is open waits for the next closed rebuild (no row shifts).
+    // MAZER-PWA-009: an update that lands while the panel is open waits for the next closed rebuild (no row shifts).
     this.menuUpdateReadyShown = resolveMenuUpdateReadyShown({
       panelShown: this.menuDropdown.isShown(),
       previous: this.menuUpdateReadyShown,

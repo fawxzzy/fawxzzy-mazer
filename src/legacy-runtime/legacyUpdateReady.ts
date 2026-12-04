@@ -1,4 +1,4 @@
-// MAZER-PWA-008: "a new version is waiting" for the main menu (Zac's picks 2026-12-03: A1 gold row, B2 ring-pulse badge,
+// MAZER-PWA-009: "a new version is waiting" for the main menu (Zac's picks 2026-12-03: A1 gold row, B2 ring-pulse badge,
 // C-B nothing during a run).
 //
 // The SIGNAL is the MAZER-PWA-006 deferred-update moment in src/boot/serviceWorkerLifecycle.ts: a controllerchange on a

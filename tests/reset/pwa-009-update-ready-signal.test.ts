@@ -7,7 +7,7 @@ import {
 } from '../../src/boot/serviceWorkerLifecycle';
 import { createUpdateReadyState } from '../../src/legacy-runtime/legacyUpdateReady';
 
-// MAZER-PWA-008: the "Update ready" signal is the MAZER-PWA-006 deferred-update moment. These drive the real lifecycle
+// MAZER-PWA-009: the "Update ready" signal is the MAZER-PWA-006 deferred-update moment. These drive the real lifecycle
 // with a fake navigator.serviceWorker (an EventTarget firing 'controllerchange'); the real browser hook is checked live.
 
 const fakeServiceWorkerPage = (options: { controlledAtBoot: boolean; onUpdatePending?: () => void }) => {
@@ -34,7 +34,7 @@ const fakeServiceWorkerPage = (options: { controlledAtBoot: boolean; onUpdatePen
   };
 };
 
-describe('update-ready signal from the service worker lifecycle (MAZER-PWA-008)', () => {
+describe('update-ready signal from the service worker lifecycle (MAZER-PWA-009)', () => {
   test('an update on an already-controlled, visible page marks ready once and does not reload', () => {
     const ready = createUpdateReadyState({ reload: vi.fn() });
     const notified = vi.fn();

@@ -1,5 +1,5 @@
 /**
- * MAZER-PWA-008 look (Zac's picks 2026-12-03 from the update-ready options page):
+ * MAZER-PWA-009 look (Zac's picks 2026-12-03 from the update-ready options page):
  *   A1  the "Update ready" row: gold tint over the row, a 3 px gold bar on its left, gold words, a gold refresh glyph
  *       in the C Star Dust style, and a thin hairline under it that sets it apart from the normal rows.
  *   B2  the Menu button badge: a gold "!" in a gold ring on the void, at the button's top-right corner, with a soft

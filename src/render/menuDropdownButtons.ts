@@ -117,7 +117,7 @@ export interface MenuDropdownToggleOptions {
   readonly openAction?: string;
   /** Visible label drawn to the left of the open X (in game: "Resume"). Its touch area joins the toggle's. */
   readonly openLabel?: string | null;
-  /** MAZER-PWA-008: the gold ring-pulse "!" at the closed toggle's top-right corner (main menu, update waiting). */
+  /** MAZER-PWA-009: the gold ring-pulse "!" at the closed toggle's top-right corner (main menu, update waiting). */
   readonly updateBadge?: boolean;
 }
 
@@ -284,7 +284,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     background.setDepth(MENU_DROPDOWN_TOGGLE_DEPTH);
     // Drawn around (0, 0) and positioned at the frame centre so the blink scale grows from the centre.
     const graphics = scene.add.graphics({ x: centerX, y: centerY }).setDepth(MENU_DROPDOWN_TOGGLE_DEPTH);
-    // MAZER-PWA-008: its own Graphics (world coordinates, never scaled by the blink) so the badge keeps full strength.
+    // MAZER-PWA-009: its own Graphics (world coordinates, never scaled by the blink) so the badge keeps full strength.
     const badgeGraphics = input.toggle?.updateBadge === true ? scene.add.graphics().setDepth(MENU_DROPDOWN_TOGGLE_DEPTH) : null;
     const label = scene.add.text(centerX, centerY, '', { fontFamily: this.host.fontFamily, fontSize: '1px' })
       .setOrigin(0.5)
@@ -429,7 +429,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     const info = row.item.info === true;
     const inert = disabled || info;
     const dotGraphics = info ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
-    // MAZER-PWA-008: the "Update ready" notice row (A1 gold look). Its tint is created first so it sits under the glyph
+    // MAZER-PWA-009: the "Update ready" notice row (A1 gold look). Its tint is created first so it sits under the glyph
     // and words at the same depth; it paints its own gold refresh glyph instead of the host's row icon.
     const notice = row.item.notice === true;
     const toneGraphics = notice ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;

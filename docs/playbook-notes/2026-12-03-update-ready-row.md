@@ -1,4 +1,4 @@
-# 2026-12-03 - "Update ready" row and Menu badge when a new version is waiting (MAZER-PWA-008)
+# 2026-12-03 - "Update ready" row and Menu badge when a new version is waiting (MAZER-PWA-009)
 
 - WHAT changed:
   - Signal: `installMazerServiceWorkerControllerReload` (`src/boot/serviceWorkerLifecycle.ts`) takes an optional `onUpdatePending`, called ONCE when a deferred update starts waiting: a controllerchange on a page that was already controlled and did not reload at once. Never for the first install, never without `deferReload`, never on localhost (no worker registers there and `src/boot/main.ts` wires it only inside the `!isLocalhostRuntime()` block). A throw in it is swallowed, so the MAZER-PWA-006 deferred auto-reload (page hidden AND no run) is unchanged.

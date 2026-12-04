@@ -17,7 +17,7 @@ import {
 } from '../../src/legacy-runtime/legacyMenuRows';
 import { LEGACY_MENU_DROPDOWN_ITEMS, resolveLegacyMenuDropdownRowAlpha } from '../../src/legacy-runtime/legacyMenuDropdown';
 
-// MAZER-PWA-008: the "Update ready" state, its lab switch, and the main-menu row it adds.
+// MAZER-PWA-009: the "Update ready" state, its lab switch, and the main-menu row it adds.
 
 const memoryStorage = (): UpdateReadyLabStorage & { readonly map: Map<string, string> } => {
   const map = new Map<string, string>();
@@ -29,7 +29,7 @@ const memoryStorage = (): UpdateReadyLabStorage & { readonly map: Map<string, st
   };
 };
 
-describe('update-ready state (MAZER-PWA-008)', () => {
+describe('update-ready state (MAZER-PWA-009)', () => {
   test('starts not ready; markReady flips it once and notifies every listener once', () => {
     const state = createUpdateReadyState({ reload: vi.fn() });
     const first = vi.fn();
