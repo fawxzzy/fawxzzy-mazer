@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_552020ee322b",
+  "export_id": "pbe_mazer_owner_registry_461723cceb01",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:552020ee322b9edeb2605de3250936b1debcd16445aa8da05f58efc526f150cf",
-  "generated_at": "2026-12-03T06:31:55.000Z",
+  "source_revision": "sha256:461723cceb0180aa85b88daaa7b180b901bb2c14011a475abb6f42207ac2deb2",
+  "generated_at": "2026-12-04T00:59:18.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:b5b45ac1c171ec41c20f34559d70ee984e65ba7011ff703bf68fb6ed041cd1d9",
-      "observed_at": "2026-12-03T06:31:55.000Z"
+      "revision": "sha256:b02c0bb9f51f54980e281fff30800d0d730ef0c45fc7ad2e06616719ac3db5a6",
+      "observed_at": "2026-12-04T00:59:18.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:82a0a1b17b745ed0be10a92aa48f13ca3780519849e4d94e758a61c3cc90aee8",
-      "observed_at": "2026-12-03T06:31:55.000Z"
+      "observed_at": "2026-12-04T00:59:18.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-03T06:31:55.000Z"
+      "observed_at": "2026-12-04T00:59:18.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-03T06:31:55.000Z"
+      "observed_at": "2026-12-04T00:59:18.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-03T06:31:55.000Z"
+      "observed_at": "2026-12-04T00:59:18.000Z"
     }
   ],
   "cards": [
@@ -7342,14 +7342,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Key look: counter under Menu, Skeleton key icon, centred fit, level-start card",
-        "description": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone.",
+        "description": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-03T06:31:55.000Z",
+        "updated_at": "2026-12-04T00:52:56.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-015",
         "extensions": {
           "owner_status": "review",
@@ -7360,11 +7360,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-015",
         "source_status": "current",
-        "source_updated_at": "2026-12-03T06:31:55.000Z"
+        "source_updated_at": "2026-12-04T00:52:56.000Z"
       },
       "content": {
-        "summary": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone.",
-        "objective": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone.",
+        "summary": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "The counter sits under the Menu button, shows taken over count, and uses a solid outline",
           "The key is centred in its tile and never touches a wall edge at any tile size",
@@ -10770,6 +10770,57 @@
           "Gate shows for every browser class, display mode and URL form off localhost",
           "Installed contexts including iOS home screen and Android app keep working",
           "Owner confirms the gate in plain Safari or Chrome on the phone"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-pwa-008_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-PWA-008",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "iOS launch image is a flat dark panel: no icon-only screen, no flicker",
+        "description": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone.",
+        "card_type": "bug",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-04T00:56:46.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-008",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-008",
+        "source_status": "current",
+        "source_updated_at": "2026-12-04T00:56:46.000Z"
+      },
+      "content": {
+        "summary": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone.",
+        "acceptance_criteria": [
+          "Every listed iPhone launch image is one flat page-colour panel at the device pixel size, with no icon and no words",
+          "The installed app shows one continuous loading screen: plain dark first, then the icon and MAZER appear once and stay in place until the game loads",
+          "Owner confirms on an installed iPhone, after re-adding the Home Screen icon if iOS kept the old launch image"
         ],
         "discoveries": [],
         "next_actions": [],
@@ -18010,9 +18061,9 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 345,
-    "exported_public_card_count": 345,
-    "exported_open_card_count": 128,
+    "stable_identity_count": 346,
+    "exported_public_card_count": 346,
+    "exported_open_card_count": 129,
     "exported_completed_card_count": 85,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,
