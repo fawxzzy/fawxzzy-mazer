@@ -34,16 +34,22 @@
     <link rel="icon" href="/icons/icon-192.png?v=mazer-site-icon-v1" sizes="192x192" type="image/png" />
     <link rel="icon" href="/icons/icon-512.png?v=mazer-site-icon-v1" sizes="512x512" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=mazer-site-icon-v1" />
-    <!-- iOS launch art (public/splash, scripts/brand/generate-ios-launch-art.mjs); not precached. -->
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-16-pro-max.png?v=mazer-launch-v2" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-16-pro.png?v=mazer-launch-v2" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-15-pro-max.png?v=mazer-launch-v2" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-15-pro.png?v=mazer-launch-v2" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-13-pro-max.png?v=mazer-launch-v2" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-13.png?v=mazer-launch-v2" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-x.png?v=mazer-launch-v2" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-xr.png?v=mazer-launch-v2" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-se.png?v=mazer-launch-v2" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <!-- iOS launch art (public/splash, scripts/brand/generate-ios-launch-art.mjs); not precached. Flat panels in the page
+         colour with NO icon, so the launch image hands over to the boot splash's first paint without a flicker or a
+         shifted icon (the generator's header has the reason); the icon and MAZER appear once, from the splash stage. -->
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-16-pro-max.png?v=mazer-launch-v3" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-air.png?v=mazer-launch-v3" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-16-pro.png?v=mazer-launch-v3" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-15-pro-max.png?v=mazer-launch-v3" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-15-pro.png?v=mazer-launch-v3" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-13-pro-max.png?v=mazer-launch-v3" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-13.png?v=mazer-launch-v3" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-11-pro-max.png?v=mazer-launch-v3" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-x.png?v=mazer-launch-v3" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-12-mini.png?v=mazer-launch-v3" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-8-plus.png?v=mazer-launch-v3" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-xr.png?v=mazer-launch-v3" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-iphone-se.png?v=mazer-launch-v3" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <link rel="canonical" href="https://mazer.fawxzzy.com/" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preload" href="/fonts/space-grotesk/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -78,7 +84,7 @@
         background: #02080f; color: var(--mazer-token-color-text-primary, #f1faf6);
         /* Auth Surface v2: the shared design tokens (src/theme/tokens.css), with literal fallbacks for the first paint. */
         font-family: var(--mazer-token-font-ui, "Space Grotesk", ui-sans-serif, system-ui);
-        /* 30% of the short side, 88..150 px: the same size and place as the iOS launch image and the in-game loader. */
+        /* 30% of the short side, 88..150 px: the same size and place as the in-game loader (the iOS launch image is a flat panel). */
         --mazer-loader-icon: clamp(88px, min(30vw, 30vh), 150px);
         /* Boot failsafe (LOADER_BOOT_FAILSAFE_MS = 8000): if scripts never take over, the cover removes itself, CSS only. */
         animation: mazer-boot-splash-failsafe 300ms ease 8000ms forwards;

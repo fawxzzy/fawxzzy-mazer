@@ -41,7 +41,7 @@ export const LOADER_BOOT_FAILSAFE_MS = 8000;
 export const LOADER_WAIT_CEILING_MS = 15000;
 export const LOADER_PULSE_PERIOD_MS = MOTION_LOOP_MS.beat;
 
-/** Icon size: 30% of the short side, clamped. The iOS launch image uses the same 30% of the width (portrait). */
+/** Icon size: 30% of the short side, clamped. The iOS launch image carries no icon (flat page-colour panel), so the icon appears once, here. */
 export const LOADER_ICON_SIZE_RATIO = 0.3;
 export const LOADER_ICON_MIN_PX = 88;
 export const LOADER_ICON_MAX_PX = 150;

@@ -27,7 +27,7 @@ To re-sync after the site image changes: copy the new file over the master, upda
 | `public/icons/apple-touch-icon.png` | same | 180, flattened on `#02080f`, no alpha (iOS paints transparency black) |
 | `public/favicon.ico`, `public/icons/mazer-app-icon.ico` | same | 16, 32, 48 PNG-in-ICO; black surround cropped and corners rounded (transparent) so a tab shows the art, not a black square |
 | `public/share/mazer-share-preview.png` | `node scripts/brand/generate-share-preview.mjs` | 1200x630, the image centred on `#02080f` with a teal glow; no text (no system-font drift), no browser |
-| `public/splash/ios-*.png` (9) | `node scripts/brand/generate-ios-launch-art.mjs` | icon at 30% of the width, centred; same size and place as the boot loader so the launch image hands over without a jump |
+| `public/splash/ios-*.png` (9) | `node scripts/brand/generate-ios-launch-art.mjs` | flat `#02080f` panel, no icon (changed 2026-12-03; was the icon at 30% of the width): the splash's first paint is the same flat colour, so the hand-over has nothing to compare, and the icon plus MAZER appear once from the splash stage |
 | `src/brand/bootLoaderIconData.ts` and the `<img>` in `index.html` | `node scripts/brand/generate-boot-loader-icon.mjs` | 256 px lossy WebP (80), 11,356 bytes, inlined as a data URI so the loader never waits on a request |
 
 No generator uses the network. `npm run brand:icons` and `npm run brand:icons:check` still drive the first one; the other three are run with `node` (this card does not edit `package.json`).

@@ -10,6 +10,7 @@ import {
   MAZER_BOOT_LOADER_ICON_WEBP_SHA256
 } from '../../src/brand/bootLoaderIconData';
 import { MAZER_ICON_CACHE_VERSION, MAZER_ICON_SOURCE_SHA256 } from '../../src/brand/mazerIconQualityTarget';
+import { IOS_LAUNCH_ART_DEVICES } from '../../scripts/brand/ios-launch-art-devices.mjs';
 
 // MAZER-VIS-039: ONE app image everywhere. The source is the FawxzzyWeb site's Mazer icon (public/apps/mazer/icon.png),
 // copied byte for byte into src/brand/source-art/mazer-app-icon-master.png. Every delivered icon, the link-preview image,
@@ -120,12 +121,12 @@ describe('every referenced icon exists with the declared size', () => {
     }
   });
 
-  test('iOS apple-touch icon has no transparency (iOS paints it black) and the launch art is the same image', async () => {
+  test('iOS apple-touch icon has no transparency (iOS paints it black) and the launch art is the flat page colour (no icon)', async () => {
     const meta = await sharp(resolve(root, 'public/icons/apple-touch-icon.png')).metadata();
     expect(meta.hasAlpha).toBe(false);
     expect([meta.width, meta.height]).toEqual([180, 180]);
-    expect(indexHtml.match(/rel="apple-touch-startup-image"/g)?.length).toBe(9);
-    expect(indexHtml).toContain('?v=mazer-launch-v2');
+    expect(indexHtml.match(/rel="apple-touch-startup-image"/g)?.length).toBe(IOS_LAUNCH_ART_DEVICES.length);
+    expect(indexHtml).toContain('?v=mazer-launch-v3');
   });
 
   test.each([192, 512])('maskable %i: every visible pixel is inside the guaranteed 80%% safe circle', async (size) => {
