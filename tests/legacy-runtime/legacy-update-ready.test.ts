@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import {
-  UPDATE_READY_LAB_STORAGE_KEY,
+  UPDATE_READY_LAB_STALE_STORAGE_KEY,
   bindMazerUpdateReadyReload,
   createUpdateReadyState,
   mazerUpdateReady,
@@ -21,13 +21,13 @@ import { LEGACY_MENU_DROPDOWN_ITEMS, resolveLegacyMenuDropdownRowAlpha } from '.
 
 // MAZER-PWA-009: the "Update ready" state, its lab switch, and the main-menu row it adds.
 
-const memoryStorage = (): UpdateReadyLabStorage & { readonly map: Map<string, string> } => {
+const memoryStorage = () => {
   const map = new Map<string, string>();
   return {
-    getItem: (key) => map.get(key) ?? null,
+    getItem: vi.fn((key: string) => map.get(key) ?? null),
     map,
-    removeItem: (key) => { map.delete(key); },
-    setItem: (key, value) => { map.set(key, value); }
+    removeItem: vi.fn((key: string) => { map.delete(key); }),
+    setItem: vi.fn((key: string, value: string) => { map.set(key, value); })
   };
 };
 
@@ -128,46 +128,77 @@ describe('update-ready state (MAZER-PWA-009)', () => {
   });
 });
 
-describe('?lab=update-ready switch (legacyHelpFlag.ts shape)', () => {
-  test('off by default, on with the query, and remembered for the installed app', () => {
+describe('?lab=update-ready switch (per page load, URL only)', () => {
+  test('off by default; on with the query; NEVER stored, so the plain URL afterwards shows nothing', () => {
     const storage = memoryStorage();
     expect(resolveUpdateReadyLabEnabled({ search: '', storage })).toBe(false);
     expect(resolveUpdateReadyLabEnabled({ search: '?lab=update-ready', storage })).toBe(true);
-    expect(storage.map.get(UPDATE_READY_LAB_STORAGE_KEY)).toBe('1');
-    expect(resolveUpdateReadyLabEnabled({ search: '', storage })).toBe(true);
-  });
-
-  test('?lab=off clears it and wins over a second lab value', () => {
-    const storage = memoryStorage();
-    resolveUpdateReadyLabEnabled({ search: 'lab=update-ready', storage });
-    expect(resolveUpdateReadyLabEnabled({ search: '?lab=update-ready&lab=off', storage })).toBe(false);
-    expect(storage.map.has(UPDATE_READY_LAB_STORAGE_KEY)).toBe(false);
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(storage.getItem).not.toHaveBeenCalled();
+    expect(storage.map.size).toBe(0);
     expect(resolveUpdateReadyLabEnabled({ search: '', storage })).toBe(false);
   });
 
-  test('another lab value (help) neither turns it on nor clears it', () => {
+  test("the row's reload keeps the query, so the row comes back while the URL still asks for it", () => {
     const storage = memoryStorage();
-    expect(resolveUpdateReadyLabEnabled({ search: '?lab=help', storage })).toBe(false);
-    resolveUpdateReadyLabEnabled({ search: '?lab=update-ready', storage });
-    expect(resolveUpdateReadyLabEnabled({ search: '?lab=help', storage })).toBe(true);
+    expect(resolveUpdateReadyLabEnabled({ search: '?lab=update-ready', storage })).toBe(true);
+    expect(resolveUpdateReadyLabEnabled({ search: '?lab=update-ready', storage })).toBe(true);
+    expect(resolveUpdateReadyLabEnabled({ search: new URLSearchParams('lab=update-ready'), storage })).toBe(true);
   });
 
-  test('a Level Preview route honours the query but never writes storage', () => {
+  test('a value an earlier build stored is ignored and removed on the next load', () => {
     const storage = memoryStorage();
-    expect(resolveUpdateReadyLabEnabled({ search: '?previewLevel=3&lab=update-ready', storage })).toBe(true);
+    storage.map.set(UPDATE_READY_LAB_STALE_STORAGE_KEY, '1');
+    storage.map.set('mazer.lab.help.v1', '1');
+    expect(resolveUpdateReadyLabEnabled({ search: '', storage })).toBe(false);
+    expect(storage.map.has(UPDATE_READY_LAB_STALE_STORAGE_KEY)).toBe(false);
+    expect(storage.removeItem).toHaveBeenCalledWith(UPDATE_READY_LAB_STALE_STORAGE_KEY);
+    // Only its own key: other lab switches keep their stored values.
+    expect(storage.map.get('mazer.lab.help.v1')).toBe('1');
+    expect(resolveUpdateReadyLabEnabled({ search: '', storage })).toBe(false);
+  });
+
+  test('?lab=off wins over a second lab value (and also clears the stale value)', () => {
+    const storage = memoryStorage();
+    storage.map.set(UPDATE_READY_LAB_STALE_STORAGE_KEY, '1');
+    expect(resolveUpdateReadyLabEnabled({ search: '?lab=update-ready&lab=off', storage })).toBe(false);
+    expect(resolveUpdateReadyLabEnabled({ search: 'lab=off&lab=update-ready', storage })).toBe(false);
+    expect(resolveUpdateReadyLabEnabled({ search: '?lab=off', storage })).toBe(false);
     expect(storage.map.size).toBe(0);
+  });
+
+  test('another lab value (help) does not turn it on', () => {
+    const storage = memoryStorage();
+    storage.map.set(UPDATE_READY_LAB_STALE_STORAGE_KEY, '1');
+    expect(resolveUpdateReadyLabEnabled({ search: '?lab=help', storage })).toBe(false);
+  });
+
+  test('a Level Preview route honours the query but never touches storage', () => {
+    const storage = memoryStorage();
+    storage.map.set(UPDATE_READY_LAB_STALE_STORAGE_KEY, '1');
+    expect(resolveUpdateReadyLabEnabled({ search: '?previewLevel=3&lab=update-ready', storage })).toBe(true);
+    expect(resolveUpdateReadyLabEnabled({ search: '?previewLevel=3', storage })).toBe(false);
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalled();
   });
 
   test('blocked or missing storage is harmless', () => {
     const throwing: UpdateReadyLabStorage = {
-      getItem: () => { throw new Error('blocked'); },
-      removeItem: () => { throw new Error('blocked'); },
-      setItem: () => { throw new Error('blocked'); }
+      removeItem: () => { throw new Error('blocked'); }
     };
     expect(resolveUpdateReadyLabEnabled({ search: '?lab=update-ready', storage: throwing })).toBe(true);
     expect(resolveUpdateReadyLabEnabled({ search: '', storage: throwing })).toBe(false);
     expect(resolveUpdateReadyLabEnabled({ search: '?lab=update-ready', storage: null })).toBe(true);
     expect(resolveUpdateReadyLabEnabled()).toBe(false);
+  });
+
+  test('the lab switch does not change the real-signal state: a service-worker ready stays ready with no lab query', () => {
+    const state = createUpdateReadyState({ reload: vi.fn() });
+    expect(resolveUpdateReadyLabEnabled({ search: '' })).toBe(false);
+    state.markReady('service-worker');
+    expect(state.isReady()).toBe(true);
+    expect(state.source()).toBe('service-worker');
+    expect(resolveMenuUpdateReadyShown({ panelShown: false, previous: false, ready: state.isReady() })).toBe(true);
   });
 });
 

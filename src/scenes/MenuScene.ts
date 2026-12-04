@@ -163,6 +163,7 @@ import type { LegacyControlHintDeviceFacts } from '../legacy-runtime/legacyContr
 import { isLegacyDesktopPointerDevice, isLegacyPlayLabel, resolveLegacyDesktopPlayLabelCell, resolveLegacyPlayLabel } from '../legacy-runtime/legacyPlayLabel';
 import { drawGuidePauseGlyph } from '../render/guidePauseGlyph';
 import { drawGuideHelpGlyph } from '../render/guideHelpGlyph';
+import { UPDATE_READY_ACCENT, paintUpdateReadyRefreshGlyph } from '../render/updateReadyArt';
 import { drawGuideSoundGlyph } from '../render/guideSoundGlyph';
 import { paintGuideGlossarySheet, resetGuideGlossarySelection } from '../legacy-runtime/legacyGuideGlossaryPainter';
 import {
@@ -12545,6 +12546,7 @@ export class MenuScene extends Phaser.Scene {
       case 'menu-burger': return MENU_DROPDOWN_ACCENT;
       case 'menu-pause': return MENU_DROPDOWN_ACCENT;
       case 'help-lifebuoy': return MENU_DROPDOWN_ACCENT;
+      case 'update-refresh': return UPDATE_READY_ACCENT;
       case 'sound-speaker': return cyberArcadeMaterial.rail.cyan;
       case 'hazard-gate':
       case 'hazard-sentry':
@@ -12713,6 +12715,10 @@ export class MenuScene extends Phaser.Scene {
       case 'help-lifebuoy':
         // The Menu's Help row icon (lifebuoy), so the Guide and the Menu show the same thing.
         drawGuideHelpGlyph(graphics, centerX, centerY, badgeRadius * 0.9, MENU_DROPDOWN_FOREGROUND);
+        return;
+      case 'update-refresh':
+        // The Menu's "Update ready" row icon (its own refresh painter), so the Guide and the row cannot drift.
+        paintUpdateReadyRefreshGlyph(graphics, centerX, centerY, badgeRadius * 1.8);
         return;
       case 'sound-speaker':
         drawGuideSoundGlyph(graphics, centerX, centerY, badgeRadius * 0.9, accentColor);

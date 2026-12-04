@@ -11,8 +11,11 @@
 // main menu), and the row and badge are there when the player comes back. Tapping the row reloads.
 //
 // Lab switch `?lab=update-ready` forces the ready state so QA and a phone can see the row and badge without a real
-// deploy. Same shape as legacyHelpFlag.ts: remembered in localStorage (`mazer.lab.update-ready.v1`) so the installed
-// app keeps it, `?lab=off` clears it, a Level Preview route never writes. Harmless: the row's tap just reloads.
+// deploy. Per page load ONLY: read from the current URL, never written to or read from storage, so it can never stick
+// (the installed app has no address bar to type `?lab=off`). The row's tap reloads with the same query, so the row comes
+// back after its own reload; the plain URL shows nothing. `?lab=off` wins over a second lab value. An earlier build
+// remembered it in localStorage (`mazer.lab.update-ready.v1`): that value is ignored and removed on the next load
+// (never on a Level Preview route, which writes no real storage). Harmless: the row's tap just reloads.
 //
 // Pure: no Phaser, no DOM globals in the model. The reload is an injected runtime; storage access is inside try/catch.
 
@@ -103,20 +106,20 @@ export const shouldUpdateReadyRebuildMenu = (input: {
   readonly overlay: LegacyOverlayKind;
 }): boolean => input.mode === 'menu' && input.overlay === 'none';
 
-// ---- lab switch (?lab=update-ready), the legacyHelpFlag.ts shape
+// ---- lab switch (?lab=update-ready): per page load, from the URL only
 
 export const UPDATE_READY_LAB_QUERY_PARAM = 'lab';
 export const UPDATE_READY_LAB_QUERY_ON = 'update-ready';
 export const UPDATE_READY_LAB_QUERY_OFF = 'off';
-export const UPDATE_READY_LAB_STORAGE_KEY = 'mazer.lab.update-ready.v1';
-export const UPDATE_READY_LAB_STORAGE_ON_VALUE = '1';
+/** Written by the first MAZER-PWA-009 build (it made the switch stick). Only ever removed now, never read. */
+export const UPDATE_READY_LAB_STALE_STORAGE_KEY = 'mazer.lab.update-ready.v1';
 
-export type UpdateReadyLabStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+export type UpdateReadyLabStorage = Pick<Storage, 'removeItem'>;
 
 export interface UpdateReadyLabResolveOptions {
   /** `window.location.search` (with or without the leading `?`) or parsed params. */
   readonly search?: string | URLSearchParams | null;
-  /** The REAL storage (never the Level Preview sandbox). Omit when unavailable. */
+  /** The REAL storage, used only to remove the stale remembered value. Omit when unavailable. */
   readonly storage?: UpdateReadyLabStorage | null;
 }
 
@@ -134,44 +137,26 @@ const toSearchParams = (search?: string | URLSearchParams | null): URLSearchPara
   }
 };
 
-const writeStoredLab = (storage: UpdateReadyLabResolveOptions['storage'], on: boolean): void => {
+const clearStaleStoredLab = (storage: UpdateReadyLabResolveOptions['storage']): void => {
   if (!storage) {
     return;
   }
   try {
-    if (on) {
-      storage.setItem(UPDATE_READY_LAB_STORAGE_KEY, UPDATE_READY_LAB_STORAGE_ON_VALUE);
-    } else {
-      storage.removeItem(UPDATE_READY_LAB_STORAGE_KEY);
-    }
+    storage.removeItem(UPDATE_READY_LAB_STALE_STORAGE_KEY);
   } catch {
-    // Not remembered; this load still honours the query.
+    // Blocked storage: nothing to clean, and the value is never read anyway.
   }
 };
 
-const readStoredLab = (storage: UpdateReadyLabResolveOptions['storage']): boolean => {
-  if (!storage) {
-    return false;
-  }
-  try {
-    return storage.getItem(UPDATE_READY_LAB_STORAGE_KEY) === UPDATE_READY_LAB_STORAGE_ON_VALUE;
-  } catch {
-    return false;
-  }
-};
-
-/** Is the lab switch on for this load? Remembers or clears it when the URL asks, except on a Level Preview route. */
+/**
+ * Is the lab switch on for THIS load? Decided by the URL alone (`?lab=off` wins); nothing is remembered. Also removes
+ * the value an earlier build stored, except on a Level Preview route.
+ */
 export const resolveUpdateReadyLabEnabled = (options: UpdateReadyLabResolveOptions = {}): boolean => {
   const params = toSearchParams(options.search);
-  const preview = isLegacyLevelPreviewRoute(params);
+  if (!isLegacyLevelPreviewRoute(params)) {
+    clearStaleStoredLab(options.storage);
+  }
   const labValues = params.getAll(UPDATE_READY_LAB_QUERY_PARAM);
-  if (labValues.includes(UPDATE_READY_LAB_QUERY_OFF)) {
-    if (!preview) writeStoredLab(options.storage, false);
-    return false;
-  }
-  if (labValues.includes(UPDATE_READY_LAB_QUERY_ON)) {
-    if (!preview) writeStoredLab(options.storage, true);
-    return true;
-  }
-  return readStoredLab(options.storage);
+  return !labValues.includes(UPDATE_READY_LAB_QUERY_OFF) && labValues.includes(UPDATE_READY_LAB_QUERY_ON);
 };

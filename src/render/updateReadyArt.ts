@@ -74,6 +74,7 @@ export const UPDATE_READY_REFRESH_PATHS: readonly string[] = Object.freeze([
 const REFRESH_SPARK: readonly [number, number, number] = [12, 12, 2.5];
 let refreshStrokes: { points: readonly IconPoint[]; closed: boolean }[] | null = null;
 
+/** The row's own icon Graphics: shows or hides it at `alpha`, then paints the glyph (the caller clears it). */
 export const drawUpdateReadyRefreshIcon = (
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
@@ -86,6 +87,19 @@ export const drawUpdateReadyRefreshIcon = (
     return;
   }
   graphics.setVisible(true).setAlpha(alpha);
+  paintUpdateReadyRefreshGlyph(graphics, centerX, centerY, size);
+};
+
+/**
+ * Paints the refresh glyph's paths only (no visibility or alpha change), so a shared Graphics can host it: the Menu
+ * row (through drawUpdateReadyRefreshIcon) and the Guide's "Update ready" tile both paint through here.
+ */
+export const paintUpdateReadyRefreshGlyph = (
+  graphics: Pick<Phaser.GameObjects.Graphics, 'lineStyle' | 'strokePoints' | 'fillStyle' | 'fillCircle' | 'fillPoints'>,
+  centerX: number,
+  centerY: number,
+  size: number
+): void => {
   refreshStrokes ??= UPDATE_READY_REFRESH_PATHS.flatMap((d) => flattenSvgPath(d));
   const scale = size / BUTTON_ICON_VIEWBOX;
   const left = centerX - (size / 2);

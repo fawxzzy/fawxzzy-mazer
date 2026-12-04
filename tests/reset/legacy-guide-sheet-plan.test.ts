@@ -23,6 +23,8 @@ const MEASURED_HEIGHTS = [
   resolveLegacyGuideRowHeight(2),
   // L6: the Menu row (three lines at the top right) sits between Online and Sound; the In a maze row follows it.
   resolveLegacyGuideRowHeight(2),
+  // MAZER-PWA-009: the Update row (the "Update ready" Menu row) follows the Menu row.
+  resolveLegacyGuideRowHeight(2),
   resolveLegacyGuideRowHeight(2),
   resolveLegacyGuideRowHeight(2),
   resolveLegacyGuideKeyboardLineHeight(2)
@@ -57,8 +59,9 @@ describe('guide sheet plan', () => {
   );
 
   test('a tall desktop shows the whole guide; 320x568 scrolls and keeps Got it pinned', () => {
-    // 1400 tall: with the Switch row (MAZER-L10), the Menu row (L6) and the In a maze row the whole list needs ~1330 px (1100 before).
-    const wide = buildLegacyGuideSheetPlan({ height: 1400,itemHeights: MEASURED_HEIGHTS, width: 1280 });
+    // 1500 tall: with the Switch row (MAZER-L10), the Menu row (L6), the In a maze row and the Update row (MAZER-PWA-009)
+    // the whole list needs more than 1400 px (1100 before the first three).
+    const wide = buildLegacyGuideSheetPlan({ height: 1500, itemHeights: MEASURED_HEIGHTS, width: 1280 });
     expect(wide.scrollable).toBe(false);
     expect(wide.maxScrollOffset).toBe(0);
     const narrow = buildLegacyGuideSheetPlan({ height: 568, itemHeights: MEASURED_HEIGHTS, width: 320 });

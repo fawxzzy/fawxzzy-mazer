@@ -1391,6 +1391,7 @@ const OPTIONS_GUIDE_EXPECTED_LABELS = Object.freeze([
   'Modes',
   'Online',
   'Menu',
+  'Update',
   'In a maze',
   'Sound',
   'Got it'
