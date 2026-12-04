@@ -475,7 +475,15 @@ describe('MAZER-UI-095 MenuScene wiring (source)', () => {
     const build = sceneMethod('private buildLegacyMenuDropdownButtons(');
     expect(build).toContain('onlineText: this.onlineRowText,');
     expect(build).not.toContain('order:');
-    expect(sceneMethod('private tickLegacyPresence(')).toContain('this.onlineRowText = text;\n        this.uiDirty = true;');
+    // The rebuild is guarded: with an overlay open (options slider drag, leaderboard scroll) a count step must not tear the
+    // UI down mid-gesture. The text is stored either way and closeOverlay() rebuilds with the latest value.
+    const tick = sceneMethod('private tickLegacyPresence(');
+    expect(tick).toContain("this.onlineRowText = text;\n        if (this.overlay === 'none') {\n          this.uiDirty = true;\n        }");
+    expect(tick.match(/uiDirty = true/g)).toHaveLength(1);
+    expect(tick).toContain("if (this.mode === 'menu') {");
+    const close = sceneMethod('private closeOverlay(');
+    expect(close).toContain("this.overlay = 'none';");
+    expect(close.match(/this\.uiDirty = true;/g)?.length).toBeGreaterThanOrEqual(2);
     expect(sceneMethod('private resolveOnlineRowText(')).toContain('frame.visible && frame.value !== null ? formatOnline(frame.value) : null');
     // In-game pause: no online text anywhere in its row build.
     const create = sceneMethod('private createLegacyPlayMenu(');

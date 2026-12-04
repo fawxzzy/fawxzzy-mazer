@@ -205,7 +205,8 @@ const samePoint = (a: LegacyPoint | null | undefined, b: LegacyPoint | null | un
 
 /**
  * Pure (slice 9, the trail tip): a step that undoes the step just before it on the same level, i.e. the player walked
- * back onto the cell they came from, which wipes that bit of trail.
+ * back onto the cell they came from. It only picks the moment for the card: since 2026-12-03 a step back is written to the
+ * trail like any other step (legacyStepsTrail.ts), nothing is wiped.
  */
 export const isLegacyFirstTimeBackstep = (
   previous: { readonly from: LegacyPoint; readonly to: LegacyPoint } | null,

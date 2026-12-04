@@ -342,7 +342,7 @@ Proposals (copy and behaviour only; looks come from a later options page):
 
 1. **Fix the goal mismatch** (F25): the hint says "Reach the twin stars to clear the maze." to match the Goal row and the board.
 2. **L1 goal coach mark:** after the control hint is dismissed, a coach mark on the twin stars, "Reach these". This is the `first-run-coach` pending row's job, and it resolves that pending entry (an owner decision, F24).
-3. **Trail tip by touch:** on the first step back over the player's own trail, the notice "Step back to wipe your trail." It fires once, no coach mark, priority 5, and it shares the per-level cap.
+3. **Trail tip by touch:** on the first step back over the player's own trail, the notice "Stepping back lays star dust too, so your trail always shows your last steps." (2026-12-03: a step back no longer wipes the trail, it is written like any other step, so the notice was reworded; the trigger is unchanged). It fires once, no coach mark, priority 5, and it shares the per-level cap.
 4. **Guide shows what you have met (decided, D9):** wrap and Switch rows hidden until met, plus the Help "All tips" link (section 7). Still open, for the options page: an optional small "New" marker on rows met since the Guide was last opened.
 5. **"Show tips again"** action at the foot of the Guide: it removes this account's `mazer.firsttime.seen.v1` record (the same effect as a progress reset has on cards under D7), not the level-1 device hint. Useful for players and QA. It goes through the same scoped storage, so it is a no-op in preview.
 6. **Help vs Guide:** Guide stays the glossary ("How to play"). Help (support, rating, contact) stays separate, as in the feedback-rating spec (memory, 2026-11-25; not re-read in repo).

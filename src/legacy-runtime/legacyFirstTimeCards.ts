@@ -235,7 +235,7 @@ export const LEGACY_FIRST_TIME_CARDS: readonly FirstTimeCard[] = Object.freeze([
     touches: Object.freeze(['trail-backstep'] as const),
     store: 'account',
     countsTowardCaps: true,
-    notice: Object.freeze({ marker: MARKER, heading: guideRow('trail').heading, body: 'Step back to wipe your trail.', actionLabel: ACTION }),
+    notice: Object.freeze({ marker: MARKER, heading: guideRow('trail').heading, body: 'Stepping back lays star dust too, so your trail always shows your last steps.', actionLabel: ACTION }),
     coach: null,
     guideRowId: 'trail'
   }),

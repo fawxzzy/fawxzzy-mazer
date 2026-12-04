@@ -3,21 +3,21 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-03T06:31:55.000Z",
+    "registryUpdatedAt": "2026-12-04T01:56:58.000Z",
     "boardSync": {
-      "at": "2026-12-03T06:31:55.000Z",
-      "appliedEventCount": 581,
-      "lastEventId": "e1180f8d9e88"
+      "at": "2026-12-04T01:56:58.000Z",
+      "appliedEventCount": 591,
+      "lastEventId": "6d562783f747"
     }
   },
   "counters": {
-    "total": 345,
-    "open": 128,
+    "total": 347,
+    "open": 130,
     "completed": 193,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 76,
+      "in-review": 78,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
@@ -3188,7 +3188,7 @@
       "title": "Key look: counter under Menu, Skeleton key icon, centred fit, level-start card",
       "status": "review",
       "priority": "medium",
-      "prs": "#756, #758, #759",
+      "prs": "#756, #758, #759, #765",
       "note": ""
     },
     {
@@ -3245,6 +3245,22 @@
       "status": "review",
       "priority": "medium",
       "prs": "#669",
+      "note": ""
+    },
+    {
+      "id": "MAZER-PERF-018",
+      "title": "Star-dust trail draws only the last 25 steps; a step back is written, not wiped",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#761, #762, #766",
+      "note": ""
+    },
+    {
+      "id": "MAZER-PWA-008",
+      "title": "iOS launch image is a flat dark panel: no icon-only screen, no flicker",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#764",
       "note": ""
     },
     {
@@ -5245,6 +5261,14 @@
       "sub": null
     },
     "MAZER-HAZ-015": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-PWA-008": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-PERF-018": {
       "bucket": "in-review",
       "sub": null
     }
