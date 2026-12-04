@@ -85,25 +85,83 @@ const MAIN_ROWS_SIGNED_OUT = [...LEGACY_MAIN_MENU_ROW_IDS];
 const PLAY_ROWS_SIGNED_OUT = [...LEGACY_PLAY_MENU_ROW_IDS];
 
 describe('MAZER-UI-095 / MAZER-UI-096 one row model for both Menu dropdowns (legacyMenuRows.ts)', () => {
-  test('both screens open on Settings, Guide, Sound; the main menu adds Profile, Leaderboard; a game adds Reset level, Main menu (no Feedback row, Zac 2026-11-25)', () => {
-    expect(LEGACY_SHARED_MENU_ROW_IDS).toEqual(['settings', 'guide', 'sound']);
-    expect(LEGACY_MAIN_MENU_ROW_IDS).toEqual(['settings', 'guide', 'sound', 'profile', 'leaderboard']);
-    expect(LEGACY_PLAY_MENU_ROW_IDS).toEqual(['settings', 'guide', 'sound', 'reset-level', 'main-menu']);
+  test('both screens share Sound, Guide, Settings; the main menu adds Profile, Leaderboard; a game adds Reset level, Main menu (no Feedback row, Zac 2026-11-25)', () => {
+    expect([...LEGACY_SHARED_MENU_ROW_IDS].sort()).toEqual(['guide', 'settings', 'sound']);
+    for (const id of LEGACY_SHARED_MENU_ROW_IDS) {
+      expect(LEGACY_MAIN_MENU_ROW_IDS).toContain(id);
+      expect(LEGACY_PLAY_MENU_ROW_IDS).toContain(id);
+    }
     const main = buildLegacyMenuRows('main', { soundEnabled: true });
-    expect(main.map((row) => row.label)).toEqual(['Settings', 'Guide', 'Sound', 'Profile', 'Leaderboard']);
-    // Profile keeps the retired corner button's published name so QA harnesses keep finding it.
-    expect(main.map((row) => row.semanticAction)).toEqual(['Settings', 'Guide', 'Sound', 'Account', 'Leaderboard']);
     expect(main.some((row) => row.id === ('reset-level' as string) || row.id === ('main-menu' as string))).toBe(false);
     const play = buildLegacyMenuRows('play', { soundEnabled: true });
     expect(play.some((row) => row.id === ('profile' as string) || row.id === ('leaderboard' as string))).toBe(false);
     // The shared rows are identical objects-by-value on both screens.
-    expect(main.slice(0, 3)).toEqual(play.slice(0, 3));
+    for (const id of LEGACY_SHARED_MENU_ROW_IDS) {
+      expect(main.find((row) => row.id === id), id).toEqual(play.find((row) => row.id === id));
+    }
+  });
+
+  test('Zac 2026-12-03 main-menu order (pick D): Sound, Profile, Leaderboard, Guide, Settings last; Profile on top half, Settings at the bottom', () => {
+    expect(LEGACY_MAIN_MENU_ROW_IDS).toEqual(['sound', 'profile', 'leaderboard', 'guide', 'settings']);
+    const main = buildLegacyMenuRows('main', { soundEnabled: true });
+    expect(main.map((row) => row.label)).toEqual(['Sound', 'Profile', 'Leaderboard', 'Guide', 'Settings']);
+    // Profile keeps the retired corner button's published name so QA harnesses keep finding it.
+    expect(main.map((row) => row.semanticAction)).toEqual(['Sound', 'Account', 'Leaderboard', 'Guide', 'Settings']);
+  });
+
+  test('Zac 2026-12-03 online count (pick C): the main menu\'s LAST row, after Settings, only while a count is known (>= 1)', () => {
+    const withHelp = { helpAvailable: true, soundEnabled: true } as const;
+    for (const state of [{ soundEnabled: true }, withHelp]) {
+      const known = resolveLegacyMenuRowIds('main', { ...state, onlineText: '7' });
+      expect(known.at(-1)).toBe('online');
+      expect(known.at(-2)).toBe('settings');
+      // No row and no gap while the count is unknown (signed out, idle, below 1): the list is exactly the plain one.
+      for (const unknown of [undefined, null, '']) {
+        expect(resolveLegacyMenuRowIds('main', { ...state, onlineText: unknown })).toEqual(resolveLegacyMenuRowIds('main', state));
+        expect(resolveLegacyMenuRowIds('main', { ...state, onlineText: unknown })).not.toContain('online');
+      }
+    }
+    const rowsWithCount = buildLegacyMenuRows('main', { onlineText: '7', soundEnabled: true });
+    const online = rowsWithCount.at(-1)!;
+    expect(online.label).toBe('7 online');
+    expect(online.info).toBe(true);
+    expect(online.disabled).toBe(false);
+    expect(online.stateText).toBeNull();
+    // Only the status row is flagged; every other row keeps its exact shape.
+    expect(rowsWithCount.slice(0, -1).some((row) => 'info' in row)).toBe(false);
+    expect(buildLegacyMenuRows('main', { onlineText: '1.2k', soundEnabled: true }).at(-1)!.label).toBe('1.2k online');
+  });
+
+  test('the in-game pause dropdown never shows the online row, even if a count is passed', () => {
+    for (const screenState of [{ soundEnabled: true }, { helpAvailable: true, soundEnabled: true }]) {
+      expect(resolveLegacyMenuRowIds('play', { ...screenState, onlineText: '7' })).not.toContain('online');
+      expect(buildLegacyMenuRows('play', { ...screenState, onlineText: '7' }).map((row) => row.id)).not.toContain('online');
+    }
+    expect(LEGACY_PLAY_MENU_ROW_IDS).not.toContain('online');
+    expect(LEGACY_MAIN_MENU_ROW_IDS).not.toContain('online');
+  });
+
+  test('the online row is inert: a tap on it is a tap on the panel (nothing happens, the panel stays)', () => {
+    const items = buildLegacyMenuRows('main', { onlineText: '7', soundEnabled: true });
+    const layout = resolveLegacyMenuDropdownLayout({
+      items,
+      toggleFrame: { height: 36, left: 336, top: 70, width: 36 },
+      toggleHit: { height: 56, left: 326, top: 60, width: 56 },
+      viewport: { height: 844, width: 390 }
+    });
+    const onlineRow = layout.rows.at(-1)!;
+    expect(onlineRow.item.id).toBe('online');
+    const tap = resolveLegacyMenuDropdownTap(layout, { x: onlineRow.rect.left + (onlineRow.rect.width / 2), y: onlineRow.centerY });
+    expect(tap).toEqual({ kind: 'panel' });
+    // A normal row beside it still reports its id.
+    const settings = layout.rows.find((row) => row.item.id === 'settings')!;
+    expect(resolveLegacyMenuDropdownTap(layout, { x: settings.rect.left + (settings.rect.width / 2), y: settings.centerY })).toEqual({ id: 'settings', kind: 'row' });
   });
 
   test('main menu: Sound shows On / Off the same way; Profile drops out while the account service is unavailable', () => {
     expect(buildLegacyMenuRows('main', { soundEnabled: false }).find((row) => row.id === 'sound')!.stateText).toBe('Off');
     expect(buildLegacyMenuRows('main', { soundEnabled: true }).find((row) => row.id === 'sound')!.stateText).toBe('On');
-    expect(resolveLegacyMenuRowIds('main', { profileAvailable: false })).toEqual(['settings', 'guide', 'sound', 'leaderboard']);
+    expect(resolveLegacyMenuRowIds('main', { profileAvailable: false })).toEqual(['sound', 'leaderboard', 'guide', 'settings']);
     expect(resolveLegacyMenuRowIds('main', { profileAvailable: true })).toEqual(MAIN_ROWS_SIGNED_OUT);
     expect(resolveLegacyMenuRowIds('play', { profileAvailable: false })).toEqual(PLAY_ROWS_SIGNED_OUT);
     expect(buildLegacyMenuRows('main', { soundEnabled: true }).every((row) => row.disabled === false)).toBe(true);
@@ -147,11 +205,11 @@ describe('MAZER-UI-095 / MAZER-UI-096 one row model for both Menu dropdowns (leg
 });
 
 describe('MAZER-UI-095 in-game Menu rows (legacyPlayMenu.ts)', () => {
-  test('rows are Settings, Guide, Sound, Reset level, Main menu, in that order, with those words (no Feedback)', () => {
-    expect(LEGACY_PLAY_MENU_ROW_IDS).toEqual(['settings', 'guide', 'sound', 'reset-level', 'main-menu']);
+  test('Zac 2026-12-03 pause order (pick D): Sound, Reset level, Main menu, Guide, Settings last, with those words (no Feedback)', () => {
+    expect(LEGACY_PLAY_MENU_ROW_IDS).toEqual(['sound', 'reset-level', 'main-menu', 'guide', 'settings']);
     expect(rows().map((row) => row.id)).toEqual(PLAY_ROWS_SIGNED_OUT);
-    expect(rows().map((row) => row.label)).toEqual(['Settings', 'Guide', 'Sound', 'Reset level', 'Main menu']);
-    expect(rows().map((row) => row.semanticAction)).toEqual(['Settings', 'Guide', 'Sound', 'Reset level', 'Main menu']);
+    expect(rows().map((row) => row.label)).toEqual(['Sound', 'Reset level', 'Main menu', 'Guide', 'Settings']);
+    expect(rows().map((row) => row.semanticAction)).toEqual(['Sound', 'Reset level', 'Main menu', 'Guide', 'Settings']);
     expect(Object.isFrozen(rows()[0])).toBe(true);
   });
 
@@ -185,7 +243,7 @@ describe('MAZER-UI-095 in-game Menu rows (legacyPlayMenu.ts)', () => {
     expect(rows({ quitArmed: true }).find((row) => row.id === 'main-menu')!.label).toBe(LEGACY_QUIT_CONFIRM_ARMED_LABEL);
     // the published name stays the row's own while it is armed
     expect(rows({ quitArmed: true, resetArmed: true }).map((row) => row.semanticAction)).toEqual(Object.values({
-      settings: 'Settings', guide: 'Guide', sound: 'Sound', reset: 'Reset level', main: 'Main menu'
+      sound: 'Sound', reset: 'Reset level', main: 'Main menu', guide: 'Guide', settings: 'Settings'
     }));
   });
 
@@ -410,6 +468,39 @@ describe('MAZER-UI-095 MenuScene wiring (source)', () => {
     const close = sceneMethod('private closeLegacyGuideSheet(');
     expect(close).toContain('resolveLegacyGuideCloseTarget({');
     expect(close).toContain("if (target === 'main-menu' && this.overlay === 'options') {\n      this.handleBackAction();");
+  });
+
+  test('Zac 2026-12-03 online count: the scene feeds the dropdown\'s last row, the pause build never does, and the header counter is gone', () => {
+    // Main menu: the live text is a scene field the presence tick keeps in step (rebuilds the UI when it changes).
+    const build = sceneMethod('private buildLegacyMenuDropdownButtons(');
+    expect(build).toContain('onlineText: this.onlineRowText,');
+    expect(build).not.toContain('order:');
+    // The rebuild is guarded: with an overlay open (options slider drag, leaderboard scroll) a count step must not tear the
+    // UI down mid-gesture. The text is stored either way and closeOverlay() rebuilds with the latest value.
+    const tick = sceneMethod('private tickLegacyPresence(');
+    expect(tick).toContain("this.onlineRowText = text;\n        if (this.overlay === 'none') {\n          this.uiDirty = true;\n        }");
+    expect(tick.match(/uiDirty = true/g)).toHaveLength(1);
+    expect(tick).toContain("if (this.mode === 'menu') {");
+    const close = sceneMethod('private closeOverlay(');
+    expect(close).toContain("this.overlay = 'none';");
+    expect(close.match(/this\.uiDirty = true;/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(sceneMethod('private resolveOnlineRowText(')).toContain('frame.visible && frame.value !== null ? formatOnline(frame.value) : null');
+    // In-game pause: no online text anywhere in its row build.
+    const create = sceneMethod('private createLegacyPlayMenu(');
+    expect(create).not.toContain('onlineText');
+    expect(create).not.toContain('onlineRowText');
+    // The header counter (view, placement, per-frame draw) is gone for good; no lab flags came with it.
+    expect(SCENE).not.toContain('drawLegacyMenuPresenceCounter');
+    expect(SCENE).not.toContain('PresenceCounterView');
+    expect(SCENE).not.toContain('presenceView');
+    expect(SCENE).not.toContain('resolveLegacyPresenceCounterPlacement');
+    expect(SCENE).not.toContain('LEGACY_MENU_LAB');
+    // The dot is the shared presence-dot draw, in the icon slot, never an icon, never interactive.
+    const dropdown = read('src/render/menuDropdownButtons.ts');
+    expect(dropdown).toContain('const inert = disabled || info;');
+    expect(dropdown).toContain('drawPresenceDot(dotGraphics,');
+    expect(dropdown).toContain('if (!info) {');
+    expect(dropdown).toContain('resolveLegacyMenuDropdownRowAlpha(progress, index, layout.rows.length)');
   });
 
   test('both dropdowns are built from one shared host; every row icon comes from the one registry (menuRowIcons.ts)', () => {

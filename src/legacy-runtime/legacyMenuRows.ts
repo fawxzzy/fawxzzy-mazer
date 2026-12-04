@@ -4,15 +4,21 @@
  *
  * The main menu and a played game open the same dropdown (legacyMenuDropdown.ts geometry, menuDropdownButtons.ts
  * wiring) with the same row words, the same order for the rows they share, the same Sound toggle and the same width.
- * Each screen only adds its own rows after the shared three:
+ * Each screen adds its own rows to the shared three. ORDER (Zac 2026-12-03, "by most likely to be tapped ... settings on
+ * the bottom and profile on top", picked separately for each screen: main D, in-game pause D):
  *
- *   shared      Settings (the trimmed Settings sheet), Guide (out of Settings), Sound (tap toggle, On / Off on the row)
- *   main menu   + Profile, Leaderboard                         (no pause: its X just closes)
- *   in a game   + Reset level, Main menu                       (the dropdown IS the pause: its X is Resume)
+ *   main menu   Sound, Profile, Leaderboard, Guide, (Help), Settings, (online count)   (no pause: its X just closes)
+ *   in a game   Sound, Reset level, Main menu, Guide, (Help), Settings                 (the dropdown IS the pause: its X is Resume)
+ *
+ * shared rows: Sound (tap toggle, On / Off on the row), Guide (out of Settings), Settings (the trimmed Settings sheet).
  *
  * Help (MAZER-ONB-001 family, Zac's placement pick A, 2026-11-26): while the Help flag is on (legacyHelpFlag.ts,
  * `?lab=help`, build default on in browsers) BOTH screens show a Help row right after Guide. It is kept out of the const lists
  * below on purpose, so with the flag off every list, label set and order is exactly as before.
+ *
+ * Online count (Zac 2026-12-03, pick C bottom row): the main menu's LAST row is a status line, "<n> online" beside a
+ * pulsing dot (the header counter is gone). It is not a button, exists only while a count is known (>= 1), and is never
+ * part of the in-game pause dropdown. It is kept out of the const lists, like Help.
  *
  * Play-only rules (reset availability, two-tap arming, back steps) live in legacyPlayMenu.ts.
  */
@@ -21,20 +27,26 @@ import { LEGACY_QUIT_CONFIRM_ARMED_LABEL } from './legacyQuitConfirm';
 
 export type LegacyMenuScreen = 'main' | 'play';
 
-/** Rows both screens show first, in this order. */
-export const LEGACY_SHARED_MENU_ROW_IDS = ['settings', 'guide', 'sound'] as const;
+/** Rows both screens show (in the screens' own orders below). */
+export const LEGACY_SHARED_MENU_ROW_IDS = ['sound', 'guide', 'settings'] as const;
 /**
  * No Feedback row on either screen (Zac, 2026-11-25): Feedback is a rating that offers itself on main-menu entry from
  * level 50 (legacyRatingPrompt.ts), not a menu destination.
+ *
+ * Orders are literal on purpose (Zac 2026-12-03): most-tapped first, Settings last.
  */
-export const LEGACY_MAIN_MENU_ROW_IDS = [...LEGACY_SHARED_MENU_ROW_IDS, 'profile', 'leaderboard'] as const;
-export const LEGACY_PLAY_MENU_ROW_IDS = [...LEGACY_SHARED_MENU_ROW_IDS, 'reset-level', 'main-menu'] as const;
+export const LEGACY_MAIN_MENU_ROW_IDS = ['sound', 'profile', 'leaderboard', 'guide', 'settings'] as const;
+export const LEGACY_PLAY_MENU_ROW_IDS = ['sound', 'reset-level', 'main-menu', 'guide', 'settings'] as const;
 
 /** The Help row (both screens, right after Guide) while the Help flag is on. */
 export const LEGACY_HELP_MENU_ROW_ID = 'help' as const;
 export type LegacyHelpMenuRowId = typeof LEGACY_HELP_MENU_ROW_ID;
 
-export type LegacyMainMenuRowId = (typeof LEGACY_MAIN_MENU_ROW_IDS)[number] | LegacyHelpMenuRowId;
+/** The "online now" status row: main menu only, last, a non-tappable line with the live dot, only while a count is known. */
+export const LEGACY_ONLINE_MENU_ROW_ID = 'online' as const;
+export type LegacyOnlineMenuRowId = typeof LEGACY_ONLINE_MENU_ROW_ID;
+
+export type LegacyMainMenuRowId = (typeof LEGACY_MAIN_MENU_ROW_IDS)[number] | LegacyHelpMenuRowId | LegacyOnlineMenuRowId;
 export type LegacyPlayMenuRowId = (typeof LEGACY_PLAY_MENU_ROW_IDS)[number] | LegacyHelpMenuRowId;
 export type LegacyMenuRowId = LegacyMainMenuRowId | LegacyPlayMenuRowId;
 
@@ -43,6 +55,7 @@ export const LEGACY_MENU_ROW_LABELS: Readonly<Record<LegacyMenuRowId, string>> =
   help: 'Help',
   leaderboard: 'Leaderboard',
   'main-menu': 'Main menu',
+  online: 'Online',
   profile: 'Profile',
   'reset-level': 'Reset level',
   settings: 'Settings',
@@ -58,6 +71,7 @@ export const LEGACY_MENU_ROW_SEMANTIC_ACTIONS: Readonly<Record<LegacyMenuRowId, 
   help: 'Help',
   leaderboard: 'Leaderboard',
   'main-menu': 'Main menu',
+  online: 'Online now',
   profile: 'Account',
   'reset-level': 'Reset level',
   settings: 'Settings',
@@ -83,9 +97,14 @@ export interface LegacyMenuRowsState {
   readonly resetAvailable?: boolean;
   readonly resetArmed?: boolean;
   readonly quitArmed?: boolean;
+  /**
+   * Main menu only: the live count text (formatOnline: `7`, `1.2k`) for the last "<n> online" status row. Null, empty
+   * or absent = count unknown (signed out, idle, below 1): no row and no gap. Ignored on the in-game pause dropdown.
+   */
+  readonly onlineText?: string | null;
 }
 
-type LegacyRowAvailability = Pick<LegacyMenuRowsState, 'profileAvailable' | 'helpAvailable'>;
+type LegacyRowAvailability = Pick<LegacyMenuRowsState, 'profileAvailable' | 'helpAvailable' | 'onlineText'>;
 export function resolveLegacyMenuRowIds(screen: 'main', state?: LegacyRowAvailability): readonly LegacyMainMenuRowId[];
 export function resolveLegacyMenuRowIds(screen: 'play', state?: LegacyRowAvailability): readonly LegacyPlayMenuRowId[];
 export function resolveLegacyMenuRowIds(
@@ -94,17 +113,23 @@ export function resolveLegacyMenuRowIds(
 ): readonly LegacyMenuRowId[] {
   const ids: readonly LegacyMenuRowId[] = screen === 'play' ? LEGACY_PLAY_MENU_ROW_IDS : LEGACY_MAIN_MENU_ROW_IDS;
   const shown = ids.filter((id) => id !== 'profile' || screen === 'play' || state.profileAvailable !== false);
-  if (state.helpAvailable !== true) {
-    return shown;
-  }
-  return shown.flatMap((id): LegacyMenuRowId[] => (id === 'guide' ? [id, LEGACY_HELP_MENU_ROW_ID] : [id]));
+  const withHelp = state.helpAvailable !== true
+    ? shown
+    : shown.flatMap((id): LegacyMenuRowId[] => (id === 'guide' ? [id, LEGACY_HELP_MENU_ROW_ID] : [id]));
+  // The online status row: main menu only, always last, only while a count is known.
+  const showOnlineRow = screen === 'main' && typeof state.onlineText === 'string' && state.onlineText.length > 0;
+  return showOnlineRow ? [...withHelp, LEGACY_ONLINE_MENU_ROW_ID] : withHelp;
 }
 
 const buildRow = <TId extends LegacyMenuRowId>(id: TId, state: LegacyMenuRowsState): LegacyMenuDropdownItem<TId> => {
   let label = LEGACY_MENU_ROW_LABELS[id];
   let stateText: string | null = null;
   let disabled = false;
-  if (id === 'sound') {
+  let info = false;
+  if (id === 'online') {
+    label = `${state.onlineText ?? ''} online`;
+    info = true;
+  } else if (id === 'sound') {
     stateText = state.soundEnabled ? LEGACY_MENU_SOUND_ON_LABEL : LEGACY_MENU_SOUND_OFF_LABEL;
   } else if (id === 'reset-level') {
     const available = state.resetAvailable !== false;
@@ -115,7 +140,9 @@ const buildRow = <TId extends LegacyMenuRowId>(id: TId, state: LegacyMenuRowsSta
   } else if (id === 'main-menu' && state.quitArmed === true) {
     label = LEGACY_QUIT_CONFIRM_ARMED_LABEL;
   }
-  return Object.freeze({ disabled, id, label, semanticAction: LEGACY_MENU_ROW_SEMANTIC_ACTIONS[id], stateText });
+  const item: LegacyMenuDropdownItem<TId> = { disabled, id, label, semanticAction: LEGACY_MENU_ROW_SEMANTIC_ACTIONS[id], stateText };
+  // The info flag only exists on the online row, so every other row is byte-for-byte today's row.
+  return Object.freeze(info ? { ...item, info } : item);
 };
 
 export function buildLegacyMenuRows(screen: 'main', state: LegacyMenuRowsState): readonly LegacyMenuDropdownItem<LegacyMainMenuRowId>[];

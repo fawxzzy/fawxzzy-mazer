@@ -7,9 +7,10 @@
  * does nothing. While the panel is open no tap may start a run (the tap-anywhere start must not fire through it).
  *
  * MAZER-UI-095 / MAZER-UI-096: a played game reuses the same panel, rows and timings for its in-game Menu, and both
- * screens take their rows from one row model (legacyMenuRows.ts): Settings, Guide, Sound first, then Profile and
- * Leaderboard here, Reset level and Main menu in a game. The model is generic over the row id, and a row may carry a
- * right-aligned state word (Sound On/Off) or be disabled (drawn dim, taps on it do nothing).
+ * screens take their rows from one row model (legacyMenuRows.ts). Main menu (Zac 2026-12-03): Sound, Profile, Leaderboard,
+ * Guide, Help, Settings, then the "<n> online" status row last. In a game: Sound, Reset level, Main menu, Guide, Help,
+ * Settings (never the online row). The model is generic over the row id, and a row may carry a right-aligned state word
+ * (Sound On/Off), be disabled (drawn dim, taps on it do nothing) or be an info row (full brightness, never interactive).
  *
  * Pure: no Phaser, no DOM. Geometry is whole css px (Phaser CANVAS floors Images/Text, Graphics are exact, so every
  * position the panel hands to text and icon images is an integer). Rendering lives in src/render/menuDropdownArt.ts and
@@ -31,6 +32,11 @@ export interface LegacyMenuDropdownItem<TId extends string = LegacyMenuDropdownI
   readonly stateText?: string | null;
   /** A disabled row is drawn dim and a tap on it counts as a tap on the panel (nothing happens). */
   readonly disabled?: boolean;
+  /**
+   * A read-only status line (the "<n> online" row): full brightness, never tappable, never highlighted. It draws the
+   * live pulsing presence dot in its icon slot instead of an icon, and its words in the accent colour.
+   */
+  readonly info?: boolean;
 }
 
 /** The main menu's rows with Sound on (the scene rebuilds them with the live Sound state and Profile availability). */
@@ -167,7 +173,7 @@ export const resolveLegacyMenuDropdownTap = <TId extends string = LegacyMenuDrop
   }
   const row = layout.rows.find((candidate) => inside(candidate.rect, point.x, point.y));
   if (row !== undefined) {
-    return row.item.disabled === true ? { kind: 'panel' } : { id: row.item.id, kind: 'row' };
+    return row.item.disabled === true || row.item.info === true ? { kind: 'panel' } : { id: row.item.id, kind: 'row' };
   }
   if (inside(layout.panel, point.x, point.y)) {
     return { kind: 'panel' };
@@ -241,10 +247,26 @@ export const setLegacyMenuDropdownOpen = (
   };
 };
 
-/** Row label/icon alpha: rows fade in one after another as the panel opens (design: clamp(o * 2.2 - i * 0.3)). */
-export const resolveLegacyMenuDropdownRowAlpha = (progress: number, index: number): number => (
-  clamp01((progress * 2.2) - (index * 0.3))
-);
+/** The stagger the design was drawn for: 5 rows, 0.3 of progress between rows (the last row lands at exactly 1). */
+const LEGACY_MENU_DROPDOWN_STAGGER_ROWS = 5;
+const LEGACY_MENU_DROPDOWN_STAGGER_STEP = 0.3;
+
+/**
+ * Row label/icon alpha: rows fade in one after another as the panel opens (design: clamp(o * 2.2 - i * 0.3)).
+ * That curve only reaches 1 for the first five rows; a sixth row settled at 0.7 and a seventh at 0.4 (the Help row
+ * made six rows the normal main menu, so its bottom row sat dimmed). `count` squeezes the step so the LAST row always
+ * ends fully opaque; with five rows or fewer the curve is exactly the original one.
+ */
+export const resolveLegacyMenuDropdownRowAlpha = (
+  progress: number,
+  index: number,
+  count: number = LEGACY_MENU_DROPDOWN_STAGGER_ROWS
+): number => {
+  const step = count > LEGACY_MENU_DROPDOWN_STAGGER_ROWS
+    ? (LEGACY_MENU_DROPDOWN_STAGGER_STEP * (LEGACY_MENU_DROPDOWN_STAGGER_ROWS - 1)) / (count - 1)
+    : LEGACY_MENU_DROPDOWN_STAGGER_STEP;
+  return clamp01((progress * 2.2) - (index * step));
+};
 
 /** Whole-px vertical offset of the panel while it slides in (negative = above its resting place). */
 export const resolveLegacyMenuDropdownSlideOffset = (progress: number): number => (

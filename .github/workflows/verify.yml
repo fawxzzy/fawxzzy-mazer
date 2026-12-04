@@ -220,7 +220,7 @@ jobs:
       - name: Verify Wave 0C Options/Account real click-through reachability (desktop + compact touch, intercepted portal navigation)
         run: node ./scripts/analysis/verify-options-account-reachability.mjs --skip-build
 
-      - name: Verify the menu online counter paints in its slot and the leaderboard/profile icons are swapped (390, 360, 1280)
+      - name: Verify the online count is the Menu dropdown's last row (inert, no gap when unknown), the header counter is gone, and the row order is Sound / Profile / Leaderboard / Guide / Settings (390, 360, 1280)
         run: node ./scripts/analysis/verify-menu-online-counter.mjs --skip-build
 
   ai-navigation-acceptance:

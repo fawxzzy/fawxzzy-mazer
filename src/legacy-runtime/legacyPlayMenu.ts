@@ -41,7 +41,8 @@ import {
 } from './legacyQuitConfirm';
 
 // The rows themselves come from the one shared row model (legacyMenuRows.ts, MAZER-UI-096): the main menu shows the
-// same Settings / Guide / Sound rows first. These names are the in-game view of it.
+// same Sound / Guide / Settings rows. The pause order is Sound, Reset level, Main menu, Guide, (Help), Settings (Zac
+// 2026-12-03). These names are the in-game view of it.
 export { LEGACY_PLAY_MENU_ROW_IDS, type LegacyPlayMenuRowId };
 
 /** Every row the in-game Menu can show: the list plus the flagged Help row (legacyMenuRows.ts). */

@@ -23,10 +23,11 @@ describe('MenuScene wiring: the header identity label is retired (MAZER-UI-024)'
     expect(scene).not.toContain('createLegacyAuthenticatedWelcomeIdentity');
   });
 
-  test('the username label is no longer built in the menu front door; the online counter is drawn instead', () => {
+  test('the username label is no longer built in the menu front door, and the header counter is gone too (the count is the dropdown\'s last row)', () => {
     expect(scene).not.toContain('createLegacyHeaderIdentityLabel');
     expect(scene).not.toContain('resolveLegacyHeaderIdentityPlacement');
-    expect(scene).toContain('this.drawLegacyMenuPresenceCounter(time);');
+    expect(scene).not.toContain('this.drawLegacyMenuPresenceCounter(time);');
+    expect(scene).toContain('onlineText: this.onlineRowText,');
   });
 
   test('L6: one menu button in the trailing slot replaces the leaderboard / profile / settings corner icons', () => {
