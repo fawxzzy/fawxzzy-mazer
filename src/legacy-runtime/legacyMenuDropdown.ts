@@ -36,6 +36,11 @@ export interface LegacyMenuDropdownItem<TId extends string = LegacyMenuDropdownI
    * live pulsing presence dot in its icon slot instead of an icon, and its words in the accent colour.
    */
   readonly info?: boolean;
+  /**
+   * MAZER-PWA-008: the "Update ready" notice row. Tappable like any row, but held in the A1 gold look (tint, left bar,
+   * gold words, refresh glyph, hairline under it) instead of the normal row ink (src/render/updateReadyArt.ts).
+   */
+  readonly notice?: boolean;
 }
 
 /** The main menu's rows with Sound on (the scene rebuilds them with the live Sound state and Profile availability). */

@@ -20,6 +20,11 @@
  * pulsing dot (the header counter is gone). It is not a button, exists only while a count is known (>= 1), and is never
  * part of the in-game pause dropdown. It is kept out of the const lists, like Help.
  *
+ * Update ready (MAZER-PWA-008, Zac's picks 2026-12-03): while a new version is waiting (legacyUpdateReady.ts) the main
+ * menu's FIRST row is a gold "Update ready" notice; a tap reloads into the new build. Never in the in-game pause
+ * dropdown (nothing shows during a run). Kept out of the const lists, like Help, so with no update waiting every list,
+ * label set and order is exactly as before.
+ *
  * Play-only rules (reset availability, two-tap arming, back steps) live in legacyPlayMenu.ts.
  */
 import type { LegacyMenuDropdownItem } from './legacyMenuDropdown';
@@ -46,7 +51,15 @@ export type LegacyHelpMenuRowId = typeof LEGACY_HELP_MENU_ROW_ID;
 export const LEGACY_ONLINE_MENU_ROW_ID = 'online' as const;
 export type LegacyOnlineMenuRowId = typeof LEGACY_ONLINE_MENU_ROW_ID;
 
-export type LegacyMainMenuRowId = (typeof LEGACY_MAIN_MENU_ROW_IDS)[number] | LegacyHelpMenuRowId | LegacyOnlineMenuRowId;
+/** The "Update ready" notice row: main menu only, first, only while a new version is waiting. */
+export const LEGACY_UPDATE_MENU_ROW_ID = 'update' as const;
+export type LegacyUpdateMenuRowId = typeof LEGACY_UPDATE_MENU_ROW_ID;
+
+export type LegacyMainMenuRowId =
+  | (typeof LEGACY_MAIN_MENU_ROW_IDS)[number]
+  | LegacyHelpMenuRowId
+  | LegacyOnlineMenuRowId
+  | LegacyUpdateMenuRowId;
 export type LegacyPlayMenuRowId = (typeof LEGACY_PLAY_MENU_ROW_IDS)[number] | LegacyHelpMenuRowId;
 export type LegacyMenuRowId = LegacyMainMenuRowId | LegacyPlayMenuRowId;
 
@@ -59,7 +72,8 @@ export const LEGACY_MENU_ROW_LABELS: Readonly<Record<LegacyMenuRowId, string>> =
   profile: 'Profile',
   'reset-level': 'Reset level',
   settings: 'Settings',
-  sound: 'Sound'
+  sound: 'Sound',
+  update: 'Update ready'
 });
 
 /**
@@ -75,7 +89,8 @@ export const LEGACY_MENU_ROW_SEMANTIC_ACTIONS: Readonly<Record<LegacyMenuRowId, 
   profile: 'Account',
   'reset-level': 'Reset level',
   settings: 'Settings',
-  sound: 'Sound'
+  sound: 'Sound',
+  update: 'Update ready'
 });
 
 export const LEGACY_MENU_SOUND_ON_LABEL = 'On';
@@ -102,9 +117,11 @@ export interface LegacyMenuRowsState {
    * or absent = count unknown (signed out, idle, below 1): no row and no gap. Ignored on the in-game pause dropdown.
    */
   readonly onlineText?: string | null;
+  /** Main menu only: a new version is waiting, so the gold "Update ready" row leads the list. Default false. */
+  readonly updateReady?: boolean;
 }
 
-type LegacyRowAvailability = Pick<LegacyMenuRowsState, 'profileAvailable' | 'helpAvailable' | 'onlineText'>;
+type LegacyRowAvailability = Pick<LegacyMenuRowsState, 'profileAvailable' | 'helpAvailable' | 'onlineText' | 'updateReady'>;
 export function resolveLegacyMenuRowIds(screen: 'main', state?: LegacyRowAvailability): readonly LegacyMainMenuRowId[];
 export function resolveLegacyMenuRowIds(screen: 'play', state?: LegacyRowAvailability): readonly LegacyPlayMenuRowId[];
 export function resolveLegacyMenuRowIds(
@@ -118,7 +135,9 @@ export function resolveLegacyMenuRowIds(
     : shown.flatMap((id): LegacyMenuRowId[] => (id === 'guide' ? [id, LEGACY_HELP_MENU_ROW_ID] : [id]));
   // The online status row: main menu only, always last, only while a count is known.
   const showOnlineRow = screen === 'main' && typeof state.onlineText === 'string' && state.onlineText.length > 0;
-  return showOnlineRow ? [...withHelp, LEGACY_ONLINE_MENU_ROW_ID] : withHelp;
+  const withOnline = showOnlineRow ? [...withHelp, LEGACY_ONLINE_MENU_ROW_ID] : withHelp;
+  // The update notice: main menu only, always first, only while a new version is waiting.
+  return screen === 'main' && state.updateReady === true ? [LEGACY_UPDATE_MENU_ROW_ID, ...withOnline] : withOnline;
 }
 
 const buildRow = <TId extends LegacyMenuRowId>(id: TId, state: LegacyMenuRowsState): LegacyMenuDropdownItem<TId> => {
@@ -141,8 +160,12 @@ const buildRow = <TId extends LegacyMenuRowId>(id: TId, state: LegacyMenuRowsSta
     label = LEGACY_QUIT_CONFIRM_ARMED_LABEL;
   }
   const item: LegacyMenuDropdownItem<TId> = { disabled, id, label, semanticAction: LEGACY_MENU_ROW_SEMANTIC_ACTIONS[id], stateText };
-  // The info flag only exists on the online row, so every other row is byte-for-byte today's row.
-  return Object.freeze(info ? { ...item, info } : item);
+  // The info flag only exists on the online row and the notice flag only on the update row, so every other row is
+  // byte-for-byte today's row.
+  if (info) {
+    return Object.freeze({ ...item, info });
+  }
+  return Object.freeze(id === LEGACY_UPDATE_MENU_ROW_ID ? { ...item, notice: true } : item);
 };
 
 export function buildLegacyMenuRows(screen: 'main', state: LegacyMenuRowsState): readonly LegacyMenuDropdownItem<LegacyMainMenuRowId>[];
