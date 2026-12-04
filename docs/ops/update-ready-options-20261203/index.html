@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mazer: "Update ready" menu row options (MAZER-PWA-008, 2026-12-03)</title>
+<style>
+  /* Self-contained page: no app CSS is imported (the app's base.css locks scroll and touch-action), and these rules
+     undo any such lock explicitly so the page scrolls on a phone. */
+  html, body { overflow: auto !important; touch-action: auto !important; overscroll-behavior: auto; height: auto; position: static; }
+  :root { --bg: #03070B; --panel: #07121A; --line: #23434A; --ink: #F1FAF6; --muted: #94AAA8; --cyan: #6BE8E1; --gold: #F4C84A; --green: #39F58A; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 14px 60px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 34px 0 6px; border-top: 1px solid var(--line); padding-top: 18px; }
+  p, li { color: var(--muted); }
+  b, strong { color: var(--ink); }
+  .pick { display: inline-block; font-weight: 700; color: var(--bg); background: var(--cyan); border-radius: 6px; padding: 0 7px; margin-right: 6px; }
+  .rec { color: var(--gold); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-top: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .card p { margin: 0 0 8px; font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); }
+  figcaption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 3px; }
+  .wide img { width: 100%; max-width: 900px; }
+  .note { background: #0B1A22; border-left: 3px solid var(--cyan); padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+  .answer { font-size: 17px; background: #0B1A22; border: 1px solid var(--gold); border-radius: 10px; padding: 10px 14px; }
+  code { color: var(--cyan); }
+  a { color: var(--cyan); }
+</style>
+</head>
+<body>
+<main>
+  <h1>"Update ready" in the Menu: pick by letter</h1>
+  <p>When a new version of Mazer has installed in the background and is waiting, an <b>"Update ready"</b> row appears at the
+  <b>top</b> of the Menu dropdown, in a highlighted colour, and the Menu button gets a small <b>"!"</b>. Tapping the row
+  reloads into the new version. With no update waiting, nothing changes.</p>
+  <p>Every picture below is the <b>real app</b> (the live build's code plus a throwaway preview switch), captured at phone
+  size 390x844 at 3x, in Chrome and WebKit (the Safari engine) headless emulation. No mock-ups. Not checked on a real phone.</p>
+  <div class="answer">Reply with one letter per section, e.g. <b>A1 B1 C-A</b>. My picks are marked <span class="rec">Recommended</span>.</div>
+
+  <h2>0. Today, no update waiting (unchanged)</h2>
+  <p>The preview code is switched off here (no update waiting). Each capture was pixel-diffed against the same capture of
+  the current main build (no preview code), at the same frozen frame, in both engines: <b>pixel-identical</b>, 0 of
+  2,962,440 pixels different, menu closed and open. To make that comparison exact, the diff captures hid the
+  background star layer in both builds (it twinkles from a random source). The pictures shown here keep the stars.</p>
+  <div class="grid">
+    <div class="card"><h3>Menu closed</h3><div class="pair">
+      <figure><img src="shots/0-neutral-closed-chrome.png" alt="Main menu closed, no update, Chrome"><figcaption>Chrome</figcaption></figure>
+      <figure><img src="shots/0-neutral-closed-webkit.png" alt="Main menu closed, no update, WebKit"><figcaption>WebKit</figcaption></figure>
+    </div></div>
+    <div class="card"><h3>Menu open</h3><div class="pair">
+      <figure><img src="shots/0-neutral-open-chrome.png" alt="Main menu open, no update, Chrome"><figcaption>Chrome</figcaption></figure>
+      <figure><img src="shots/0-neutral-open-webkit.png" alt="Main menu open, no update, WebKit"><figcaption>WebKit</figcaption></figure>
+    </div></div>
+  </div>
+
+  <h2>A. Row colour</h2>
+  <p>All three use colours already in the game's palette. The row has a new refresh icon drawn in the same Star Dust style
+  as the other menu icons (two arrows round a spark), and a thin line separates it from the normal rows.</p>
+  <figure class="wide"><img src="shots/A-rows-zoom.png" alt="The three row colours side by side, zoomed crops of the captures below"><figcaption>Zoomed crops of the three captures below (Chrome), left to right A1, A2, A3</figcaption></figure>
+  <div class="grid">
+    <div class="card"><h3><span class="pick">A1</span>Gold <span class="rec">Recommended</span></h3>
+      <p>Gold (the game's reward colour) tint and left bar, the same shape as a pressed row but held on. Reads as "something new" and cannot be mistaken for the cyan pressed highlight.</p>
+      <div class="pair">
+        <figure><img src="shots/A1-gold-open-chrome.png" alt="A1 gold row, Chrome"><figcaption>Chrome</figcaption></figure>
+        <figure><img src="shots/A1-gold-open-webkit.png" alt="A1 gold row, WebKit"><figcaption>WebKit</figcaption></figure>
+      </div></div>
+    <div class="card"><h3><span class="pick">A2</span>Cyan neon edge</h3>
+      <p>The Neon edge look you picked for text cards: a glowing cyan outline pill. Matches the menu's own cyan, so it stands out less from a pressed row.</p>
+      <div class="pair">
+        <figure><img src="shots/A2-neon-open-chrome.png" alt="A2 cyan neon edge row, Chrome"><figcaption>Chrome</figcaption></figure>
+        <figure><img src="shots/A2-neon-open-webkit.png" alt="A2 cyan neon edge row, WebKit"><figcaption>WebKit</figcaption></figure>
+      </div></div>
+    <div class="card"><h3><span class="pick">A3</span>Green "go"</h3>
+      <p>The game's energy green, same shape as A1. Reads as "go / ready"; green is also the guide cards' colour.</p>
+      <div class="pair">
+        <figure><img src="shots/A3-green-open-chrome.png" alt="A3 green row, Chrome"><figcaption>Chrome</figcaption></figure>
+        <figure><img src="shots/A3-green-open-webkit.png" alt="A3 green row, WebKit"><figcaption>WebKit</figcaption></figure>
+      </div></div>
+  </div>
+
+  <h2>B. The "!" on the Menu button</h2>
+  <p>Sits on the button's top-right corner, clear of the title and the online dot on the left. It takes the row colour
+  you pick in A (shown in gold here; the grid shows every pairing). It hides while the menu is open.</p>
+  <figure class="wide"><img src="shots/B-badge-grid.png" alt="Zoomed crops: rows B1 B2 B3, columns gold cyan green"><figcaption>Zoomed crops of real captures (Chrome). Rows: B1 dot, B2 ring, B3 chip. Columns: gold, cyan, green.</figcaption></figure>
+  <div class="grid">
+    <div class="card"><h3><span class="pick">B1</span>Dot with "!" <span class="rec">Recommended</span></h3>
+      <p>A solid coloured dot with a dark "!". The clearest at this size; a thin dark gap keeps it off the menu lines.</p>
+      <div class="pair">
+        <figure><img src="shots/B1-dot-closed-chrome.png" alt="B1 dot badge, Chrome"><figcaption>Chrome</figcaption></figure>
+        <figure><img src="shots/B1-dot-closed-webkit.png" alt="B1 dot badge, WebKit"><figcaption>WebKit</figcaption></figure>
+      </div></div>
+    <div class="card"><h3><span class="pick">B2</span>Ring pulse</h3>
+      <p>A coloured "!" in a ring, with a soft ring that pulses outward every 1.6 s (held still with Reduced Motion on). The Menu button already blinks, so this adds a second motion.</p>
+      <div class="pair">
+        <figure><img src="shots/B2-ring-closed-chrome.png" alt="B2 ring badge, Chrome"><figcaption>Chrome</figcaption></figure>
+        <figure><img src="shots/B2-ring-closed-webkit.png" alt="B2 ring badge, WebKit"><figcaption>WebKit</figcaption></figure>
+      </div></div>
+    <div class="card"><h3><span class="pick">B3</span>Corner chip</h3>
+      <p>A small dark chip with a coloured outline and "!", in the Neon edge chip shape. Quieter than B1.</p>
+      <div class="pair">
+        <figure><img src="shots/B3-chip-closed-chrome.png" alt="B3 chip badge, Chrome"><figcaption>Chrome</figcaption></figure>
+        <figure><img src="shots/B3-chip-closed-webkit.png" alt="B3 chip badge, WebKit"><figcaption>WebKit</figcaption></figure>
+      </div></div>
+  </div>
+
+  <h2>C. During a run</h2>
+  <p>The in-game Menu is the pause, and reloading ends the current maze (you restart the level after the update). The
+  app already holds a waiting update until you are back on the main menu with the app in the background, so a run is
+  never cut off by surprise. The question is only what the in-game Menu shows.</p>
+  <div class="grid">
+    <div class="card"><h3><span class="pick">C-A</span>Show it, tap twice <span class="rec">Recommended</span></h3>
+      <p>The "!" shows on the in-game Menu button too, and the row sits at the top of the in-game menu. After you have moved,
+      the first tap turns it into <b>"Tap again to restart"</b> for 3 seconds, the same as Reset level; the second tap
+      reloads. Before your first move one tap reloads, also like Reset level.</p>
+      <div class="pair">
+        <figure><img src="shots/CA1-play-badge-chrome.png" alt="C-A in a run, badge on the Menu button, Chrome"><figcaption>In a run (Chrome)</figcaption></figure>
+        <figure><img src="shots/CA1-play-badge-webkit.png" alt="C-A in a run, badge on the Menu button, WebKit"><figcaption>In a run (WebKit)</figcaption></figure>
+        <figure><img src="shots/CA2-play-open-chrome.png" alt="C-A in-game menu open with the row, Chrome"><figcaption>Menu open (Chrome)</figcaption></figure>
+        <figure><img src="shots/CA2-play-open-webkit.png" alt="C-A in-game menu open with the row, WebKit"><figcaption>Menu open (WebKit)</figcaption></figure>
+        <figure><img src="shots/CA3-armed-chrome.png" alt="C-A after the first tap: Tap again to restart, Chrome"><figcaption>After one tap (Chrome)</figcaption></figure>
+        <figure><img src="shots/CA3-armed-webkit.png" alt="C-A after the first tap: Tap again to restart, WebKit"><figcaption>After one tap (WebKit)</figcaption></figure>
+      </div></div>
+    <div class="card"><h3><span class="pick">C-B</span>Hide it in a run</h3>
+      <p>No "!" and no row while you play. Both appear on the main menu after the run, and the update applies from there.
+      Simpler, but a player in a long endless run will not see that an update is waiting.</p>
+      <div class="pair">
+        <figure><img src="shots/CB1-play-nobadge-chrome.png" alt="C-B in a run, no badge, Chrome"><figcaption>In a run (Chrome)</figcaption></figure>
+        <figure><img src="shots/CB1-play-nobadge-webkit.png" alt="C-B in a run, no badge, WebKit"><figcaption>In a run (WebKit)</figcaption></figure>
+        <figure><img src="shots/CB2-play-open-chrome.png" alt="C-B in-game menu open without the row, Chrome"><figcaption>Menu open (Chrome)</figcaption></figure>
+        <figure><img src="shots/CB2-play-open-webkit.png" alt="C-B in-game menu open without the row, WebKit"><figcaption>Menu open (WebKit)</figcaption></figure>
+      </div></div>
+  </div>
+
+  <h2>Not shown or not checked</h2>
+  <ul>
+    <li>Nothing here was checked on a real phone. Chrome and WebKit are headless emulation at iPhone size.</li>
+    <li>The real "update waiting" signal is faked by a preview switch (<code>?updateReadyPreview=gold.dot.arm</code>). Hooking the row to the app's real update event, and the actual reload, come with the build after you pick.</li>
+    <li>Badge pulse (B2) is a still frame here; it moves in the app.</li>
+  </ul>
+</main>
+</body>
+</html>
