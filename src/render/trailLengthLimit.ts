@@ -4,8 +4,9 @@
 // How it differs from the retired Trail Fade (reducedMotion.ts TRAIL_TAIL_FADE, MenuScene TRAIL_FADE_TAIL = 16): Trail Fade
 // cut the MOVE HISTORY to its newest 16 moves, so the tail dropped a whole tile at each move and stepping back past the oldest
 // kept move wrote instead of unwriting; its fade was an opacity ramp over the whole kept route. This limit leaves the history
-// and the walked trail alone and trims only what is DRAWN, BY DISTANCE behind the head (whose position is the glide's
-// interpolated point), so the tail retracts continuously, sub-tile, as the head advances, and grows back if you walk back.
+// and the steps trail alone and trims only what is DRAWN, BY DISTANCE behind the head (whose position is the glide's
+// interpolated point), so the tail retracts continuously, sub-tile, as the head advances. A step back is a step like any
+// other (legacyStepsTrail.ts, Zac 2026-12-03 "last 25 steps"), so the far end only ever moves forward.
 //
 // Look of what stays drawn: the trimmed vertices keep their ABSOLUTE distances along the whole route, so the colour sweep,
 // each sparkle's index (position, size hash, twinkle phase) and the age taper are exactly what the unbounded trail would

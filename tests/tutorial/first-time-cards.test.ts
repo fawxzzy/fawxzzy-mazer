@@ -124,7 +124,7 @@ describe('first-time card registry', () => {
     expect(wrap.notice!.body).toBe(LEGACY_GUIDE_ROWS.find((row) => row.id === 'wrap')!.text);
     expect(wrap.coach).toEqual({ target: 'wrapped-edge-cell', label: '', ring: 'dotted' });
 
-    expect(resolveFirstTimeCard('tip.trail').notice).toMatchObject({ heading: LEGACY_GUIDE_ROWS.find((row) => row.id === 'trail')!.heading, body: 'Step back to wipe your trail.' });
+    expect(resolveFirstTimeCard('tip.trail').notice).toMatchObject({ heading: LEGACY_GUIDE_ROWS.find((row) => row.id === 'trail')!.heading, body: 'Stepping back lays star dust too, so your trail always shows your last steps.' });
     expect(resolveFirstTimeCard('tip.trail').coach).toBeNull();
 
     const goal = resolveFirstTimeCard('level-1.goal');
