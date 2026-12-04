@@ -4,21 +4,21 @@
   "boardId": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "state": "active",
-  "updatedAt": "2026-12-04T00:59:18.000Z",
+  "updatedAt": "2026-12-04T01:56:58.000Z",
   "provenance": {
     "immutableParent": "182d86a062b74d720c521e7451153d6e51257b19",
     "immutableParentTree": "450915cc55f2949bbfe66bd9c53c0a63eff2783c",
-    "stableIdentityCount": 346,
+    "stableIdentityCount": 347,
     "researchCandidateImportCount": 0,
     "discordosRole": "provenance-and-board-identity-only",
-    "openCardCount": 129,
+    "openCardCount": 130,
     "completedCardCount": 85,
     "deferredCardCount": 24,
     "harvest": "2026-11-10 owner-requested backfill: cards harvested from the owner tracker, final audit ledger, the previous board reconciliation, merged and open pull requests, chat closeouts and project notes; internal-only and unevidenced items were left out.",
     "boardSync": {
-      "at": "2026-12-04T00:59:18.000Z",
-      "appliedEventCount": 589,
-      "lastEventId": "decd6b4b850d"
+      "at": "2026-12-04T01:56:58.000Z",
+      "appliedEventCount": 591,
+      "lastEventId": "6d562783f747"
     },
     "archivedCardCount": 108
   },
@@ -6266,6 +6266,23 @@
         "Every listed iPhone launch image is one flat page-colour panel at the device pixel size, with no icon and no words",
         "The installed app shows one continuous loading screen: plain dark first, then the icon and MAZER appear once and stay in place until the game loads",
         "Owner confirms on an installed iPhone, after re-adding the Home Screen icon if iOS kept the old launch image"
+      ]
+    },
+    {
+      "id": "MAZER-PERF-018",
+      "status": "review",
+      "updatedAt": "2026-12-04T01:56:58.000Z",
+      "sourceId": "mazer-owner-work-registry",
+      "sourceRef": "config/mazer-owner-work-registry.json#MAZER-PERF-018",
+      "title": "Star-dust trail draws only the last 25 steps; a step back is written, not wiped",
+      "description": "The star-dust trail was the one cost that grew with a level. It now draws only the newest 25 tiles of the walked route, and stepping back writes star dust at the player end instead of wiping it, so the far end never redraws an old tile. A diagnostics memo, an op-budget guard and the Guide and first-time card copy went with it. Board update 2026-12-04: Live: the trail is the last 25 steps and a step back is written (steps trail), with the 25-tile limit and the diagnostics memo with its op-budget guard. Headless only; owner phone check pending. PR #761 merged (e2bf49e7), PR #762 merged (7effa7fa), PR #766 merged (2da19dae). Deployed: production build nsy4twty3. Checked only in headless Chromium, not on a real phone.",
+      "cardType": "reliability",
+      "priority": "medium",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "The drawn trail never exceeds the newest 25 tiles of the route however long the level history grows, with no jump or dark ring at the old end",
+        "Stepping back writes star dust at the player end; going back and forth between two tiles stacks the whole trail under the player and the far end does not redraw an old tile",
+        "Owner confirms on a real phone, at a fractional screen scale, that the trail, its fade at the old end and the back-and-forth look are right"
       ]
     }
   ]
