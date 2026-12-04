@@ -85,7 +85,7 @@ const glowStack = (from: number, to: number, steps: number): readonly number[] =
 export const KEY_POWER_PRESETS = Object.freeze({
   A: Object.freeze({
     id: 'A',
-    label: 'Shipped (#759)',
+    label: 'Shipped look (PR 759)',
     glow: KEY_LOOK.glow,
     core: Object.freeze({ strokeCss: 0, alpha: 0, whiteMix: 0 }),
     sonar: Object.freeze({ ...KEY_LOOK.sonar, rings: 1, staggerMs: 0, holdAlpha: false, casingExtraCss: 0, casingAlpha: 0 })
