@@ -7,9 +7,10 @@
  * does nothing. While the panel is open no tap may start a run (the tap-anywhere start must not fire through it).
  *
  * MAZER-UI-095 / MAZER-UI-096: a played game reuses the same panel, rows and timings for its in-game Menu, and both
- * screens take their rows from one row model (legacyMenuRows.ts): Settings, Guide, Sound first, then Profile and
- * Leaderboard here, Reset level and Main menu in a game. The model is generic over the row id, and a row may carry a
- * right-aligned state word (Sound On/Off) or be disabled (drawn dim, taps on it do nothing).
+ * screens take their rows from one row model (legacyMenuRows.ts). Main menu (Zac 2026-12-03): Sound, Profile, Leaderboard,
+ * Guide, Help, Settings, then the "<n> online" status row last. In a game: Sound, Reset level, Main menu, Guide, Help,
+ * Settings (never the online row). The model is generic over the row id, and a row may carry a right-aligned state word
+ * (Sound On/Off), be disabled (drawn dim, taps on it do nothing) or be an info row (full brightness, never interactive).
  *
  * Pure: no Phaser, no DOM. Geometry is whole css px (Phaser CANVAS floors Images/Text, Graphics are exact, so every
  * position the panel hands to text and icon images is an integer). Rendering lives in src/render/menuDropdownArt.ts and

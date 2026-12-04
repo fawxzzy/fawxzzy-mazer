@@ -10244,11 +10244,15 @@ export class MenuScene extends Phaser.Scene {
     this.presence.setSignedIn(this.authSnapshot.status === 'authenticated');
     // Zac 2026-12-03: the counter no longer has a header spot. It is the LAST row of the main-menu dropdown, part of the
     // rebuilt UI, so the UI rebuilds when its text changes (the dot's pulse is the dropdown row's own frame update).
+    // Only on the plain menu: with an overlay open (options, auth, leaderboard, mode-select) a rebuild would tear down a
+    // slider drag or a scroll mid-gesture. The text is still stored, and closeOverlay() rebuilds with the latest value.
     if (this.mode === 'menu') {
       const text = this.resolveOnlineRowText(time);
       if (text !== this.onlineRowText) {
         this.onlineRowText = text;
-        this.uiDirty = true;
+        if (this.overlay === 'none') {
+          this.uiDirty = true;
+        }
       }
     }
   }
