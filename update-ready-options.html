@@ -1,0 +1,182 @@
+<!doctype html>
+<!-- options-shell (skill `options-page`), extended for three decisions the same way as the menu-order prototype: each decision
+     row has its own buttons, and the frame always shows the current choice of all three together. "Live" in any row = no update
+     waiting (what is live now). PREVIEW-ONLY: never merge. Not a build input. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Update ready options</title>
+<style>
+  :root { color-scheme: dark; --bg:#05080d; --bar:rgba(8,14,22,.94); --edge:#2b4a60; --text:#eaf2f7; --dim:#93a9b8; --accent:#7fe6d4; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif; overflow:hidden; }
+  iframe { position:fixed; left:0; top:0; width:100%; height:calc(100% - var(--barh,0px)); border:0; background:var(--bg); }
+  #bar { position:fixed; left:0; right:0; bottom:0; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); background:var(--bar); border-top:1px solid var(--edge); max-height:70%; overflow-y:auto; }
+  #title { margin:0 2px 6px; }
+  #title b { display:block; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #title span { display:block; color:var(--dim); font-size:13px; line-height:1.3; }
+  .row { display:flex; gap:8px; }
+  button { font:inherit; color:var(--text); background:#0f1c28; border:1px solid var(--edge); border-radius:10px; min-height:44px; min-width:44px; padding:0 12px; }
+  button.opt { flex:1; font-weight:700; font-size:17px; padding:0 4px; }
+  button.scn { flex:1; font-size:14px; padding:0 6px; }
+  button.on { background:var(--accent); color:#04201b; border-color:var(--accent); }
+  button.chosen { border-color:var(--accent); color:var(--accent); }
+  #scns { margin:0 0 8px; }
+  #more { display:none; margin:8px 2px 0; }
+  #more.show { display:block; }
+  #more p { margin:0 0 8px; color:var(--dim); font-size:14px; }
+  #sums { margin:0 0 8px; color:var(--text); font-size:14px; }
+  #pick { width:100%; border-color:var(--accent); color:var(--accent); font-weight:700; }
+  #toast { margin:8px 2px 0; color:var(--accent); font-weight:600; min-height:1.2em; }
+  #pill { display:none; position:fixed; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); border-radius:22px; background:var(--bar); }
+  body.min #bar { display:none; } body.min #pill { display:block; }
+</style>
+</head>
+<body>
+<iframe id="app" title="The real app" allow=""></iframe>
+<div id="bar">
+  <div id="title"><b id="tname"></b><span id="tdesc"></span></div>
+  <div class="row" id="scns"></div>
+  <div class="row"><span id="opts" class="row" style="flex:1"></span><button id="mb" aria-label="Details">i</button><button id="hide" aria-label="Hide bar">v</button></div>
+  <div id="more"><p id="full"></p><p id="sums"></p><button id="pick"></button><p id="exp" style="margin-top:8px"></p></div>
+  <div id="toast"></div>
+</div>
+<button id="pill"></button>
+<script>
+// ===== CONFIG: the only part to edit =====
+const CONFIG = {
+  title: 'Update ready options',
+  // The real app, same-origin. runtimeDiagnostics + authFixture let this page open the menu and start a run.
+  base: '/?content=core-only&runtimeDiagnostics=1&authFixture=authenticated&mazeSeed=3749',
+  flag: 'updateReadyPreview',       // ?updateReadyPreview=<tone>.<badge>.<run>; absent = no update waiting (live)
+  live: { id: 'Live', name: 'no update waiting', short: 'No update waiting: the menu exactly as it is today',
+    full: 'What is live now. With no new version waiting nothing changes: no row, no badge. Tap any other button to see an update waiting. Ignore how faded the bottom rows are: rows past the fifth never reach full brightness on live today either (an existing bug, to be fixed separately).' },
+  scenarios: [
+    {
+      name: 'A Row colour', screen: 'main-open',
+      options: [
+        { id: 'A1', name: 'Gold (my pick)', v: 'gold', short: 'Gold tint, gold bar on the left, gold text',
+          full: 'The game\'s reward gold, so it reads as "something good for you" and stands apart from the teal rows. A thin line under it separates it from the normal rows. My pick: it is the one colour no other menu row uses. Ignore how faded the bottom rows are: rows past the fifth never reach full brightness on live today either (an existing bug, to be fixed separately).' },
+        { id: 'A2', name: 'Neon edge', v: 'neon', short: 'Glowing cyan outline around the row',
+          full: 'The neon-edge look from the text cards: a glowing cyan rim around the row. Strongest "new" signal, but it is the same family as the panel border. Ignore how faded the bottom rows are: rows past the fifth never reach full brightness on live today either (an existing bug, to be fixed separately).' },
+        { id: 'A3', name: 'Green "go"', v: 'green', short: 'Energy green tint and bar, same shape as A1',
+          full: 'The game\'s energy green, same shape as A1. Reads as "go / ready"; green is also the guide cards\' colour. Ignore how faded the bottom rows are: rows past the fifth never reach full brightness on live today either (an existing bug, to be fixed separately).' }
+      ]
+    },
+    {
+      name: 'B Badge', screen: 'main-closed',
+      options: [
+        { id: 'B1', name: 'Dot with ! (my pick)', v: 'dot', short: 'Solid dot with a dark ! on the Menu button',
+          full: 'A small solid dot with a dark "!" on the Menu button\'s top-right corner, in the row colour. Calm and still. My pick: clear at a glance without moving.' },
+        { id: 'B2', name: 'Ring pulse', v: 'ring', short: 'Outlined ! with a ring that pulses every 1.6 s',
+          full: 'An outlined "!" with a soft ring that grows and fades every 1.6 seconds. Holds still when the phone asks for reduced motion. Most noticeable; also the only one that moves.' },
+        { id: 'B3', name: 'Corner chip', v: 'chip', short: 'Small rounded square with ! and a glow',
+          full: 'A small rounded square with "!" and a faint glow, like a notification chip.' }
+      ]
+    },
+    {
+      name: 'C In a run', screen: 'play-open',
+      options: [
+        { id: 'C-A', name: 'Show + two taps (my pick)', v: 'arm', short: 'Row and badge in a run; tap twice to restart',
+          full: 'During a run the badge shows on the in-game Menu button and the row sits at the top of the pause menu. After a move, the first tap turns it into "Tap again to restart" (like Reset level); a second tap within 3 seconds reloads. Try it in the frame; tap Resume (X) to see the badge on the in-game Menu button. My pick: you can update now if you want, and one stray tap never loses a run.' },
+        { id: 'C-B', name: 'Hide in a run', v: 'hide', short: 'No row or badge in a run; shown at the next menu',
+          full: 'During a run there is no row and no badge; they appear when you are back on the main menu (tap Resume (X) in the frame to see the plain in-game Menu button). Nothing can interrupt a run, but you only learn about the update between runs.' }
+      ]
+    }
+  ],
+  pickText: 'Pick {picks}',         // what the Pick button copies; Zac just pastes/says it
+  expiresAt: '2026-12-04T01:49:14.520Z'  // ISO time the public link dies, or null for local-only
+};
+// ===== end CONFIG =====
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function fit() { document.documentElement.style.setProperty('--barh', document.body.classList.contains('min') ? '0px' : $('bar').offsetHeight + 'px'); }
+new ResizeObserver(fit).observe(document.getElementById('bar'));
+const state = { sc: 0, live: true, sel: CONFIG.scenarios.map((s) => s.options[0].id) };
+try {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const s = Number(h.get('sc')); if (s >= 0 && s < CONFIG.scenarios.length) state.sc = s;
+  const sel = (h.get('sel') || '').split('.');
+  CONFIG.scenarios.forEach((sc, i) => { if (sc.options.some((o) => o.id === sel[i])) state.sel[i] = sel[i]; });
+  if (h.get('live') === '0') state.live = false;
+  const opt = h.get('opt');
+  if (opt === 'Live') state.live = true;
+  else CONFIG.scenarios.forEach((sc, i) => { if (sc.options.some((o) => o.id === opt)) { state.sel[i] = opt; state.sc = i; state.live = false; } });
+} catch (e) {}
+document.title = CONFIG.title;
+const optOf = (i) => CONFIG.scenarios[i].options.find((o) => o.id === state.sel[i]);
+const picksText = () => state.sel.join(' ');
+const frameUrl = () => CONFIG.base + (state.live ? '' : '&' + CONFIG.flag + '=' + CONFIG.scenarios.map((s, i) => optOf(i).v).join('.'));
+let token = 0;
+async function setup() {
+  const my = ++token; const sc = CONFIG.scenarios[state.sc]; const win = $('app').contentWindow;
+  $('toast').textContent = 'Loading the real app...';
+  let scene = null;
+  for (let i = 0; i < 160 && my === token; i++) {
+    try {
+      const s = win.__MAZER_GAME__ && win.__MAZER_GAME__.scene.getScene('MenuScene');
+      if (win.__MAZER_QA__ && s && s.mode === 'menu' && s.uiButtons && s.uiButtons.some((b) => b.semanticAction === 'Menu')) { scene = s; break; }
+    } catch (e) {}
+    await wait(250);
+  }
+  if (my !== token) return;
+  if (!scene) { $('toast').textContent = 'The app did not finish loading. Tap the option again.'; return; }
+  await wait(1200); if (my !== token) return;
+  try {
+    if (sc.screen === 'play-open') {
+      win.__MAZER_QA__.startPlayMode();
+      // one real move so the run counts as started (the two-tap guard only arms after a move)
+      for (let i = 0; i < 40 && my === token; i++) {
+        await wait(400);
+        let moved = false;
+        for (const m of ['move_down', 'move_right', 'move_up', 'move_left']) {
+          let r = null; try { r = win.__MAZER_QA__.movePlayPlayer(m); } catch (e) {}
+          if (r && r.accepted) { moved = true; break; }
+        }
+        if (moved) break;
+      }
+      await wait(600); if (my !== token) return;
+      win.__MAZER_QA__.openPauseOverlay();
+    } else if (sc.screen === 'main-open') { scene.menuDropdown.open(); }
+  } catch (e) { $('toast').textContent = 'Could not open the menu: ' + e.message; return; }
+  $('toast').textContent = ''; document.body.dataset.ready = '1';
+}
+function render(reload) {
+  const sc = CONFIG.scenarios[state.sc]; const o = state.live ? CONFIG.live : optOf(state.sc);
+  $('tname').textContent = sc.name + ' · ' + o.id + ' ' + o.name; $('tdesc').textContent = o.short; $('full').textContent = o.full;
+  for (const b of $('scns').children) b.classList.toggle('on', Number(b.dataset.i) === state.sc);
+  $('opts').textContent = '';
+  for (const op of [CONFIG.live, ...sc.options]) {
+    const isLive = op === CONFIG.live;
+    const on = isLive ? state.live : (!state.live && op.id === state.sel[state.sc]);
+    const chosen = !isLive && state.live && op.id === state.sel[state.sc];
+    const b = document.createElement('button'); b.className = 'opt' + (on ? ' on' : '') + (chosen ? ' chosen' : ''); b.textContent = op.id; b.dataset.id = op.id;
+    b.onclick = () => { if (isLive) state.live = true; else { state.live = false; state.sel[state.sc] = op.id; } $('toast').textContent = ''; render(true); };
+    $('opts').appendChild(b);
+  }
+  $('sums').textContent = 'Your picks so far: ' + picksText() + (state.live ? ' (frame shows Live: no update waiting)' : '');
+  $('pick').textContent = 'Pick ' + picksText(); $('pill').textContent = (state.live ? 'Live' : picksText()) + ' · options';
+  try { history.replaceState(null, '', '#sc=' + state.sc + '&sel=' + state.sel.join('.') + '&live=' + (state.live ? 1 : 0)); } catch (e) {}
+  if (reload) { document.body.dataset.ready = ''; $('app').onload = setup; $('app').src = frameUrl(); }
+}
+CONFIG.scenarios.forEach((s, i) => { const b = document.createElement('button'); b.className = 'scn'; b.textContent = s.name; b.dataset.i = i; b.onclick = () => { state.sc = i; render(true); }; $('scns').appendChild(b); });
+$('mb').onclick = () => $('more').classList.toggle('show');
+$('hide').onclick = () => { document.body.classList.add('min'); fit(); };
+$('pill').onclick = () => { document.body.classList.remove('min'); fit(); };
+$('pick').onclick = () => {
+  const text = CONFIG.pickText.replace('{picks}', picksText());
+  try { navigator.clipboard.writeText(text).catch(() => {}); } catch (e) {}
+  $('toast').textContent = 'Tell Claude: "' + text + '"';
+};
+function tickExpiry() {
+  if (!CONFIG.expiresAt) { $('exp').textContent = 'Local preview.'; return; }
+  const m = Math.round((new Date(CONFIG.expiresAt).getTime() - Date.now()) / 60000);
+  $('exp').textContent = m > 0 ? 'Link dies in about ' + m + ' min. Preview only, nothing here is live.' : 'This link has expired; ask Claude to restart it.';
+}
+tickExpiry(); setInterval(tickExpiry, 30000);
+fit(); render(true);
+</script>
+</body>
+</html>

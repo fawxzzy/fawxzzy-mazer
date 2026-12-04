@@ -56,6 +56,11 @@ const isLocalhostRuntime = (): boolean => {
     return false;
   }
 
+  // PREVIEW-ONLY (unmerged options-page layer): a dev server shown to a phone through a quick tunnel is local development.
+  if (import.meta.env.DEV && window.location.hostname.endsWith('.trycloudflare.com')) {
+    return true;
+  }
+
   return ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
 };
 
@@ -102,7 +107,7 @@ const isGameIdleForUpdate = (): boolean => {
 
 const registerProductionServiceWorker = (): void => {
   installMazerProductionServiceWorker({
-    hostname: window.location.hostname,
+    hostname: isLocalhostRuntime() ? 'localhost' : window.location.hostname, // PREVIEW-ONLY: a dev tunnel never registers the production worker
     readyState: document.readyState,
     addLoadListener: (listener) => window.addEventListener('load', listener, { once: true }),
     register: 'serviceWorker' in navigator

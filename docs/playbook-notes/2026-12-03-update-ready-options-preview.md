@@ -9,3 +9,8 @@
 - Neutral proof: flag off, 390x844@3, frozen frame 420, background star layer hidden in both builds: pixel-identical to origin/main 7effa7fa in Chrome and WebKit, menu closed and open.
 - Rule: a preview hook that is absent must create no game objects, so the neutral frame cannot move; prove it with a frozen-frame pixel diff against main, with random layers hidden in both captures.
 - Status: options page only. Preview code is not to be merged; the real build follows Zac's picks. Not covered: a real phone, the real service-worker update and reload.
+
+## Follow-up: tap-through options page (same preview branch)
+- `update-ready-options.html` (repo root, served by Vite) is the options-page shell with the three decisions as rows; the real app runs in the frame.
+- `src/boot/main.ts` carries the DEV-only quick-tunnel install-gate exception copied from the menu-order prototype (`import.meta.env.DEV` and a `*.trycloudflare.com` host only). PREVIEW-ONLY, never merge.
+- Pattern: the dropdown's row stagger `progress * 2.2 - index * 0.3` leaves rows past the fifth below full alpha at rest (6th = 0.7, 7th = 0.4); any build that adds a dropdown row must fix the stagger.
