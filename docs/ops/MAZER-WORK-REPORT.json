@@ -3,11 +3,11 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-08T04:10:34.000Z",
+    "registryUpdatedAt": "2026-12-08T04:51:11.000Z",
     "boardSync": {
-      "at": "2026-12-08T04:10:34.000Z",
-      "appliedEventCount": 606,
-      "lastEventId": "9216084e77b4"
+      "at": "2026-12-08T04:51:11.000Z",
+      "appliedEventCount": 613,
+      "lastEventId": "d05e347342d1"
     }
   },
   "counters": {
@@ -17,11 +17,11 @@
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 80,
+      "in-review": 83,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
-      "unclassified": 17,
+      "unclassified": 14,
       "deferred": 24,
       "completed": 194
     },
@@ -2947,6 +2947,22 @@
       "note": ""
     },
     {
+      "id": "MAZER-MSG-001",
+      "title": "Mail: release update messages shipped in the build",
+      "status": "review",
+      "priority": "high",
+      "prs": "#779",
+      "note": ""
+    },
+    {
+      "id": "MAZER-MSG-004",
+      "title": "Mail: case tables and send/read functions (database proposal)",
+      "status": "review",
+      "priority": "high",
+      "prs": "#782",
+      "note": ""
+    },
+    {
       "id": "MAZER-PERF-013",
       "title": "Smoother loop: fewer redraws, 60 fps cap, and a slightly slower player",
       "status": "review",
@@ -3225,6 +3241,14 @@
       "priority": "medium",
       "prs": "#425",
       "note": "Merged and deployed; kept in review for the open crossfade criterion (MAZER-MOTION-005) and the two judgement calls. Headless only."
+    },
+    {
+      "id": "MAZER-MSG-002",
+      "title": "Mail: release check so every deploy carries a message",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#780",
+      "note": ""
     },
     {
       "id": "MAZER-ONB-001",
@@ -3840,22 +3864,8 @@
   ],
   "unclassified": [
     {
-      "id": "MAZER-MSG-001",
-      "title": "Mail: release update messages shipped in the build",
-      "status": "planning",
-      "priority": "high",
-      "lane": null
-    },
-    {
       "id": "MAZER-MSG-003",
       "title": "Mail row, Menu notification symbol and inbox screen",
-      "status": "planning",
-      "priority": "high",
-      "lane": null
-    },
-    {
-      "id": "MAZER-MSG-004",
-      "title": "Mail: case tables and send/read functions (database proposal)",
       "status": "planning",
       "priority": "high",
       "lane": null
@@ -3870,13 +3880,6 @@
     {
       "id": "MAZER-GOV-013",
       "title": "Dispatch the Board sync workflow once on GitHub and record the run",
-      "status": "planning",
-      "priority": "medium",
-      "lane": null
-    },
-    {
-      "id": "MAZER-MSG-002",
-      "title": "Mail: release check so every deploy carries a message",
       "status": "planning",
       "priority": "medium",
       "lane": null
@@ -5357,11 +5360,11 @@
       "sub": "headless"
     },
     "MAZER-MSG-001": {
-      "bucket": "unclassified",
+      "bucket": "in-review",
       "sub": null
     },
     "MAZER-MSG-002": {
-      "bucket": "unclassified",
+      "bucket": "in-review",
       "sub": null
     },
     "MAZER-MSG-003": {
@@ -5369,7 +5372,7 @@
       "sub": null
     },
     "MAZER-MSG-004": {
-      "bucket": "unclassified",
+      "bucket": "in-review",
       "sub": null
     },
     "MAZER-MSG-005": {

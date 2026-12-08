@@ -1,0 +1,203 @@
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql sha256=4392a8f9b3537ec3385055247a6468135cc2852f20f75a8a53a87ac7135a8271
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/apply-trigger.sql sha256=2cdf6fb91cd720684d50c2af07df8743ad312925b8de033b6774e6c7e3038ab0
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback-trigger.sql sha256=eada2cef573873a39e98f63c28c3f2058cd271e5146c1f65198c8eb27ef10730
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback.sql sha256=17b0de6ebfc2ee5894893598f720b61485b1cd68c1abb8ca430efff39b543b6a
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback-v2-cleanup.sql sha256=37464f38dc7049e174b4753656dce7519b6c07f6938bb591dacbbdd980591c79
+### tested_file=docs/ops/sql-proposals/mazer-help-requests-20261126/apply.sql sha256=084b3dca683aea88525bef820c01b4cda79564f9d11312b5ed3976f01b4d50ea
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/helpnotifytest.cjs sha256=5b35878b4dfe9cf5d4af580af8e8e580e6f1aa15cd484d463661456ef4d7fc8e
+### command: node docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/helpnotifytest.cjs <scratch dir>/mazer-help-notify-sql-20261207
+### ran_at_utc=2026-12-08T04:02:53.841Z
+PGlite 0.5.13 (PostgreSQL 17 wasm), in-memory
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql sha256=4392a8f9b3537ec3385055247a6468135cc2852f20f75a8a53a87ac7135a8271
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/apply-trigger.sql sha256=2cdf6fb91cd720684d50c2af07df8743ad312925b8de033b6774e6c7e3038ab0
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback.sql sha256=17b0de6ebfc2ee5894893598f720b61485b1cd68c1abb8ca430efff39b543b6a
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback-v2-cleanup.sql sha256=37464f38dc7049e174b4753656dce7519b6c07f6938bb591dacbbdd980591c79
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback-trigger.sql sha256=eada2cef573873a39e98f63c28c3f2058cd271e5146c1f65198c8eb27ef10730
+### preimage_file=docs/ops/sql-proposals/mazer-help-requests-20261126/apply.sql sha256=084b3dca683aea88525bef820c01b4cda79564f9d11312b5ed3976f01b4d50ea
+PASS  preflight aborts when the live v1 body changed (PREIMAGE_V1_CHANGED)
+PASS  preflight aborts when a same-name function of any signature exists (PREIMAGE_FUNCTION_EXISTS)
+PASS  preflight aborts when a new column name is already taken (PREIMAGE_COLUMN_EXISTS)
+PASS  preflight aborts when a trigger already exists on the table (PREIMAGE_TRIGGER_EXISTS)
+PASS  preflight aborts when pg_net is missing (PREIMAGE_MISSING_PG_NET)
+PASS  preflight aborts when vault is missing (PREIMAGE_MISSING_VAULT)
+PASS  preflight aborts when pgcrypto is missing (no extensions.hmac) (PREIMAGE_MISSING_HMAC)
+PASS  preflight aborts when pgcrypto sits in another schema (no extensions.hmac) (PREIMAGE_MISSING_HMAC)
+PASS  apply-trigger.sql runs straight after apply.sql when the secret exists (sanity)
+PASS  apply-trigger.sql before apply.sql aborts (TRIGGER_NEEDS_APPLY_SQL)
+PASS  apply.sql runs clean and changes the catalog
+PASS  apply.sql creates no trigger and no cron job (step 2 does)
+PASS  v2: anon and authenticated may execute; public and service_role may not
+PASS  claim and finish: service_role only
+PASS  helpers (ref generator, post, trigger body, sweep): nobody but the owner
+PASS  a signed-in player calling claim / sweep / post is refused (permission denied)
+PASS  service_role cannot call v2 nor write the delivery columns directly
+PASS  v1 unchanged: returns exactly {"status":"saved"}
+PASS  a v1 row gets a ref code (MZ- + 6 from the 31-letter alphabet), notify pending, 0 attempts
+PASS  v2 guest -> {"status":"saved","ref":<the row ref_code>} and nothing else
+PASS  v2 guest row: user NULL, email/message trimmed, category and platform lower-cased, standalone, viewport, context
+PASS  v2: unusable category / platform / viewport / build / level / mode become NULL, the message still saves
+PASS  viewport "1x844" -> NULL
+PASS  viewport "390x844" -> kept
+PASS  viewport "99999x10" -> kept
+PASS  viewport "100000x10" -> NULL
+PASS  viewport "390x844\n" -> NULL
+PASS  v2 with only email + message (every context parameter defaulted) saves
+PASS  v2 by named arguments (PostgREST style) saves
+PASS  signed in + NULL email -> saved with the account email, user id from auth.uid()
+PASS  the account email is never echoed in the response
+PASS  signed in + blank email -> account email
+PASS  signed in + typed email -> the typed email is stored
+PASS  guest + NULL email -> MAZER_HELP_BAD_EMAIL 22023, nothing stored, account email not echoed
+PASS  signed-in account whose email fails the shape (no dot) -> MAZER_HELP_BAD_EMAIL 22023, nothing stored, account email not echoed
+PASS  signed-in account with NULL email -> MAZER_HELP_BAD_EMAIL 22023, nothing stored, account email not echoed
+PASS  token for a user that does not exist -> MAZER_HELP_BAD_EMAIL 22023, nothing stored, account email not echoed
+PASS  authenticated role without a uid -> MAZER_HELP_BAD_EMAIL 22023, nothing stored, account email not echoed
+PASS  refused calls stored nothing (3 rows from this block)
+PASS  v2 MAZER_HELP_BAD_EMAIL (22023) for {"email":"bad","message":"x"}, bare code, input not echoed
+PASS  v2 MAZER_HELP_BAD_EMAIL (22023) for {"email":"a b@c.de","message":"x"}, bare code, input not echoed
+PASS  v2 MAZER_HELP_BAD_EMAIL (22023) for {"email":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, bare code, input not echoed
+PASS  v2 MAZER_HELP_MESSAGE_EMPTY (22023) for {"email":"leak-probe@example.com","message":" \n\t, bare code, input not echoed
+PASS  v2 MAZER_HELP_MESSAGE_EMPTY (22023) for {"email":"leak-probe@example.com","message":null}, bare code, input not echoed
+PASS  v2 MAZER_HELP_MESSAGE_TOO_LONG (22001) for {"email":"leak-probe@example.com","message":"LLLLL, bare code, input not echoed
+PASS  v2: 2000 characters (emoji) accepted, 254-character email accepted
+PASS  per email 3/hour counted across v1 AND v2 (case-insensitive): 4th is rate_limited
+PASS  per user 3/hour counted across v1 and v2 (null-email path included)
+PASS  per user 10/24h: 11th refused with a wait over an hour
+PASS  guest pool 30/hour: the 30th guest message (via v2) is saved
+PASS  guest pool: the 31st guest message via v1 is refused (pool shared)
+PASS  guest pool full: a signed-in player can still send via v2
+PASS  global 90/hour applies to v2 too
+PASS  v1 and v2 take the SAME advisory lock (one serialised budget)
+PASS  invalid v2 calls consume no budget
+PASS  3000 generated codes all match MZ-[31-letter alphabet]{6}; no 0, O, 1, I or L ever appears
+PASS  the generator reaches all 31 characters (no stuck byte mapping)
+PASS  3000 codes are distinct (31^6 space)
+PASS  the unique index refuses a duplicate ref code (backstop)
+PASS  the table refuses a malformed ref code
+PASS  claim -> {"status":"claimed","row":{...}} with exactly the 13 contract keys
+PASS  claimed row values: email, message, signed_in true, user id, context
+PASS  claim sets sending, attempts 1, claimed_at; notified_at still NULL
+PASS  a second claim while the first is in flight -> skip in_progress (one winner)
+PASS  finish(ok) -> sent with notified_at
+PASS  claim after sent -> skip already_sent
+PASS  a late finish(not ok) on a sent row changes nothing
+PASS  claim of an unknown id -> skip not_found; NULL id -> skip not_found
+PASS  guest row claim: signed_in false, user_id null
+PASS  finish(not ok, "RESEND_429") -> failed / RESEND_429
+PASS  finish(not ok, "TIMEOUT") -> failed / TIMEOUT
+PASS  finish(not ok, "bad text with space) -> failed / UNKNOWN
+PASS  finish(not ok, null) -> failed / UNKNOWN
+PASS  finish(not ok, "") -> failed / UNKNOWN
+PASS  finish(not ok, "AAAAAAAAAAAAAAAAAAA) -> failed / UNKNOWN
+PASS  finish(not ok, "AAAAAAAAAAAAAAAAAAA) -> failed / AAAAAAAAAAAA
+PASS  finish(not ok, "lower_case") -> failed / UNKNOWN
+PASS  finish(not ok, "OK\n") -> failed / UNKNOWN
+PASS  finish on a pending (never claimed) row changes nothing
+PASS  finish with p_ok NULL on a pending row changes nothing
+PASS  a failed row is claimed again (attempts 3)
+PASS  sending for 11 minutes -> reclaimed (attempts 3)
+PASS  sending for 9 minutes -> skip in_progress
+PASS  failed with 5 attempts -> skip attempts_exhausted, row unchanged
+PASS  sending (stale) on the 5th attempt -> attempts_exhausted and closed as failed / STUCK_SENDING
+PASS  a 'skipped' row -> skip skipped (owner closed it)
+PASS  a row that always fails is attempted exactly 5 times, then attempts_exhausted
+PASS  9 sent in the last hour -> the 10th is claimed (boundary)
+PASS  10 sent in the last hour -> capped, retry in (0, 3600], row left pending with 0 attempts
+PASS  capped retry = until the OLDEST send in the hour ages out (oldest 50 min ago -> 540..660 s)
+PASS  9 sent + 1 in flight (sending) -> capped (an in-flight email uses a slot)
+PASS  9 sent + 1 failed attempt in the hour -> capped (a failed attempt may still have been delivered)
+PASS  10 sent but all over an hour ago -> claimed
+PASS  29 sent in 24 h (none in the last hour) -> claimed (boundary)
+PASS  30 sent in 24 h -> capped with a wait over an hour (oldest ~20.5 h ago -> ~3.5 h)
+PASS  30 sent 25 h ago -> claimed (outside the day window)
+PASS  the row being re-claimed is not counted against itself (9 sent + this failed row -> claimed)
+PASS  MUTANT: counting only sent rows lets the 11th email of the hour out (the in-flight case above bites)
+PASS  MUTANT: without "id <> p_id" a retry counts itself and is capped (the self-exclusion case above bites)
+PASS  claim takes the notify advisory lock (exclusive) and a ROW SHARE+ lock on the table for FOR UPDATE
+PASS  apply-trigger.sql without the Vault secret aborts (TRIGGER_MISSING_SECRET) and creates nothing
+PASS  apply-trigger.sql with an EMPTY secret aborts too
+PASS  apply-trigger.sql twice -> exactly one trigger and one job (*/5, the sweep call, no secret in the command)
+PASS  a v2 insert queues exactly one http_post
+PASS  the call: function URL, body exactly {"id":"<row uuid>"}, timeout 10 s
+PASS  the call headers: exactly Content-Type json, x-mazer-notify-ts (10-digit unix seconds, now) and x-mazer-notify-sig (64 lowercase hex)
+PASS  the signature verifies against an INDEPENDENT node:crypto HMAC-SHA256(secret, "<body id>.<ts>")
+PASS  a wrong key or a different id gives a different signature (the check is not vacuous)
+PASS  the raw secret appears NOWHERE in the queued request (url, body, params, headers), and no x-mazer-notify-secret header
+PASS  no email, message or ref code anywhere in the queued request
+PASS  a v1 insert also queues a call (the trigger is on the table), signed for its own id
+PASS  two posts of one id in one transaction 1.1 s apart: ts differ, sigs differ, both verify
+PASS  MUTANT: ts from now() repeats inside one transaction (the clock_timestamp case above bites)
+PASS  http_post raising an error: the v2 submit is still saved, row pending, no call recorded
+PASS  the swallowed error is logged with its SQLSTATE only (no email, message, id or secret)
+PASS  v1 is also unaffected by a failing http_post
+PASS  secret missing: the submit is saved and NO call is made
+PASS  secret missing: post_v1 returns NULL and the sweep posts nothing (no unsigned call)
+PASS  secret EMPTY: the submit is saved, post_v1 returns NULL, NO call is made
+PASS  MUTANT: without the exception handler a pg_net failure fails the submit (the case above bites)
+PASS  sweep posts pending/failed rows (< 5 attempts) and sending rows older than 10 min at ANY attempt count (incl. the 5th), oldest first
+PASS  sweep skips: created < 2 min ago, sending < 10 min (also at 5 attempts), older than 3 days, failed at 5 attempts, sent, skipped
+PASS  every swept call is signed for its own id (independent node:crypto check), no secret in any call
+PASS  sweep does not change any row (the Edge Function claims)
+PASS  a second sweep 1.1 s later re-signs every post: newer ts, new sig, still verifies
+PASS  the swept stuck-at-5 row: claim answers attempts_exhausted and closes it failed / STUCK_SENDING
+PASS  after that the closed row (failed, 5 attempts) is never swept again
+PASS  MUTANT: with the old "attempts < 5" filter the stuck-at-5 row is never posted (the case above bites)
+PASS  sweep takes at most 5 per run, the 5 oldest
+PASS  sweep with pg_net failing: returns 0, raises nothing
+PASS  rollback-trigger.sql removes the trigger and the job, keeps every function
+PASS  after the kill switch, submits still save and make no call
+PASS  rollback-trigger.sql twice is harmless
+PASS  apply-trigger.sql after the kill switch restores the same catalog
+PASS  every raise in apply.sql is a bare code or logs only sqlstate
+PASS  rollback.sql raises only bare codes
+PASS  rollback-v2-cleanup.sql raises only codes and a row count
+PASS  apply.sql: no x-mazer-notify-secret anywhere; v_secret only read from Vault, tested, and used as the HMAC key; not in the http_post call
+PASS  a second apply.sql aborts (PREIMAGE_FUNCTION_EXISTS) and changes nothing
+PASS  rollback.sql (trigger + job present, 0 rows): the 5 notify functions, the trigger and the job are gone; v2 (anon + authenticated execute), its generator and the 10 columns are KEPT; no notice
+PASS  after rollback.sql a guest v2 call (a cached client) still SAVES with an MZ- ref, and no call is queued
+PASS  after rollback.sql a signed-in v2 call with NULL email still saves (account email used)
+PASS  v1 works after rollback.sql
+PASS  rows saved after rollback.sql simply stay pending (nothing can send or claim)
+PASS  rollback.sql a second time is refused (ROLLBACK_NOT_APPLIED) and changes nothing
+PASS  apply.sql after rollback.sql (v2 kept) is refused (PREIMAGE_FUNCTION_EXISTS or COLUMN_EXISTS) and changes nothing
+PASS  rollback-v2-cleanup.sql (0 rows) -> catalog equals the preimage exactly, no KEPT notice
+PASS  v1 works after the cleanup
+PASS  rollback-v2-cleanup.sql a second time is refused (CLEANUP_NOT_APPLIED) and changes nothing
+PASS  apply.sql after rollback + cleanup -> the same post-image
+PASS  rollback-v2-cleanup.sql BEFORE rollback.sql is refused (CLEANUP_NEEDS_ROLLBACK) and changes nothing
+PASS  rollback.sql with only step 1 applied (no trigger, no job) -> the same kept state as with the trigger
+PASS  ... and the cleanup after it -> preimage
+PASS  rollback with rows: the row, its ref code and category are KEPT
+PASS  rollback with rows: no notice (rollback.sql never touches columns or rows)
+PASS  rollback with rows: claim, finish, post, trigger body, sweep, trigger and job are gone; v2, generator and columns kept
+PASS  rollback with rows: v2 still saves (cached clients) with a new MZ- ref, no outbound call
+PASS  rollback with rows: v1 still saves (ref_code default kept with its generator)
+PASS  kept table still unreadable by clients
+PASS  apply.sql after a rollback with rows is refused (PREIMAGE_COLUMN_EXISTS or FUNCTION_EXISTS)
+PASS  cleanup with rows: notice MAZER_HELP_NOTIFY_CLEANUP_KEPT_COLUMNS rows=3 (a count, no row data); v2 dropped; generator, columns and rows kept
+PASS  cleanup with rows: v1 still saves with a ref code
+PASS  cleanup with rows: a v2 call now fails (function does not exist), the documented cache-horizon cost
+PASS  apply.sql after a cleanup that kept columns is refused (PREIMAGE_COLUMN_EXISTS or FUNCTION_EXISTS)
+PASS  apply.sql: lock_timeout 3s and statement_timeout 15s in force at commit
+PASS  apply-trigger.sql: lock_timeout 3s and statement_timeout 15s in force at commit
+PASS  rollback-trigger.sql: lock_timeout 3s and statement_timeout 15s in force at commit
+PASS  rollback.sql: lock_timeout 3s and statement_timeout 15s in force at commit
+PASS  rollback-v2-cleanup.sql: lock_timeout 3s and statement_timeout 15s in force at commit
+PASS  MUTANT: rollback.sql also drops v2 aborts (ROLLBACK_V2_NOT_CALLABLE)
+PASS  MUTANT: rollback.sql revokes v2 from anon aborts (ROLLBACK_V2_NOT_CALLABLE)
+PASS  MUTANT: rollback.sql leaves the claim function aborts (ROLLBACK_INCOMPLETE)
+PASS  MUTANT: rollback.sql leaves the trigger (and its body) aborts (ROLLBACK_INCOMPLETE)
+PASS  MUTANT: cleanup leaves v2 aborts (CLEANUP_INCOMPLETE)
+PASS  MUTANT: claim also granted to authenticated aborts the apply (POSTIMAGE_WORKER_ACL)
+PASS  MUTANT: finish not granted to service_role aborts the apply (POSTIMAGE_WORKER_ACL)
+PASS  MUTANT: v2 left executable by public aborts the apply (POSTIMAGE_V2_ACL)
+PASS  MUTANT: post helper left executable by public aborts the apply (POSTIMAGE_HELPER_ACL)
+PASS  MUTANT: sweep granted to service_role aborts the apply (POSTIMAGE_HELPER_ACL)
+PASS  MUTANT: v2 SECURITY INVOKER aborts the apply (POSTIMAGE_FUNCTION_SHAPE)
+PASS  MUTANT: claim without lock_timeout aborts the apply (POSTIMAGE_FUNCTION_SHAPE)
+PASS  MUTANT: trigger body without an empty search_path aborts the apply (POSTIMAGE_FUNCTION_SHAPE)
+PASS  MUTANT: ref_code without its default aborts the apply (POSTIMAGE_COLUMNS)
+PASS  MUTANT: service_role given UPDATE on the delivery state aborts the apply (POSTIMAGE_SERVICE_ROLE_PRIVILEGE)
+
+SUMMARY: 184 passed, 0 failed
+### exit_code=0
