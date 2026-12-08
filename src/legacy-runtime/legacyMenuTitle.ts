@@ -354,8 +354,14 @@ export const resolveLegacyMenuPathTitleDiamondVertices = (
 // to repurpose as a generic lookup table).
 const LEGACY_GLYPH_LETTER_PATTERNS: Readonly<Record<string, readonly string[]>> = {
   A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  // B, C, D, H: added for the mode selector's chip-glyph title (CHOOSE A MAZE), mode names (ENDLESS, HAZARDS, DAILY)
+  // and BACK (selector polish, owner picks 2026-12-08).
+  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
   E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
   G: ['01110', '10001', '10000', '10011', '10001', '10001', '01110'],
+  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
   I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
   // K: added for the menu online counter's thousands suffix (1K), MAZER-UI-024.
   K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],

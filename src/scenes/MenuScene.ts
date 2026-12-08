@@ -417,6 +417,8 @@ import {
   resolveMenuPlayLabelGlowRect,
   resolveMenuPlayLabelSweepMix
 } from '../render/menuPlayLabelAttention';
+import { drawMenuPlayLabelBorder, resolveMenuPlayLabelBorderBox } from '../render/menuPlayLabelBorder';
+import { primeLegacyUiButtonFrame } from '../legacy-runtime/legacyUiButtonFrame';
 import { resolveLegacyMinHitRect } from '../legacy-runtime/legacyHitTarget';
 import { resolveLegacyFrontDoorHitZone, shouldFrontDoorTapAnywhereStartRun } from '../legacy-runtime/legacyFrontDoorHitZone';
 import {
@@ -11421,7 +11423,8 @@ export class MenuScene extends Phaser.Scene {
     layout: LegacyGlyphWordLayout,
     time: number,
     active = false,
-    sweepCenter: number | null = null
+    sweepCenter: number | null = null,
+    playBorder = false
   ): number {
     // drawLegacyGlyphWordTileBlock: same real corridor-tile material and
     // full-hue rainbow mirage every other tile-block word on screen uses
@@ -11431,7 +11434,12 @@ export class MenuScene extends Phaser.Scene {
     // third, visually distinct treatment.
     const visiblePieceCount = this.resolveLegacyMenuPathTitleVisiblePieces(layout.cells.length);
     const revealProgress = layout.cells.length > 0 ? visiblePieceCount / layout.cells.length : 1;
-    this.drawLegacyGlyphWordTileBlock(graphics, layout, time, active ? 1 : 0.95, revealProgress, true, sweepCenter);
+    // Selector polish 2026-12-08: TAP TO PLAY wears the selector Play button's rainbow glass border (menuPlayLabelBorder.ts).
+    if (playBorder) {
+      graphics.clear();
+      drawMenuPlayLabelBorder(graphics, resolveMenuPlayLabelBorderBox(layout.left + (layout.width / 2), layout.top + (layout.height / 2), layout.width, layout.height), time, sweepCenter);
+    }
+    this.drawLegacyGlyphWordTileBlock(graphics, layout, time, active ? 1 : 0.95, revealProgress, !playBorder, sweepCenter);
     this.drawLegacyWordmarkAmbientSparkles(
       graphics,
       layout.left + (layout.width / 2),
@@ -14262,6 +14270,7 @@ export class MenuScene extends Phaser.Scene {
     // still read from it) but is invisible -- the visible word is the tile
     // glyphs drawn onto `panel` below.
     let glyphLayout: LegacyGlyphWordLayout | null = null;
+    const playBorder = isLegacyPlayLabel(text);
     if (isPrimaryFrontDoorButton && isLegacyGlyphWordRenderable(text)) {
       label.setAlpha(0);
       const glyphColumns = resolveLegacyGlyphWordColumns(text);
@@ -14280,7 +14289,7 @@ export class MenuScene extends Phaser.Scene {
       // pulse, instead of scaling around the scene's (0,0) corner.
       panel.setPosition(x, y);
       glyphLayout = resolveLegacyGlyphWordLayout(text, 0, 0, glyphCellSize);
-      this.drawLegacyMenuFrontDoorGlyphButton(panel, glyphLayout, 0, false);
+      this.drawLegacyMenuFrontDoorGlyphButton(panel, glyphLayout, 0, false, null, playBorder);
       if (playLabelGlow) {
         const glowRect = resolveMenuPlayLabelGlowRect(x, y, glyphLayout.width);
         playLabelGlow.setPosition(glowRect.centerX, glowRect.centerY).setDisplaySize(glowRect.width, glowRect.height);
@@ -14308,7 +14317,8 @@ export class MenuScene extends Phaser.Scene {
     background.on('pointerout', () => setActive(false));
     background.on('pointerdown', onClick);
 
-    return {
+    // Rebuild-frame snap fix: a button built mid-frame shows its current frame at once (legacyUiButtonFrame.ts).
+    return primeLegacyUiButtonFrame<UiButton>({
       background,
       bounds: createVisualRect(x - (width / 2), y - (height / 2), width, height),
       label,
@@ -14318,14 +14328,14 @@ export class MenuScene extends Phaser.Scene {
       updateFrame: glyphLayout
         ? (time: number) => {
           if (!playLabelGlow) {
-            this.drawLegacyMenuFrontDoorGlyphButton(panel, glyphLayout!, time, primaryButtonActive);
+            this.drawLegacyMenuFrontDoorGlyphButton(panel, glyphLayout!, time, primaryButtonActive, null, playBorder);
             return;
           }
           // MAZER-UI-094: breath (scale + glow) and light sweep; reduced motion = static (scale 1, no glow, no sweep).
           const attention = resolveMenuPlayLabelAttention(time, this.prefersLegacyReducedMotion());
           panel.setScale(attention.scale);
           const revealProgress = this.drawLegacyMenuFrontDoorGlyphButton(
-            panel, glyphLayout!, time, primaryButtonActive, attention.sweepCenter
+            panel, glyphLayout!, time, primaryButtonActive, attention.sweepCenter, playBorder
           );
           playLabelGlow.setAlpha(attention.glowAlpha * revealProgress);
         }
@@ -14336,7 +14346,7 @@ export class MenuScene extends Phaser.Scene {
         background.destroy();
         label.destroy();
       }
-    };
+    }, this.time.now);
   }
 
   // MAZER-UI-095 / MAZER-UI-096: what BOTH Menu dropdowns share, so they look and behave alike: one controller class

@@ -1467,7 +1467,7 @@ const getPauseButtonPoint = (visual) => {
     : null;
 };
 
-// Clicks "Play Endless" when the mode-select selector is open (a no-op when the tap was swallowed or play started).
+// Clicks "Enter Endless" when the mode-select selector is open (a no-op when the tap was swallowed or play started).
 // Look D (2026-11-25): the selector is a DOM layer over the canvas that opens centred on Endless; its Play button is
 // [data-mode-select-play].
 export const chooseEndlessIfModeSelectOpen = async (page, { timeoutMs = 700 } = {}) => {

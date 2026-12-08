@@ -68,14 +68,14 @@ describe('mode-select items (MAZER-MODE-002, look D)', () => {
 
   it('Play reads "Play <mode>" for a playable entry and a disabled "Coming soon" for a locked one', () => {
     const items = buildLegacyModeSelectItems(progress);
-    expect(resolveLegacyModeSelectPlayAction(items[0])).toEqual({ disabled: false, label: 'Play Endless' });
+    expect(resolveLegacyModeSelectPlayAction(items[0])).toEqual({ disabled: false, label: 'Enter Endless' });
     for (const locked of LEGACY_MODE_SELECT_LOCKED_ITEMS) {
       expect(resolveLegacyModeSelectPlayAction(locked)).toEqual({ disabled: true, label: 'Coming soon' });
     }
     expect(resolveLegacyModeSelectPlayAction(undefined).disabled).toBe(true);
     expect(LEGACY_MODE_SELECT_COMING_SOON_LABEL).toBe('Coming soon');
     expect(LEGACY_MODE_SELECT_BACK_LABEL).toBe('Back to menu');
-    expect(LEGACY_MODE_SELECT_TITLE).toBe('Choose a mode');
+    expect(LEGACY_MODE_SELECT_TITLE).toBe('Choose a maze');
   });
 });
 

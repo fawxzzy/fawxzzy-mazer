@@ -5,7 +5,8 @@
  * - A device that positively looks like a computer (fine pointer with hover, not mobile, not standalone, the same
  *   facts and rule as the control hint, `resolveLegacyControlHintInput`) reads "PRESS TO PLAY": a mouse click and the
  *   Enter key both start the game there (MAZER-MODE-002), and "TAP" is wrong for a mouse. The label is drawn in the
- *   5x7 dot-matrix glyph set, which has no C, so "CLICK" is not spelled; "PRESS" covers click and key.
+ *   5x7 dot-matrix glyph set, which had no C when this was chosen (C arrived 2026-12-08 for the mode selector); "PRESS"
+ *   still covers click and key, so the wording stays.
  * - On that desktop the glyph cell used to come out at 3 px (the label had to fit a 262 px button box for 65 columns),
  *   so the desktop cell is sized from the viewport instead, within a cap. Phones keep their existing sizing.
  */

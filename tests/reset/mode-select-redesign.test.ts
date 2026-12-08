@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isLegacyGlyphWordRenderable, resolveLegacyGlyphWordLayout } from '../../src/legacy-runtime/legacyMenuTitle';
+import {
+  LEGACY_MODE_SELECT_BACK_LABEL,
+  LEGACY_MODE_SELECT_TITLE,
+  buildLegacyModeSelectItems
+} from '../../src/legacy-runtime/legacyModeSelectPlan';
 import { createModeSelectBackdrop } from '../../src/ui/modeSelect/modeSelectBackdrop';
 import { MODE_SELECT_EMBLEM_IDS, createModeSelectEmblem, createModeSelectLock } from '../../src/ui/modeSelect/modeSelectEmblem';
 import { startModeSelectFx } from '../../src/ui/modeSelect/modeSelectFx';
@@ -160,6 +165,16 @@ class FakeElement {
   }
 
   querySelector(selector: string): FakeElement | null { return this.querySelectorAll(selector)[0] ?? null; }
+
+  closest(selector: string): FakeElement | null {
+    const cls = selector.replace(/^\./, '');
+    let node: FakeElement | null = this;
+    while (node) {
+      if (node.classList.contains(cls)) return node;
+      node = node.parent;
+    }
+    return null;
+  }
 }
 
 class FakeView {
@@ -235,9 +250,20 @@ describe('mode-select emblems (round 1, option C "Chip tile icon")', () => {
       expect(emblem.tagName).toBe('SPAN');
       expect(emblem.className).toBe(`mms-emblem mms-emblem--${id}`);
       expect(emblem.getAttribute('aria-hidden')).toBe('true');
-      expect(emblem.children.length).toBeGreaterThanOrEqual(6);
+      expect(emblem.children.length).toBeGreaterThanOrEqual(id === 'endless' ? 2 : 6);
       expect(emblem.children.every((child) => child.tagName === 'I')).toBe(true);
     }
+  });
+
+  it('Endless is the infinity sign alone: two loops, no goal star and no sparkles (owner 2026-12-08)', () => {
+    const emblem = createModeSelectEmblem(asDocument(new FakeDocument()), 'endless') as unknown as FakeElement;
+    expect(emblem.children.map((child) => child.className)).toEqual(['e-loop e-loop--a', 'e-loop e-loop--b']);
+    const emblemCss = readFileSync('src/ui/modeSelect/modeSelectEmblem.css', 'utf8');
+    expect(emblemCss).not.toContain('.e-star');
+    expect(emblemCss).not.toContain('--mms-goal');
+    // the sparkle stays for Hazards
+    const hazards = createModeSelectEmblem(asDocument(new FakeDocument()), 'hazards') as unknown as FakeElement;
+    expect(hazards.children.filter((child) => child.className.startsWith('e-spark'))).toHaveLength(2);
   });
 
   it('an unknown mode id still gets its (empty) tile so a new mode never renders frameless', () => {
@@ -258,9 +284,32 @@ describe('mode-select emblems (round 1, option C "Chip tile icon")', () => {
 
 describe('chip-glyph words the selector draws', () => {
   it('PLAY, SOON and LEVEL n are all renderable (V was added to the alphabet for LEVEL)', () => {
-    for (const word of ['PLAY', 'SOON', 'LEVEL 1', 'LEVEL 250', 'LEVEL 7']) expect(isLegacyGlyphWordRenderable(word), word).toBe(true);
+    for (const word of ['ENTER', 'SOON', 'LEVEL 1', 'LEVEL 250', 'LEVEL 7']) expect(isLegacyGlyphWordRenderable(word), word).toBe(true);
     // punctuation has no glyph, so such a chip falls back to its DOM text
     expect(isLegacyGlyphWordRenderable('LV. 3')).toBe(false);
+  });
+
+  it('the title, every mode name and BACK are renderable (B, C, D and H were added for them; drift-pinned to the plan)', () => {
+    const words = [
+      LEGACY_MODE_SELECT_TITLE,
+      ...buildLegacyModeSelectItems({ level: 1 }).map((item) => item.label),
+      'BACK'
+    ];
+    expect(words).toEqual(['Choose a maze', 'Endless', 'Hazards', 'Sprint', 'Daily', 'BACK']);
+    for (const word of words) expect(isLegacyGlyphWordRenderable(word), word).toBe(true);
+    expect(LEGACY_MODE_SELECT_BACK_LABEL).toBe('Back to menu');
+  });
+
+  it('B, C, D and H are seven-row glyphs with their own shapes', () => {
+    const shapes = new Set<string>();
+    for (const letter of ['B', 'C', 'D', 'H', 'E', 'O']) {
+      const layout = resolveLegacyGlyphWordLayout(letter, 0, 0, 1);
+      expect(layout.rows, letter).toBe(7);
+      expect(layout.columns, letter).toBe(5);
+      expect(layout.cells.length, letter).toBeGreaterThan(10);
+      shapes.add(layout.cells.map((cell) => `${cell.column},${cell.row}`).join(' '));
+    }
+    expect(shapes.size).toBe(6);
   });
 
   it('V has a seven-row glyph that lights cells and does not collapse LEVEL into fewer columns than its letters', () => {
@@ -500,6 +549,123 @@ describe('mode-select fx loop (Play in the TAP TO PLAY look, chip glyphs, starfi
   });
 });
 
+// ---- selector polish: chip-glyph title, mode names and Back (owner picks 2026-12-08) -------------------------------------
+
+describe('mode-select chip-glyph labels (title B, names B, Back D)', () => {
+  const fillColors = (context: FakeContext): Set<unknown> => new Set(context.writes.filter((write) => write.name === 'fillStyle').map((write) => write.value));
+
+  const buildLabelLayer = (options: { titleText?: string; backDisabled?: boolean } = {}) => {
+    const doc = new FakeDocument();
+    const layer = doc.createElement('div');
+    layer.isRoot = true;
+    layer.rectValue = rect(0, 0, 390, 844);
+    const title = doc.createElement('p');
+    title.className = 'mms-kicker mazer-sheet-title';
+    title.text = options.titleText ?? LEGACY_MODE_SELECT_TITLE;
+    const items = ['Endless', 'Hazards'].map((label, index) => {
+      const item = doc.createElement('button');
+      item.className = index === 0 ? 'mms-item' : 'mms-item is-locked';
+      const name = doc.createElement('span');
+      name.className = 'mms-name';
+      name.text = label;
+      item.append(name);
+      return { item, name };
+    });
+    const back = doc.createElement('button');
+    back.className = 'mazer-button mms-back';
+    back.text = LEGACY_MODE_SELECT_BACK_LABEL;
+    back.disabled = options.backDisabled ?? false;
+    back.setAttribute('type', 'button');
+    back.rectValue = rect(294, 16, 84, 34);
+    layer.append(title, ...items.map((entry) => entry.item), back);
+    return { back, doc, items, layer, title, view: doc.defaultView };
+  };
+
+  beforeEach(() => {
+    (globalThis as { MutationObserver?: unknown }).MutationObserver = FakeMutationObserver;
+  });
+  afterEach(() => { delete (globalThis as { MutationObserver?: unknown }).MutationObserver; });
+
+  it('gives the title, each name and Back an aria-hidden glyph canvas and keeps their own text as the accessible name', () => {
+    const { back, items, layer, title } = buildLabelLayer();
+    startModeSelectFx(layer as unknown as HTMLElement, null);
+    for (const host of [title, items[0]!.name, items[1]!.name, back]) {
+      const canvas = host.querySelector('.mms-label-fx');
+      expect(canvas, host.className).not.toBeNull();
+      expect(canvas!.getAttribute('aria-hidden')).toBe('true');
+      expect(host.classList.contains('mms-fxlabel')).toBe(true);
+    }
+    // the DOM text is untouched (the canvas is appended beside it), so the words stay the accessible names
+    expect(title.text).toBe('Choose a maze');
+    expect(items.map((entry) => entry.name.text)).toEqual(['Endless', 'Hazards']);
+    expect(back.text).toBe('Back to menu');
+  });
+
+  it('never touches Back as a control: type, disabled and attributes stay the button\'s own', () => {
+    for (const disabled of [false, true]) {
+      const { back, layer, view } = buildLabelLayer({ backDisabled: disabled });
+      startModeSelectFx(layer as unknown as HTMLElement, null);
+      view.runFrame(0);
+      expect(back.disabled).toBe(disabled);
+      expect([...back.attrs.keys()]).toEqual(['type']);
+      expect(back.getAttribute('type')).toBe('button');
+    }
+  });
+
+  it('draws BACK inside a thin rainbow border filling the pill; the title and names draw no border', () => {
+    const { back, items, layer, title, view } = buildLabelLayer();
+    startModeSelectFx(layer as unknown as HTMLElement, null);
+    view.runFrame(100);
+    const backCtx = back.querySelector('.mms-label-fx')!.context!;
+    expect(backCtx.count('stroke')).toBe(1);
+    expect(strokeWidths(backCtx)).toEqual([1.5]);
+    expect(backCtx.count('fill')).toBeGreaterThan(0);
+    const backCanvas = back.querySelector('.mms-label-fx')!;
+    expect(backCanvas.styleMap.width).toBe('82px');
+    expect(backCanvas.styleMap.height).toBe('32px');
+    for (const host of [title, items[0]!.name]) {
+      const ctx = host.querySelector('.mms-label-fx')!.context!;
+      expect(ctx.count('stroke'), host.className).toBe(0);
+      expect(ctx.count('fill'), host.className).toBeGreaterThan(0);
+    }
+  });
+
+  it('a playable name is the rainbow; a locked name stays flat and dim', () => {
+    const { items, layer, view } = buildLabelLayer();
+    startModeSelectFx(layer as unknown as HTMLElement, null);
+    view.runFrame(100);
+    const live = items[0]!.name.querySelector('.mms-label-fx')!.context!;
+    const locked = items[1]!.name.querySelector('.mms-label-fx')!.context!;
+    expect(fillColors(live).size).toBeGreaterThan(fillColors(locked).size);
+    expect([...fillColors(locked)].every((color) => String(color).endsWith(', 0.7)'))).toBe(true);
+    expect([...fillColors(live)].every((color) => String(color).endsWith(', 1)'))).toBe(true);
+  });
+
+  it('sizes the title glyph to fit the layer: 4 px cells at 390 wide, smaller on a 320 px phone', () => {
+    const wide = buildLabelLayer();
+    startModeSelectFx(wide.layer as unknown as HTMLElement, null);
+    wide.view.runFrame(0);
+    const narrow = buildLabelLayer();
+    narrow.view.innerWidth = 320;
+    startModeSelectFx(narrow.layer as unknown as HTMLElement, null);
+    narrow.view.runFrame(0);
+    const width = (layer: FakeElement): number => parseFloat(layer.querySelector('.mms-kicker')!.querySelector('.mms-label-fx')!.styleMap.width ?? '0');
+    const unit = resolveLegacyGlyphWordLayout('CHOOSE A MAZE', 0, 0, 1).width;
+    expect(width(wide.layer)).toBe((unit * 4) + 16);
+    expect(width(narrow.layer)).toBe((unit * 3) + 16);
+    expect(width(narrow.layer)).toBeLessThanOrEqual(320 - 48 + 16);
+  });
+
+  it('text with no glyph keeps its plain DOM look, and stop() ends the label painting too', () => {
+    const { layer, title, view } = buildLabelLayer({ titleText: 'Pick one!' });
+    const fx = startModeSelectFx(layer as unknown as HTMLElement, null);
+    expect(title.querySelector('.mms-label-fx')).toBeNull();
+    expect(title.classList.contains('mms-fxlabel')).toBe(false);
+    fx.stop();
+    expect(view.runFrame(0)).toBe(false);
+  });
+});
+
 // ---- wiring pinned as source (rail, mount, css) -----------------------------------------------------------------------------------
 
 describe('mode-select redesign wiring', () => {
@@ -516,6 +682,12 @@ describe('mode-select redesign wiring', () => {
     expect(mount).toContain('backdrop.starfield?.setDark(theme === \'dark\');');
     expect(mount.indexOf('rail.rail.focus(')).toBeLessThan(mount.indexOf('startModeSelectFx(layer, backdrop.starfield)'));
     expect(mount).toContain('fx.stop();\n      rail.destroy();\n      layer.remove();');
+  });
+
+  it('a drawn label hides its text on every card, locked ones included (no double image under the glyph word)', () => {
+    // `.mms-item.is-locked .mms-name` (3 classes) sets the muted colour; the transparent rule must outrank it.
+    expect(css).toContain('.mms-item.is-locked .mms-name { color: var(--mazer-token-color-text-muted); }');
+    expect(css).toMatch(/\.mazer-mode-select \.mms-fxlabel,\n\.mazer-mode-select \.mms-item\.is-locked \.mms-name\.mms-fxlabel \{ color: transparent; text-shadow: none; \}/);
   });
 
   it('the old tiled-dot far layer and its parallax hook are gone from the mount and the css', () => {
