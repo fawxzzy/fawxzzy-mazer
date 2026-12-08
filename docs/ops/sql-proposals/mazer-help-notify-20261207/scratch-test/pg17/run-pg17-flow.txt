@@ -1,0 +1,48 @@
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql sha256=669048e4e42d5bf4caafb9460dc91e430211be5abde916e6b30bfe588ca73223
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/apply-trigger.sql sha256=2cdf6fb91cd720684d50c2af07df8743ad312925b8de033b6774e6c7e3038ab0
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback-trigger.sql sha256=eada2cef573873a39e98f63c28c3f2058cd271e5146c1f65198c8eb27ef10730
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback.sql sha256=fd83a179ede755167332f606d9d8ff507c58131062ebeab06239b6dc634805fa
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/seed.sql sha256=a73e6ae1e432e09830366347c2c72bac509371b68b6526368a2d120ead988366
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/ext-stub.sql sha256=0cf7845c451d265b765431cfa9c25e8e9bd430e146896adfbb880a3104e8045f
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/app-stub.sql sha256=6fd37bacf9b615938fd67bb1c45e3d859fdf424f34bee5d62e0829f9222fd069
+### tested_file=docs/ops/sql-proposals/mazer-help-requests-20261126/apply.sql sha256=084b3dca683aea88525bef820c01b4cda79564f9d11312b5ed3976f01b4d50ea
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/flow-test.mjs sha256=6089ed2f7f03609c8314ff0e8354cfb3d80e0667ad16eddf8a6f37cb31a3cd27
+### command: node docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/flow-test.mjs --dir <scratch dir>
+### ran_at_utc=2026-12-08T03:07:00.905Z
+PASS  same-row LOCKED trial 1: one winner, B answers in_progress after A commits, attempts 1  [A=claimed B=skip/in_progress attempts=1 B_call=03:07:03.096 A_commit=03:07:04.769 B_done=03:07:04.774 exit=0/0]
+PASS  same-row LOCKED trial 2: one winner, B answers in_progress after A commits, attempts 1  [A=claimed B=skip/in_progress attempts=1 B_call=03:07:05.771 A_commit=03:07:07.452 B_done=03:07:07.457 exit=0/0]
+PASS  same-row LOCKED trial 3: one winner, B answers in_progress after A commits, attempts 1  [A=claimed B=skip/in_progress attempts=1 B_call=03:07:08.431 A_commit=03:07:10.081 B_done=03:07:10.086 exit=0/0]
+PASS  same-row MUTANT trial 1: without the locks both claim (two emails), attempts 2 (the test bites)  [A=claimed B=claimed/ attempts=2 B_call=03:07:12.986 A_commit=03:07:14.623 B_done=03:07:14.627 exit=0/0]
+PASS  same-row MUTANT trial 2: without the locks both claim (two emails), attempts 2 (the test bites)  [A=claimed B=claimed/ attempts=2 B_call=03:07:15.621 A_commit=03:07:17.287 B_done=03:07:17.292 exit=0/0]
+PASS  same-row MUTANT trial 3: without the locks both claim (two emails), attempts 2 (the test bites)  [A=claimed B=claimed/ attempts=2 B_call=03:07:18.671 A_commit=03:07:20.335 B_done=03:07:20.339 exit=0/0]
+PASS  cap LOCKED trial 1: A claimed, B capped after A commits, 10 in the hour  [A=claimed B=capped sent_or_sending=10 B_call=03:07:23.150 A_commit=03:07:24.790 B_done=03:07:24.797 exit=0/0]
+PASS  cap LOCKED trial 2: A claimed, B capped after A commits, 10 in the hour  [A=claimed B=capped sent_or_sending=10 B_call=03:07:26.033 A_commit=03:07:27.719 B_done=03:07:27.726 exit=0/0]
+PASS  cap LOCKED trial 3: A claimed, B capped after A commits, 10 in the hour  [A=claimed B=capped sent_or_sending=10 B_call=03:07:28.914 A_commit=03:07:30.583 B_done=03:07:30.586 exit=0/0]
+PASS  cap MUTANT trial 1: without the advisory lock B is claimed too, 11 in the hour (the test bites)  [A=claimed B=claimed sent_or_sending=11 B_call=03:07:32.826 A_commit=03:07:34.462 B_done=03:07:32.832 exit=0/0]
+PASS  cap MUTANT trial 2: without the advisory lock B is claimed too, 11 in the hour (the test bites)  [A=claimed B=claimed sent_or_sending=11 B_call=03:07:35.459 A_commit=03:07:37.107 B_done=03:07:35.465 exit=0/0]
+PASS  cap MUTANT trial 3: without the advisory lock B is claimed too, 11 in the hour (the test bites)  [A=claimed B=claimed sent_or_sending=11 B_call=03:07:38.075 A_commit=03:07:39.771 B_done=03:07:38.081 exit=0/0]
+PASS  apply-trigger.sql without the Vault secret is refused (TRIGGER_MISSING_SECRET), no trigger, no job
+PASS  apply-trigger.sql runs twice as postgres: exactly one trigger and one job, command has no secret, job owned by postgres  [1/1/select mazer.mazer_help_notify_sweep_v1()/postgres 0/0 unschedule 
+------------
+(0 rows)
+
+ schedule 
+----------
+        1
+(1 row)
+
+psql:docs/ops/sql-proposals/mazer-help-notify-20261207/apply-trigger.s]
+PASS  a v2 insert by the trigger queues exactly one call: body {"id"} of the row, 2 headers incl. the secret, function URL, no PII  [1|{"id": "24f8a823-f3f9-4dbf-99b0-21ec544c15f9"}|true|true,2|https://bxtcuhkotumitoqtrcej.supabase.co/functions/v1/mazer-help-notify|false]
+PASS  http_post failing: the submit is still saved (trigger swallowed it), row pending  [|{"ref": "MZ-CQHNX7", "status": "saved"}]
+PASS  the sweep (as the job owner) re-posts both undelivered rows  [2]
+PASS  rollback-trigger.sql (kill switch) as postgres: no trigger, no job  [0/0 unschedule 
+------------
+ t
+(1 row)]
+PASS  rollback.sql with 2 rows (trigger + job present): NOTICE KEPT_COLUMNS rows=2, rows kept, job gone, v2 gone, generator kept  [2/0/true/true psql:docs/ops/sql-proposals/mazer-help-notify-20261207/rollback.sql:77: NOTICE:  MAZER_HELP_NOTIFY_ROLLBACK_KEPT_COLUMNS rows=2]
+PASS  v1 still saves after the rollback with rows (ref code default kept)  [|{"status": "saved"}]
+PASS  apply.sql after a rollback that kept the columns is refused by its guard  [psql:docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql:108: ERROR:  MAZER_HELP_NOTIFY_PREIMAGE_FUNCTION_EXISTS]
+PASS  rollback.sql again is refused (ROLLBACK_NOT_APPLIED)  [psql:docs/ops/sql-proposals/mazer-help-notify-20261207/rollback.sql:33: ERROR:  MAZER_HELP_NOTIFY_ROLLBACK_NOT_APPLIED]
+
+FLOW SUMMARY: 22 passed, 0 failed
+### exit_code=0
