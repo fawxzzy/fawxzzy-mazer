@@ -3,27 +3,27 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-08T07:54:21.000Z",
+    "registryUpdatedAt": "2026-12-08T22:54:41.000Z",
     "boardSync": {
-      "at": "2026-12-08T07:54:21.000Z",
-      "appliedEventCount": 617,
-      "lastEventId": "3fc253d43f3b"
+      "at": "2026-12-08T22:54:41.000Z",
+      "appliedEventCount": 626,
+      "lastEventId": "5bafb43a28ee"
     }
   },
   "counters": {
-    "total": 358,
-    "open": 140,
-    "completed": 194,
+    "total": 362,
+    "open": 143,
+    "completed": 195,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 84,
+      "in-review": 86,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
-      "unclassified": 14,
+      "unclassified": 15,
       "deferred": 24,
-      "completed": 194
+      "completed": 195
     },
     "needsYou": {
       "decisions": 5,
@@ -31,7 +31,7 @@
     },
     "completedByTier": {
       "device": 3,
-      "headless": 102,
+      "headless": 103,
       "source-only": 35,
       "no-device-surface": 54,
       "unrecorded": 0
@@ -789,6 +789,17 @@
       }
     ],
     "headless": [
+      {
+        "id": "MAZER-UI-109",
+        "title": "Leaderboard header block with the one live online counter; Menu online row removed",
+        "status": "completed",
+        "priority": "medium",
+        "date": "2026-12-08",
+        "tier": "headless",
+        "prs": "#791",
+        "deployedBuild": "jnum793ec",
+        "updatedAt": "2026-12-08T20:40:44.000Z"
+      },
       {
         "id": "MAZER-AI-003",
         "title": "Menu demo AI prices the Switch and touches it at the cheapest moment",
@@ -2931,6 +2942,14 @@
       "note": ""
     },
     {
+      "id": "MAZER-FB-002",
+      "title": "Help sheet redesign with a reference code and an automatic owner alert",
+      "status": "review",
+      "priority": "high",
+      "prs": "#776, #787, #790, #793",
+      "note": ""
+    },
+    {
       "id": "MAZER-GEN-021",
       "title": "Make generated mazes feel like a real maze",
       "status": "review",
@@ -2952,6 +2971,14 @@
       "status": "review",
       "priority": "high",
       "prs": "#779, #784",
+      "note": ""
+    },
+    {
+      "id": "MAZER-MSG-003",
+      "title": "Mail row, Menu notification symbol and inbox screen",
+      "status": "review",
+      "priority": "high",
+      "prs": "#792",
       "note": ""
     },
     {
@@ -3247,7 +3274,7 @@
       "title": "Mail: release check so every deploy carries a message",
       "status": "review",
       "priority": "medium",
-      "prs": "#780",
+      "prs": "#780, #792",
       "note": ""
     },
     {
@@ -3872,13 +3899,6 @@
   ],
   "unclassified": [
     {
-      "id": "MAZER-MSG-003",
-      "title": "Mail row, Menu notification symbol and inbox screen",
-      "status": "planning",
-      "priority": "high",
-      "lane": null
-    },
-    {
       "id": "MAZER-MSG-005",
       "title": "Mail: send help or feedback, case receipt and case thread",
       "status": "planning",
@@ -3923,6 +3943,20 @@
     {
       "id": "MAZER-ECON-004",
       "title": "Offer the saved skin designs as shop unlockables",
+      "status": "planning",
+      "priority": "low",
+      "lane": null
+    },
+    {
+      "id": "MAZER-FB-003",
+      "title": "Help sheet follow-ups: focus after send and reply wording for signed-in players",
+      "status": "planning",
+      "priority": "low",
+      "lane": null
+    },
+    {
+      "id": "MAZER-FB-004",
+      "title": "Retire the first Help save call and harden the Help alert pipeline",
       "status": "planning",
       "priority": "low",
       "lane": null
@@ -5376,7 +5410,7 @@
       "sub": null
     },
     "MAZER-MSG-003": {
-      "bucket": "unclassified",
+      "bucket": "in-review",
       "sub": null
     },
     "MAZER-MSG-004": {
@@ -5402,6 +5436,22 @@
     "MAZER-PWA-010": {
       "bucket": "in-review",
       "sub": null
+    },
+    "MAZER-FB-002": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-FB-003": {
+      "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-FB-004": {
+      "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-UI-109": {
+      "bucket": "completed",
+      "sub": "headless"
     }
   }
 }
