@@ -351,7 +351,7 @@ The Help sheet (`src/ui/help/`, opened by the Menu's Help row right after Guide,
 keeps every visible line in one table, `HELP_COPY` and `HELP_FAQ_ROWS` in `src/ui/help/helpState.ts`; `src/ui/help` is
 now a scan directory of the guard. Notices use the kit status banner with tone info or success only (no red error
 text). On `rate_limited` the sheet always adds `You can also email us:` with the support address. Short labels
-(`Help`, `Contact us`, `Contact support`, `Your email`, `Message`, `Send`, `Sending`, `Try again`, `Back`, `Close`,
+(`Help`, `Contact us` (the form title), `Your email`, `Message`, `Send`, `Sending`, `Try again`, `Back`, `Close`,
 the three questions) are not sentences and are not pinned one by one; the copy table is the single source. The two
 Guide rows shown while the flag is on are in section 4d.
 

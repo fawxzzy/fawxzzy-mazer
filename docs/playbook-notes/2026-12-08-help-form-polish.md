@@ -1,0 +1,12 @@
+# 2026-12-08 - Help form polish: chip text leak, two-line title (Zac's phone report)
+
+- WHAT changed:
+  - `src/ui/help/help.css`: `.mazer-help__chip` is `flex: 1 1 auto` with `white-space: nowrap` (was `flex: 1 1 0; min-width: 0`); `.mazer-help__heading .mazer-help__title` is `text-align: left`.
+  - `src/ui/help/helpState.ts`: `HELP_COPY.formTitle` `Contact support` -> `Contact us` (comment in `helpPopup.ts` and the message-inventory short-label line follow).
+  - `tests/ui/help-layout-source.test.ts` (new): pins the chip rule, the wrapping row, the flush-left title and the one-line title length.
+- WHY it changed: Zac, on a phone: the `Question` chip text ran out of its pill and the form title sat on two lines. Both reproduced headless (chromium + webkit): at 320 px `Question` leaked 12.6 px, at 360 px 2.6 px; `Contact support` needs 225 px at 28 px but its header box is 160 to 215 px at 320 to 375 px wide, so it wrapped at 375 px and below.
+- Rule: a flex child that must show its own word gets a real basis (`flex: 1 1 auto`) and `white-space: nowrap`, and the row wraps. Equal zero-basis shares with `min-width: 0` clip any label that is longer than its share, and the clip only shows below about 375 px wide.
+- Rule: a sheet title that shares a row with Close must fit that row at 320 px wide. The shared `.mazer-sheet-title` is centred, which also indents it inside a narrow header box, so the Help header overrides it to flush left.
+- Failure mode: the first Help build was only looked at at 390 px and wider, where both defects are invisible. Layout checks for any Help/DOM sheet now run 320, 360, 375, 390, 412 in chromium and webkit, tab and standalone.
+- Evidence: before/after probe (title lines, per-chip text overflow, page overflow, screenshots read) at 320, 360, 375, 390, 412 and 1280 in chromium and webkit, tab and standalone: after = title one line at every width, no chip leak, no horizontal page overflow; at 280 px (below any supported phone) the chips wrap to two rows without leaking and the title wraps. Help home view also checked (title flush left, one line). `tests/ui/help-layout-source.test.ts`, `tests/ui/help-state.test.ts`, `tests/render/type-scale-ratchet.test.ts`, `tests/legacy-runtime/legacy-help-launcher.test.ts` pass.
+- Not verified: nothing on a real phone (headless emulation only). The "Sent with your message" line is unchanged here; whether to keep, shorten or drop it is Zac's pick through an options page.

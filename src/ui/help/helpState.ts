@@ -63,7 +63,8 @@ export const HELP_COPY = Object.freeze({
   close: 'Close',
   topicsLede: 'What do you need?',
   quickFixes: 'Quick fixes',
-  formTitle: 'Contact support',
+  // Short on purpose: it shares the header row with Close, so it must fit one line at 320 px (tests/ui/help-layout-source.test.ts).
+  formTitle: 'Contact us',
   topicLabel: 'Topic',
   back: 'Back',
   done: 'Done',

@@ -20,7 +20,7 @@ import {
  * tiles, the chips and the receipt in the neon edge text skin (src/ui/skin/neonTextSkin.ts). What shows and when comes
  * only from resolveHelpViewModel (helpState.ts).
  *
- * Two views share one sheet: "Help" (four topic tiles, then Quick fixes and All tips) and "Contact support" (topic chips,
+ * Two views share one sheet: "Help" (four topic tiles, then Quick fixes and All tips) and "Contact us" (topic chips,
  * the message, the email for a guest, the line naming what is sent, Send). After a send the form gives way to the
  * receipt. Inputs are built once and only shown, hidden and refilled, so typing never loses focus.
  */

@@ -369,7 +369,7 @@ describe('help send context (what rides along, pick 4B)', () => {
 });
 
 describe('help view model', () => {
-  it('the Help home first, then the form titled Contact support', () => {
+  it('the Help home first, then the form titled Contact us', () => {
     expect(resolveHelpViewModel(createHelpDraft())).toMatchObject({ notice: null, receipt: null, secondaryLabel: HELP_COPY.back, title: HELP_COPY.title, view: 'answers' });
     expect(resolveHelpViewModel(filled()).title).toBe(HELP_COPY.formTitle);
   });
