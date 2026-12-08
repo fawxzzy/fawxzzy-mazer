@@ -1,11 +1,10 @@
 {
   "id": "2026-12-08-c",
   "releasedOn": "2026-12-08",
-  "headline": "Mail is here",
+  "headline": "Who is online moved to the Leaderboard",
   "lines": [
-    "A new Mail row in the menu keeps the news about each new version.",
-    "A small envelope on the menu button shows when something is waiting.",
-    "Clear what you have read, any time. It only hides it on this device."
-  ],
-  "notable": true
+    "The live count of players online now sits at the top of the Leaderboard.",
+    "The Leaderboard names its mode at the top: Endless, by highest level reached.",
+    "The Menu list is one row shorter."
+  ]
 }
