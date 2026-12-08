@@ -146,6 +146,12 @@ export interface MazerServiceWorkerLifecycleRuntime {
     addPageShowListener?: (listener: () => void) => void;
     addOnlineListener?: (listener: () => void) => void;
     setRepeatingTimer?: (listener: () => void, intervalMs: number) => void;
+    /**
+     * MAZER-PWA-010: when it says offline, a trigger does not check and does not use up the 60 s throttle, so the
+     * `online` trigger right after it still checks. A check that fails (the network dropped mid-check) gives the
+     * throttle back the same way.
+     */
+    isOnline?: () => boolean;
   };
 }
 
@@ -179,12 +185,19 @@ export const installMazerProductionServiceWorker = (
         if (resume) {
           let lastCheck = resume.now();
           const checkIfDue = (): void => {
-            if (!resume.isVisible() || resume.now() - lastCheck < MAZER_SW_RESUME_UPDATE_MIN_INTERVAL_MS) {
+            if (!resume.isVisible() || resume.isOnline?.() === false || resume.now() - lastCheck < MAZER_SW_RESUME_UPDATE_MIN_INTERVAL_MS) {
               return;
             }
-            lastCheck = resume.now();
-            // A failed resume check (offline, flaky network) is not the cache warning: the next trigger retries.
-            void Promise.resolve().then(() => registration.update()).catch(() => undefined);
+            const previousCheck = lastCheck;
+            const thisCheck = resume.now();
+            lastCheck = thisCheck;
+            // A failed resume check (offline, flaky network) is not the cache warning. It gives the throttle back (unless a
+            // newer check already ran), so the next trigger, typically `online`, retries at once.
+            void Promise.resolve().then(() => registration.update()).catch(() => {
+              if (lastCheck === thisCheck) {
+                lastCheck = previousCheck;
+              }
+            });
           };
           resume.addVisibilityListener(checkIfDue);
           resume.addPageShowListener?.(checkIfDue);
