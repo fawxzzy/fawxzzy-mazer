@@ -5905,11 +5905,16 @@
             "repo": "fawxzzy/mazer",
             "number": 764,
             "mergedSha": "b0076a9dc3e74c76f77f5fd0e41d8677264a96b1"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 774,
+            "mergedSha": "b224858191825a370560bb1feb87cd7301254bff"
           }
         ],
         "headless": true,
         "deviceChecked": false,
-        "deployedBuild": "mern7gfqe"
+        "deployedBuild": "ohxqfcj4e"
       },
       "blocker": null,
       "verify": [],
@@ -5939,6 +5944,96 @@
         "deviceChecked": false,
         "deployedBuild": "nsy4twty3"
       },
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-PWA-009": {
+      "evidence": {
+        "prs": [
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 771,
+            "mergedSha": "51d7087f2b675ba5987340ad2c5188175b6a686a"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 772,
+            "mergedSha": "a3a01a4db98165652c28607a2abec6b71e2768b4"
+          }
+        ],
+        "headless": true,
+        "deviceChecked": false,
+        "deployedBuild": "bahr04lj2"
+      },
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-AI-003": {
+      "evidence": {
+        "prs": [
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 775,
+            "mergedSha": "e70b0e742dbab1193a6782a5bb483a5768eee31c"
+          }
+        ],
+        "headless": true,
+        "deviceChecked": false,
+        "deployedBuild": "752fl28ou"
+      },
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-MSG-001": {
+      "evidence": null,
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-MSG-002": {
+      "evidence": null,
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-MSG-003": {
+      "evidence": null,
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-MSG-004": {
+      "evidence": null,
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-MSG-005": {
+      "evidence": null,
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-MSG-006": {
+      "evidence": null,
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-MSG-007": {
+      "evidence": null,
       "blocker": null,
       "verify": [],
       "lane": null,
