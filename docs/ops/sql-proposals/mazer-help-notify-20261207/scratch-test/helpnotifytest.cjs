@@ -1,5 +1,6 @@
 // Scratch test (in-memory Postgres via pglite 0.5.13; never touches Supabase) for
-// docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql, apply-trigger.sql, rollback.sql, rollback-trigger.sql.
+// docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql, apply-trigger.sql, rollback.sql,
+// rollback-v2-cleanup.sql, rollback-trigger.sql.
 // The preimage is built by running the merged v1 proposal (mazer-help-requests-20261126/apply.sql) verbatim; its
 // v1 body has the same md5 as the LIVE body (preimage/c_help_notify.json), so the md5 guard is exercised for real.
 // STAND-INS (not live captures, say so in every report):
@@ -12,13 +13,19 @@
 //     covers the real runner shape, two real sessions for the claim race, and the catalog round trip).
 // Single connection: real concurrency is tested in pg17/flow-test.mjs; here the second claim is sequential.
 // Files under test run verbatim (CRLF normalised to LF, the bytes that are hashed and applied).
+// NOT a stand-in: pgcrypto is pglite's contrib build of the real module (schema extensions, as live), and every
+// recorded signature is re-computed independently here with node:crypto.
 // Usage: PGLITE_SANDBOX=<dir with node_modules/@electric-sql/pglite> node helpnotifytest.cjs <repoRoot>
 const { createRequire } = require('module');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const sandbox = process.env.PGLITE_SANDBOX;
-const { PGlite } = createRequire(path.join(sandbox, 'package.json'))('@electric-sql/pglite');
+const req = createRequire(path.join(sandbox, 'package.json'));
+const { PGlite } = req('@electric-sql/pglite');
+// Real pgcrypto (pglite contrib build of the PostgreSQL module), installed in schema extensions as live.
+const { pgcrypto } = req('@electric-sql/pglite/contrib/pgcrypto');
+const newDb = () => new PGlite({ extensions: { pgcrypto } });
 const root = process.argv[2];
 const dir = 'docs/ops/sql-proposals/mazer-help-notify-20261207';
 const v1Dir = 'docs/ops/sql-proposals/mazer-help-requests-20261126';
@@ -26,12 +33,13 @@ const rd = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '
 const apply = rd(`${dir}/apply.sql`);
 const applyTrigger = rd(`${dir}/apply-trigger.sql`);
 const rollback = rd(`${dir}/rollback.sql`);
+const cleanup = rd(`${dir}/rollback-v2-cleanup.sql`);
 const rollbackTrigger = rd(`${dir}/rollback-trigger.sql`);
 const v1Apply = rd(`${v1Dir}/apply.sql`);
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const pgliteVersion = JSON.parse(fs.readFileSync(path.join(sandbox, 'node_modules/@electric-sql/pglite/package.json'), 'utf8')).version;
 console.log(`PGlite ${pgliteVersion} (PostgreSQL 17 wasm), in-memory`);
-for (const [f, s] of [['apply.sql', apply], ['apply-trigger.sql', applyTrigger], ['rollback.sql', rollback], ['rollback-trigger.sql', rollbackTrigger]]) {
+for (const [f, s] of [['apply.sql', apply], ['apply-trigger.sql', applyTrigger], ['rollback.sql', rollback], ['rollback-v2-cleanup.sql', cleanup], ['rollback-trigger.sql', rollbackTrigger]]) {
   console.log(`### tested_file=${dir}/${f} sha256=${sha(s)}`);
 }
 console.log(`### preimage_file=${v1Dir}/apply.sql sha256=${sha(v1Apply)}`);
@@ -44,6 +52,10 @@ create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth, mazer to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
+-- REAL pgcrypto (contrib build), schema extensions as live
+create schema extensions;
+create extension pgcrypto schema extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
 -- STAND-IN pg_net
 create schema net;
 create table net.stub_calls (n bigserial primary key, c_url text, c_body jsonb, c_params jsonb, c_headers jsonb, c_timeout integer);
@@ -98,6 +110,18 @@ const CLAIM = 'mazer.mazer_claim_help_notification_v1(uuid)';
 const FINISH = 'mazer.mazer_finish_help_notification_v1(uuid,boolean,text)';
 const URL = 'https://bxtcuhkotumitoqtrcej.supabase.co/functions/v1/mazer-help-notify';
 const REF_RE = /^MZ-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
+// Independent signature check (node:crypto, not pgcrypto): the contract amendment's exact scheme.
+const hmacHex = (key, id, ts) => crypto.createHmac('sha256', Buffer.from(key, 'utf8')).update(Buffer.from(`${id}.${ts}`, 'utf8')).digest('hex');
+const signedOk = (c, key) => {
+  const h = c.c_headers ?? {};
+  const keys = JSON.stringify(Object.keys(h).sort());
+  const ts = h['x-mazer-notify-ts'];
+  const nowS = Math.floor(Date.now() / 1000);
+  return keys === '["Content-Type","x-mazer-notify-sig","x-mazer-notify-ts"]' && h['Content-Type'] === 'application/json'
+    && /^[0-9]{10}$/.test(ts) && Math.abs(nowS - Number(ts)) <= 60
+    && /^[0-9a-f]{64}$/.test(h['x-mazer-notify-sig']) && h['x-mazer-notify-sig'] === hmacHex(key, c.c_body.id, ts)
+    && !JSON.stringify(c).includes(key);
+};
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { (ok ? pass++ : fail++); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? '  [' + String(detail).slice(0, 300) + ']' : ''}`); };
 
@@ -110,7 +134,7 @@ const setupPreimage = async (m) => {
 };
 
 (async () => {
-  const db = new PGlite();
+  const db = newDb();
   await setupPreimage(db);
   const logs = [];
   const opts = { onNotice: (n) => logs.push(`${n.severity}: ${n.message}`) };
@@ -155,7 +179,7 @@ const setupPreimage = async (m) => {
     ].join('\n');
   };
   const fresh = async (setup, sql) => {
-    const m = new PGlite();
+    const m = newDb();
     await setupPreimage(m);
     const out = await m.exec(setup + sql).then(() => 'applied', (e) => e.message);
     await m.exec('rollback').catch(() => {});
@@ -171,7 +195,9 @@ const setupPreimage = async (m) => {
     ['a new column name is already taken', `alter table ${T} add column ref_code text;\n`, 'COLUMN_EXISTS'],
     ['a trigger already exists on the table', `create function public.t() returns trigger language plpgsql as 'begin return null; end'; create trigger t after insert on ${T} for each row execute function public.t();\n`, 'TRIGGER_EXISTS'],
     ['pg_net is missing', `drop function net.http_post(text, jsonb, jsonb, jsonb, integer);\n`, 'MISSING_PG_NET'],
-    ['vault is missing', `drop view vault.decrypted_secrets;\n`, 'MISSING_VAULT']
+    ['vault is missing', `drop view vault.decrypted_secrets;\n`, 'MISSING_VAULT'],
+    ['pgcrypto is missing (no extensions.hmac)', `drop extension pgcrypto;\n`, 'MISSING_HMAC'],
+    ['pgcrypto sits in another schema (no extensions.hmac)', `alter extension pgcrypto set schema public;\n`, 'MISSING_HMAC']
   ];
   for (const [name, setup, code] of pf) {
     const out = await fresh(setup, apply);
@@ -442,7 +468,7 @@ const setupPreimage = async (m) => {
     // MUTANT: count only 'sent' rows (as a literal reading of the contract would). 9 sent + 1 in flight then
     // lets an 11th email out within the hour; the proposal's counting refuses it (above).
     const mutant = apply.replace("h.notify_status in ('sending', 'failed') and h.notify_claimed_at", "h.notify_status in ('failed') and h.notify_claimed_at");
-    const m = new PGlite();
+    const m = newDb();
     await setupPreimage(m);
     await m.exec(mutant);
     for (const r of nine) await m.query(`insert into ${T} (contact_email, message, notify_status, notify_attempts, notified_at, notify_claimed_at) values ('s@x.io', 's', $1, $2, $3, $4)`, [r.notify_status, r.notify_attempts, r.notified_at, r.notify_claimed_at]);
@@ -455,7 +481,7 @@ const setupPreimage = async (m) => {
   {
     // MUTANT: drop "h.id <> p_id": a failed row re-claimed with 9 sent would count itself and be capped.
     const mutant = apply.replace('where h.id <> p_id\n      and ((h.notify_status', 'where true\n      and ((h.notify_status');
-    const m = new PGlite();
+    const m = newDb();
     await setupPreimage(m);
     await m.exec(mutant);
     for (const r of nine) await m.query(`insert into ${T} (contact_email, message, notify_status, notify_attempts, notified_at, notify_claimed_at) values ('s@x.io', 's', $1, $2, $3, $4)`, [r.notify_status, r.notify_attempts, r.notified_at, r.notify_claimed_at]);
@@ -498,11 +524,34 @@ const setupPreimage = async (m) => {
   const tc = await calls();
   check('a v2 insert queues exactly one http_post', t1.status === 'saved' && tc.length === 1, JSON.stringify(tc));
   check('the call: function URL, body exactly {"id":"<row uuid>"}, timeout 10 s', tc[0].c_url === URL && JSON.stringify(tc[0].c_body) === JSON.stringify({ id: trow.id }) && tc[0].c_timeout === 10000, JSON.stringify(tc[0]));
-  check('the call headers: Content-Type json + x-mazer-notify-secret from Vault, nothing else', JSON.stringify(Object.keys(tc[0].c_headers).sort()) === '["Content-Type","x-mazer-notify-secret"]' && tc[0].c_headers['x-mazer-notify-secret'] === SECRET && tc[0].c_headers['Content-Type'] === 'application/json');
+  check('the call headers: exactly Content-Type json, x-mazer-notify-ts (10-digit unix seconds, now) and x-mazer-notify-sig (64 lowercase hex)', JSON.stringify(Object.keys(tc[0].c_headers).sort()) === '["Content-Type","x-mazer-notify-sig","x-mazer-notify-ts"]' && /^[0-9]{10}$/.test(tc[0].c_headers['x-mazer-notify-ts']) && Math.abs(Math.floor(Date.now() / 1000) - Number(tc[0].c_headers['x-mazer-notify-ts'])) <= 60 && /^[0-9a-f]{64}$/.test(tc[0].c_headers['x-mazer-notify-sig']), JSON.stringify(tc[0].c_headers));
+  check('the signature verifies against an INDEPENDENT node:crypto HMAC-SHA256(secret, "<body id>.<ts>")', tc[0].c_headers['x-mazer-notify-sig'] === hmacHex(SECRET, tc[0].c_body.id, tc[0].c_headers['x-mazer-notify-ts']) && signedOk(tc[0], SECRET));
+  check('a wrong key or a different id gives a different signature (the check is not vacuous)', tc[0].c_headers['x-mazer-notify-sig'] !== hmacHex(SECRET + 'x', tc[0].c_body.id, tc[0].c_headers['x-mazer-notify-ts']) && tc[0].c_headers['x-mazer-notify-sig'] !== hmacHex(SECRET, U(1), tc[0].c_headers['x-mazer-notify-ts']));
+  check('the raw secret appears NOWHERE in the queued request (url, body, params, headers), and no x-mazer-notify-secret header', !JSON.stringify(tc[0]).includes(SECRET) && !JSON.stringify(tc[0]).includes('x-mazer-notify-secret'), JSON.stringify(tc[0]));
   check('no email, message or ref code anywhere in the queued request', !/trig@example|PRIVATE MESSAGE|MZ-/.test(JSON.stringify(tc[0])));
   await as('anon', null);
   await v1('trigv1@example.com', 'v1 path');
-  check('a v1 insert also queues a call (the trigger is on the table)', (await calls()).length === 2);
+  const tc2 = await calls();
+  check('a v1 insert also queues a call (the trigger is on the table), signed for its own id', tc2.length === 2 && tc2[1].c_body.id !== tc2[0].c_body.id && signedOk(tc2[1], SECRET));
+  {
+    // ts comes from clock_timestamp(): two posts inside ONE transaction (as in one sweep run) a second apart
+    // carry different timestamps and signatures. MUTANT with now() instead: same ts in the transaction.
+    await su(); await db.exec('delete from net.stub_calls');
+    const pid1 = (await one(`select id from ${T} limit 1`)).id;
+    await db.exec(`begin; select mazer.mazer_help_notify_post_v1('${pid1}'); select pg_sleep(1.1); select mazer.mazer_help_notify_post_v1('${pid1}'); commit;`);
+    const two = await calls();
+    check('two posts of one id in one transaction 1.1 s apart: ts differ, sigs differ, both verify', two.length === 2 && Number(two[1].c_headers['x-mazer-notify-ts']) > Number(two[0].c_headers['x-mazer-notify-ts']) && two[0].c_headers['x-mazer-notify-sig'] !== two[1].c_headers['x-mazer-notify-sig'] && two.every((c) => signedOk(c, SECRET)), JSON.stringify(two.map((c) => c.c_headers['x-mazer-notify-ts'])));
+    const mutant = apply.replace('extract(epoch from pg_catalog.clock_timestamp())', 'extract(epoch from pg_catalog.now())');
+    const m = newDb();
+    await setupPreimage(m);
+    await m.exec(mutant);
+    await m.exec(`insert into vault.secrets (name, secret) values ('mazer_help_notify_secret', '${SECRET}')`);
+    const mid = (await m.query(`insert into ${T} (contact_email, message) values ('m@x.io', 'm') returning id`)).rows[0].id;
+    await m.exec(`begin; select mazer.mazer_help_notify_post_v1('${mid}'); select pg_sleep(1.1); select mazer.mazer_help_notify_post_v1('${mid}'); commit;`);
+    const mts = (await m.query('select c_headers->>\'x-mazer-notify-ts\' ts from net.stub_calls order by n')).rows.map((r) => r.ts);
+    await m.close();
+    check('MUTANT: ts from now() repeats inside one transaction (the clock_timestamp case above bites)', mutant !== apply && mts.length === 2 && mts[0] === mts[1], JSON.stringify(mts));
+  }
 
   // pg_net failure / missing secret never fail or roll back the insert
   await wipe();
@@ -519,11 +568,18 @@ const setupPreimage = async (m) => {
   await as('anon', null);
   const nos = await v2({ email: 'nosecret@example.com', message: 'no secret' });
   check('secret missing: the submit is saved and NO call is made', nos.status === 'saved' && (await calls()).length === 0);
-  await su(); await db.exec(`update vault.secrets set name = 'mazer_help_notify_secret' where name = 'parked'`);
+  await su();
+  await db.exec(`update ${T} set created_at = now() - interval '5 minutes'`);
+  check('secret missing: post_v1 returns NULL and the sweep posts nothing (no unsigned call)', (await one(`select mazer.mazer_help_notify_post_v1(id) is null x from ${T} limit 1`)).x === true && (await one('select mazer.mazer_help_notify_sweep_v1() n')).n === 0 && (await calls()).length === 0);
+  await db.exec(`insert into vault.secrets (name, secret) values ('mazer_help_notify_secret', '')`);
+  await as('anon', null);
+  const emp = await v2({ email: 'emptysecret@example.com', message: 'empty secret' });
+  check('secret EMPTY: the submit is saved, post_v1 returns NULL, NO call is made', emp.status === 'saved' && (await one(`select mazer.mazer_help_notify_post_v1(id) is null x from ${T} limit 1`)).x === true && (await calls()).length === 0);
+  await su(); await db.exec(`delete from vault.secrets where name = 'mazer_help_notify_secret'; update vault.secrets set name = 'mazer_help_notify_secret' where name = 'parked'`);
   {
     // MUTANT: the trigger body without its exception handler -> a pg_net failure fails the player's submit.
     const mutant = apply.replace("  begin\n    perform mazer.mazer_help_notify_post_v1(new.id);\n  exception when others then\n    raise log 'MAZER_HELP_NOTIFY_ENQUEUE_FAILED sqlstate=%', sqlstate;\n  end;\n", '  perform mazer.mazer_help_notify_post_v1(new.id);\n');
-    const m = new PGlite();
+    const m = newDb();
     await setupPreimage(m);
     await m.exec(mutant);
     await m.exec(`insert into vault.secrets (name, secret) values ('mazer_help_notify_secret', '${SECRET}')`);
@@ -548,12 +604,46 @@ const setupPreimage = async (m) => {
   await mk('spent', { created_at: ago(20), notify_status: 'failed', notify_attempts: 5, notify_error: 'TIMEOUT', notify_claimed_at: ago(15) });
   await mk('sent', { created_at: ago(20), notify_status: 'sent', notify_attempts: 1, notified_at: ago(19), notify_claimed_at: ago(19) });
   await mk('skipped', { created_at: ago(20), notify_status: 'skipped' });
+  await mk('stuckLast', { created_at: ago(35), notify_status: 'sending', notify_attempts: 5, notify_claimed_at: ago(15) });
+  await mk('sendingFresh5', { created_at: ago(25), notify_status: 'sending', notify_attempts: 5, notify_claimed_at: ago(5) });
   await db.exec('delete from net.stub_calls');
   const swept = (await db.query('select mazer.mazer_help_notify_sweep_v1() n')).rows[0].n;
-  const sweptIds = (await calls()).map((c) => c.c_body.id);
-  check('sweep posts pending/failed rows and sending rows older than 10 min, oldest first', swept === 3 && JSON.stringify(sweptIds) === JSON.stringify([sweptIds.length && sweepIds.pendingOld, sweepIds.failedOld, sweepIds.stuck]), JSON.stringify({ swept, sweptIds, sweepIds }));
-  check('sweep skips: created < 2 min ago, sending < 10 min, older than 3 days, 5 attempts, sent, skipped', !['pendingFresh', 'sendingFresh', 'tooOld', 'spent', 'sent', 'skipped'].some((k) => sweptIds.includes(sweepIds[k])));
-  check('sweep does not change any row (the Edge Function claims)', (await count(`notify_status = 'pending'`)) === 3);
+  const sweepCalls1 = await calls();
+  const sweptIds = sweepCalls1.map((c) => c.c_body.id);
+  check('sweep posts pending/failed rows (< 5 attempts) and sending rows older than 10 min at ANY attempt count (incl. the 5th), oldest first', swept === 4 && JSON.stringify(sweptIds) === JSON.stringify([sweepIds.pendingOld, sweepIds.failedOld, sweepIds.stuck, sweepIds.stuckLast]), JSON.stringify({ swept, sweptIds, sweepIds }));
+  check('sweep skips: created < 2 min ago, sending < 10 min (also at 5 attempts), older than 3 days, failed at 5 attempts, sent, skipped', !['pendingFresh', 'sendingFresh', 'sendingFresh5', 'tooOld', 'spent', 'sent', 'skipped'].some((k) => sweptIds.includes(sweepIds[k])));
+  check('every swept call is signed for its own id (independent node:crypto check), no secret in any call', sweepCalls1.length === 4 && sweepCalls1.every((c) => signedOk(c, SECRET)));
+  check('sweep does not change any row (the Edge Function claims)', (await count(`notify_status = 'pending'`)) === 3 && (await count(`notify_status = 'sending' and notify_attempts = 5`)) === 2);
+  {
+    // The sweep recomputes ts and sig on every post: a later run posts the same rows with a newer ts.
+    await new Promise((r) => setTimeout(r, 1100));
+    await su(); await db.exec('delete from net.stub_calls');
+    await db.query('select mazer.mazer_help_notify_sweep_v1()');
+    const sweepCalls2 = await calls();
+    const fresher = sweepCalls2.length === 4 && sweepCalls2.every((c, i) => c.c_body.id === sweepCalls1[i].c_body.id && Number(c.c_headers['x-mazer-notify-ts']) > Number(sweepCalls1[i].c_headers['x-mazer-notify-ts']) && c.c_headers['x-mazer-notify-sig'] !== sweepCalls1[i].c_headers['x-mazer-notify-sig'] && signedOk(c, SECRET));
+    check('a second sweep 1.1 s later re-signs every post: newer ts, new sig, still verifies', fresher, JSON.stringify(sweepCalls2.map((c) => c.c_headers)));
+    // Finding 3: the posted stuck-at-5 row is closed by the claim, then never swept again.
+    await as('service_role', null);
+    const sl5 = await claim(sweepIds.stuckLast);
+    const sl5r = await one(`select notify_status s, notify_error e, notify_attempts a from ${T} where id = '${sweepIds.stuckLast}'`);
+    check('the swept stuck-at-5 row: claim answers attempts_exhausted and closes it failed / STUCK_SENDING', sl5.reason === 'attempts_exhausted' && sl5r.s === 'failed' && sl5r.e === 'STUCK_SENDING' && sl5r.a === 5, JSON.stringify([sl5, sl5r]));
+    await su(); await db.exec('delete from net.stub_calls');
+    await db.query('select mazer.mazer_help_notify_sweep_v1()');
+    check('after that the closed row (failed, 5 attempts) is never swept again', !(await calls()).some((c) => c.c_body.id === sweepIds.stuckLast));
+    // MUTANT: the old filter (attempts < 5 for every status) never posts the stuck-at-5 row, so it stays
+    // 'sending' forever unless something else claims it.
+    const oldWhere = "    where h.notify_attempts < 5\n      and h.created_at > pg_catalog.now() - interval '3 days'\n      and h.created_at < pg_catalog.now() - interval '2 minutes'\n      and (h.notify_status in ('pending', 'failed')\n        or (h.notify_status = 'sending' and h.notify_claimed_at < pg_catalog.now() - interval '10 minutes'))\n";
+    const newWhere = "    where h.created_at > pg_catalog.now() - interval '3 days'\n      and h.created_at < pg_catalog.now() - interval '2 minutes'\n      and ((h.notify_status in ('pending', 'failed') and h.notify_attempts < 5)\n        or (h.notify_status = 'sending' and h.notify_claimed_at < pg_catalog.now() - interval '10 minutes'))\n";
+    const mutant = apply.includes(newWhere) ? apply.replace(newWhere, () => oldWhere) : apply;
+    const m = newDb();
+    await setupPreimage(m);
+    await m.exec(mutant);
+    await m.exec(`insert into vault.secrets (name, secret) values ('mazer_help_notify_secret', '${SECRET}')`);
+    await m.query(`insert into ${T} (contact_email, message, created_at, notify_status, notify_attempts, notify_claimed_at) values ('s5@x.io', 's5', now() - interval '35 minutes', 'sending', 5, now() - interval '15 minutes')`);
+    const mn = (await m.query('select mazer.mazer_help_notify_sweep_v1() n')).rows[0].n;
+    await m.close();
+    check('MUTANT: with the old "attempts < 5" filter the stuck-at-5 row is never posted (the case above bites)', mutant !== apply && mn === 0, String(mn));
+  }
   await wipe();
   for (let i = 0; i < 8; i++) await ins({ created_at: ago(100 - i) });
   const oldest5 = (await db.query(`select id from ${T} order by created_at limit 5`)).rows.map((r) => r.id);
@@ -580,31 +670,72 @@ const setupPreimage = async (m) => {
   const raises = apply.split('\n').filter((l) => /\braise\b/.test(l));
   check('every raise in apply.sql is a bare code or logs only sqlstate', raises.every((l) => /raise exception '[A-Z0-9_]+'( using errcode = '\d+')?;/.test(l.trim()) || /raise log '[A-Z0-9_]+ sqlstate=%', sqlstate;/.test(l.trim())), raises.filter((l) => !/raise exception '[A-Z0-9_]+'/.test(l)).join(' | '));
   const rbRaises = rollback.split('\n').filter((l) => /\braise\b/.test(l));
-  check('rollback.sql raises only codes and a row count', rbRaises.every((l) => /raise (exception '[A-Z0-9_]+'|notice 'MAZER_HELP_NOTIFY_ROLLBACK_KEPT_COLUMNS rows=%', v_rows);/.test(l.trim())), rbRaises.join(' | '));
-  check('no file holds a secret-looking literal: the only secret reference is the Vault name', !/x-mazer-notify-secret', '[^']/.test(apply) && (apply.match(/mazer_help_notify_secret/g) ?? []).length === 2);
+  check('rollback.sql raises only bare codes', rbRaises.length > 0 && rbRaises.every((l) => /^raise exception '[A-Z0-9_]+';$/.test(l.trim())), rbRaises.join(' | '));
+  const clRaises = cleanup.split('\n').filter((l) => /\braise\b/.test(l));
+  check('rollback-v2-cleanup.sql raises only codes and a row count', clRaises.length > 0 && clRaises.every((l) => /^raise (exception '[A-Z0-9_]+'|notice 'MAZER_HELP_NOTIFY_CLEANUP_KEPT_COLUMNS rows=%', v_rows);$/.test(l.trim())), clRaises.join(' | '));
+  {
+    // The secret variable feeds only the HMAC key: never a header, the body, the url or the params.
+    const post = apply.slice(apply.indexOf('create function mazer.mazer_help_notify_post_v1'), apply.indexOf('revoke all on function mazer.mazer_help_notify_post_v1'));
+    const httpCall = post.slice(post.indexOf('net.http_post('));
+    const secretUses = post.split('\n').filter((l) => /v_secret/.test(l)).map((l) => l.trim());
+    check('apply.sql: no x-mazer-notify-secret anywhere; v_secret only read from Vault, tested, and used as the HMAC key; not in the http_post call', !apply.includes('x-mazer-notify-secret') && !httpCall.includes('v_secret') && JSON.stringify(secretUses) === JSON.stringify(['v_secret text;', 'select s.decrypted_secret into v_secret', "if v_secret is null or v_secret = '' then", "pg_catalog.convert_to(v_secret, 'UTF8'),"]) && (apply.match(/mazer_help_notify_secret/g) ?? []).length === 2, JSON.stringify(secretUses));
+  }
 
   // ---- 17. re-apply refused
   const reRun = await db.exec(apply).then(() => 'applied', (e) => e.message);
   await db.exec('rollback').catch(() => {});
   check('a second apply.sql aborts (PREIMAGE_FUNCTION_EXISTS) and changes nothing', /MAZER_HELP_NOTIFY_PREIMAGE_FUNCTION_EXISTS/.test(reRun) && (await catalog()) === triggerCatalog, reRun);
 
-  // ---- 18. rollback, empty table -> exact preimage; apply again -> same post-image
+  // ---- 18. rollback.sql, empty table: notify machinery gone, v2 KEPT and still saving (cached clients);
+  //          rollback-v2-cleanup.sql afterwards -> exact preimage; apply again -> same post-image
+  const NOTIFY_FNS = "('mazer_claim_help_notification_v1','mazer_finish_help_notification_v1','mazer_help_notify_post_v1','mazer_help_notify_on_insert_v1','mazer_help_notify_sweep_v1')";
+  const notifyGone = async () => (await one(`select count(*)::int c from pg_proc where pronamespace='mazer'::regnamespace and proname in ${NOTIFY_FNS}`)).c === 0
+    && (await one(`select count(*)::int c from pg_trigger where tgrelid='${T}'::regclass and not tgisinternal`)).c === 0
+    && (await one('select count(*)::int c from cron.job')).c === 0;
+  const v2Kept = async () => (await one(`select (to_regprocedure('${V2}') is not null and to_regprocedure('mazer.mazer_new_help_ref()') is not null and has_function_privilege('anon', '${V2}', 'execute') and has_function_privilege('authenticated', '${V2}', 'execute') and (select count(*) from pg_attribute where attrelid='${T}'::regclass and attname in ('ref_code','category','platform','standalone','viewport','notify_status','notified_at','notify_attempts','notify_error','notify_claimed_at') and not attisdropped) = 10) x`)).x === true;
   await wipe();
-  await db.exec(rollback);
-  check('rollback.sql (trigger + job present, 0 rows) -> catalog equals the preimage exactly', (await catalog()) === preCatalog);
+  logs.length = 0;
+  await db.exec(rollback, opts);
+  check('rollback.sql (trigger + job present, 0 rows): the 5 notify functions, the trigger and the job are gone; v2 (anon + authenticated execute), its generator and the 10 columns are KEPT; no notice', (await notifyGone()) && (await v2Kept()) && logs.length === 0, JSON.stringify(logs));
+  const rbCatalog = await catalog();
   await as('anon', null);
-  check('v1 works after the rollback', JSON.stringify(await v1('after-rb@example.com', 'v1 after rollback')) === '{"status":"saved"}');
+  const v2After = await v2({ email: 'after-rb@example.com', message: 'v2 after rollback', category: 'bug' });
+  check('after rollback.sql a guest v2 call (a cached client) still SAVES with an MZ- ref, and no call is queued', v2After.status === 'saved' && REF_RE.test(v2After.ref) && (await calls()).length === 0, JSON.stringify(v2After));
+  await as('authenticated', U(1));
+  const v2AuthAfter = await v2({ message: 'signed in after rollback' });
+  check('after rollback.sql a signed-in v2 call with NULL email still saves (account email used)', v2AuthAfter.status === 'saved' && (await one(`select contact_email e from ${T} where message = 'signed in after rollback'`)).e === 'player1@example.com', JSON.stringify(v2AuthAfter));
+  await as('anon', null);
+  check('v1 works after rollback.sql', JSON.stringify(await v1('after-rb1@example.com', 'v1 after rollback')) === '{"status":"saved"}');
+  check('rows saved after rollback.sql simply stay pending (nothing can send or claim)', (await count()) === 3 && (await count(`notify_status = 'pending' and notify_attempts = 0`)) === 3);
   await wipe();
   const rb2 = await db.exec(rollback).then(() => 'ran', (e) => e.message);
   await db.exec('rollback').catch(() => {});
-  check('rollback.sql a second time is refused (ROLLBACK_NOT_APPLIED) and changes nothing', /MAZER_HELP_NOTIFY_ROLLBACK_NOT_APPLIED/.test(rb2) && (await catalog()) === preCatalog, rb2);
+  check('rollback.sql a second time is refused (ROLLBACK_NOT_APPLIED) and changes nothing', /MAZER_HELP_NOTIFY_ROLLBACK_NOT_APPLIED/.test(rb2) && (await catalog()) === rbCatalog, rb2);
+  const reRb = await db.exec(apply).then(() => 'applied', (e) => e.message);
+  await db.exec('rollback').catch(() => {});
+  check('apply.sql after rollback.sql (v2 kept) is refused (PREIMAGE_FUNCTION_EXISTS or COLUMN_EXISTS) and changes nothing', /MAZER_HELP_NOTIFY_PREIMAGE_(FUNCTION|COLUMN)_EXISTS/.test(reRb) && (await catalog()) === rbCatalog, reRb);
+  logs.length = 0;
+  await su();
+  await db.exec(cleanup, opts);
+  check('rollback-v2-cleanup.sql (0 rows) -> catalog equals the preimage exactly, no KEPT notice', (await catalog()) === preCatalog && logs.length === 0, JSON.stringify(logs));
+  await as('anon', null);
+  check('v1 works after the cleanup', JSON.stringify(await v1('after-cl@example.com', 'v1 after cleanup')) === '{"status":"saved"}');
+  await wipe();
+  const cl2 = await db.exec(cleanup).then(() => 'ran', (e) => e.message);
+  await db.exec('rollback').catch(() => {});
+  check('rollback-v2-cleanup.sql a second time is refused (CLEANUP_NOT_APPLIED) and changes nothing', /MAZER_HELP_NOTIFY_CLEANUP_NOT_APPLIED/.test(cl2) && (await catalog()) === preCatalog, cl2);
   await db.exec(apply);
-  check('apply.sql after a clean rollback -> the same post-image', (await catalog()) === postCatalog);
+  check('apply.sql after rollback + cleanup -> the same post-image', (await catalog()) === postCatalog);
+  const clEarly = await db.exec(cleanup).then(() => 'ran', (e) => e.message);
+  await db.exec('rollback').catch(() => {});
+  check('rollback-v2-cleanup.sql BEFORE rollback.sql is refused (CLEANUP_NEEDS_ROLLBACK) and changes nothing', /MAZER_HELP_NOTIFY_CLEANUP_NEEDS_ROLLBACK/.test(clEarly) && (await catalog()) === postCatalog, clEarly);
   await wipe();
   await db.exec(rollback);
-  check('rollback.sql with only step 1 applied (no trigger, no job) -> preimage', (await catalog()) === preCatalog);
+  check('rollback.sql with only step 1 applied (no trigger, no job) -> the same kept state as with the trigger', (await catalog()) === rbCatalog);
+  await db.exec(cleanup);
+  check('... and the cleanup after it -> preimage', (await catalog()) === preCatalog);
 
-  // ---- 19. rollback with rows: data and columns kept
+  // ---- 19. rollback with rows: data kept, v2 keeps saving; the later cleanup with rows keeps the columns
   await db.exec(apply);
   await db.exec(applyTrigger);
   await as('anon', null);
@@ -615,8 +746,12 @@ const setupPreimage = async (m) => {
   await db.exec(rollback, opts);
   const kept = await one(`select count(*)::int c, max(ref_code) r, max(category) k from ${T}`);
   check('rollback with rows: the row, its ref code and category are KEPT', kept.c === 1 && kept.r === keepRef && kept.k === 'bug', JSON.stringify(kept));
-  check('rollback with rows: notice MAZER_HELP_NOTIFY_ROLLBACK_KEPT_COLUMNS rows=1 (a count, no row data)', logs.some((l) => l === 'NOTICE: MAZER_HELP_NOTIFY_ROLLBACK_KEPT_COLUMNS rows=1'), JSON.stringify(logs));
-  check('rollback with rows: v2, claim, finish, post, trigger body, sweep, trigger and job are gone', (await one(`select count(*)::int c from pg_proc where pronamespace='mazer'::regnamespace and proname in ('mazer_submit_help_request_v2','mazer_claim_help_notification_v1','mazer_finish_help_notification_v1','mazer_help_notify_post_v1','mazer_help_notify_on_insert_v1','mazer_help_notify_sweep_v1')`)).c === 0 && (await one(`select count(*)::int c from pg_trigger where tgrelid='${T}'::regclass and not tgisinternal`)).c === 0 && (await one('select count(*)::int c from cron.job')).c === 0);
+  check('rollback with rows: no notice (rollback.sql never touches columns or rows)', logs.length === 0, JSON.stringify(logs));
+  check('rollback with rows: claim, finish, post, trigger body, sweep, trigger and job are gone; v2, generator and columns kept', (await notifyGone()) && (await v2Kept()));
+  await su(); await db.exec('delete from net.stub_calls');
+  await as('anon', null);
+  const v2Rows = await v2({ email: 'keep3@example.com', message: 'v2 after rollback with rows', platform: 'ios' });
+  check('rollback with rows: v2 still saves (cached clients) with a new MZ- ref, no outbound call', v2Rows.status === 'saved' && REF_RE.test(v2Rows.ref) && v2Rows.ref !== keepRef && (await calls()).length === 0, JSON.stringify(v2Rows));
   await as('anon', null);
   const afterKeep = await v1('keep2@example.com', 'v1 after rollback with rows');
   check('rollback with rows: v1 still saves (ref_code default kept with its generator)', afterKeep.status === 'saved' && REF_RE.test((await one(`select ref_code from ${T} where contact_email = 'keep2@example.com'`)).ref_code));
@@ -624,13 +759,40 @@ const setupPreimage = async (m) => {
   check('kept table still unreadable by clients', /permission denied/.test((await tryExec(`select * from ${T}`)).err ?? ''));
   const reAfterKeep = await db.exec(apply).then(() => 'applied', (e) => e.message);
   await db.exec('rollback').catch(() => {});
-  check('apply.sql after a rollback that kept columns is refused (PREIMAGE_COLUMN_EXISTS or FUNCTION_EXISTS)', /MAZER_HELP_NOTIFY_PREIMAGE_(COLUMN|FUNCTION)_EXISTS/.test(reAfterKeep), reAfterKeep);
+  check('apply.sql after a rollback with rows is refused (PREIMAGE_COLUMN_EXISTS or FUNCTION_EXISTS)', /MAZER_HELP_NOTIFY_PREIMAGE_(COLUMN|FUNCTION)_EXISTS/.test(reAfterKeep), reAfterKeep);
+  logs.length = 0;
+  await su();
+  await db.exec(cleanup, opts);
+  const clKept = await one(`select to_regprocedure('${V2}') is null v2gone, to_regprocedure('mazer.mazer_new_help_ref()') is not null gen, (select count(*)::int from ${T}) n, (select ref_code from ${T} where contact_email = 'keep@example.com') r`);
+  check('cleanup with rows: notice MAZER_HELP_NOTIFY_CLEANUP_KEPT_COLUMNS rows=3 (a count, no row data); v2 dropped; generator, columns and rows kept', logs.some((l) => l === 'NOTICE: MAZER_HELP_NOTIFY_CLEANUP_KEPT_COLUMNS rows=3') && clKept.v2gone === true && clKept.gen === true && clKept.n === 3 && clKept.r === keepRef, JSON.stringify([logs, clKept]));
+  await as('anon', null);
+  const afterCl = await v1('keep4@example.com', 'v1 after cleanup with rows');
+  check('cleanup with rows: v1 still saves with a ref code', afterCl.status === 'saved' && REF_RE.test((await one(`select ref_code from ${T} where contact_email = 'keep4@example.com'`)).ref_code));
+  await as('anon', null);
+  const lateV2 = await tryV2({ email: 'late@example.com', message: 'late client' });
+  check('cleanup with rows: a v2 call now fails (function does not exist), the documented cache-horizon cost', /does not exist/.test(lateV2.err ?? ''), JSON.stringify(lateV2));
+  const reAfterCl = await db.exec(apply).then(() => 'applied', (e) => e.message);
+  await db.exec('rollback').catch(() => {});
+  check('apply.sql after a cleanup that kept columns is refused (PREIMAGE_COLUMN_EXISTS or FUNCTION_EXISTS)', /MAZER_HELP_NOTIFY_PREIMAGE_(COLUMN|FUNCTION)_EXISTS/.test(reAfterCl), reAfterCl);
 
   // ---- 20. timeouts in force; post-image assertions bite
   const probe = (txt) => txt.replace(/commit;\s*$/, "do $p$ begin if current_setting('lock_timeout') <> '3s' or current_setting('statement_timeout') <> '15s' then raise exception 'TIMEOUTS_NOT_SET'; end if; end $p$;\ncommit;\n");
-  for (const [name, setup, file] of [['apply.sql', '', apply], ['apply-trigger.sql', `${apply}\ninsert into vault.secrets (name, secret) values ('mazer_help_notify_secret', '${SECRET}');\n`, applyTrigger], ['rollback-trigger.sql', '', rollbackTrigger], ['rollback.sql', `${apply}\n`, rollback]]) {
+  for (const [name, setup, file] of [['apply.sql', '', apply], ['apply-trigger.sql', `${apply}\ninsert into vault.secrets (name, secret) values ('mazer_help_notify_secret', '${SECRET}');\n`, applyTrigger], ['rollback-trigger.sql', '', rollbackTrigger], ['rollback.sql', `${apply}\n`, rollback], ['rollback-v2-cleanup.sql', `${apply}\n${rollback}\n`, cleanup]]) {
     const out = await fresh(setup, probe(file));
     check(`${name}: lock_timeout 3s and statement_timeout 15s in force at commit`, out === 'applied', out);
+  }
+  const V2SIG = 'mazer.mazer_submit_help_request_v2(text, text, text, text, integer, text, text, boolean, text)';
+  const rbMutants = [
+    ['rollback.sql also drops v2', rollback, 'do $postimage$', () => `drop function ${V2SIG};\n\ndo $postimage$`, `${apply}\n`, 'ROLLBACK_V2_NOT_CALLABLE'],
+    ['rollback.sql revokes v2 from anon', rollback, 'do $postimage$', () => `revoke execute on function ${V2SIG} from anon;\n\ndo $postimage$`, `${apply}\n`, 'ROLLBACK_V2_NOT_CALLABLE'],
+    ['rollback.sql leaves the claim function', rollback, 'drop function mazer.mazer_claim_help_notification_v1(uuid);\n', () => '', `${apply}\n`, 'ROLLBACK_INCOMPLETE'],
+    // (the trigger body must stay too, or its DROP FUNCTION fails on the dependency before the assertion runs)
+    ['rollback.sql leaves the trigger (and its body)', rollback.replace('drop function mazer.mazer_help_notify_on_insert_v1();\n', ''), 'drop trigger if exists mazer_help_requests_notify_after_insert on mazer.mazer_help_requests;\n', () => '', `${apply}\ninsert into vault.secrets (name, secret) values ('mazer_help_notify_secret', '${SECRET}');\n${applyTrigger}\n`, 'ROLLBACK_INCOMPLETE'],
+    ['cleanup leaves v2', cleanup, `drop function ${V2SIG};\n`, () => '', `${apply}\n${rollback}\n`, 'CLEANUP_INCOMPLETE']
+  ];
+  for (const [name, file, from, to, setup, code] of rbMutants) {
+    const out = file.includes(from) ? await fresh(setup, file.replace(from, to)) : 'MUTANT-TEXT-NOT-FOUND';
+    check(`MUTANT: ${name} aborts (${code})`, new RegExp(`MAZER_HELP_NOTIFY_${code}`).test(out), out);
   }
   const mutants = [
     ['claim also granted to authenticated', 'grant execute on function mazer.mazer_claim_help_notification_v1(uuid) to service_role;', 'grant execute on function mazer.mazer_claim_help_notification_v1(uuid) to service_role, authenticated;', 'WORKER_ACL'],

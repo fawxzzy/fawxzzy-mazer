@@ -18,8 +18,11 @@
 --      Function's only door. service_role ONLY. Atomic claim, 5 attempts, stuck-sending reclaim after
 --      10 minutes, HARD CAPS of 10 emails per rolling hour and 30 per rolling 24 hours.
 --   5. Helper functions for step 2 (owner only, nobody else may execute them):
---      mazer.mazer_help_notify_post_v1(id)    : reads the vault secret, queues net.http_post with body
---                                               {"id":"<uuid>"} only; does nothing if the secret is missing.
+--      mazer.mazer_help_notify_post_v1(id)    : reads the vault secret and uses it ONLY as an HMAC key: queues
+--                                               net.http_post with body {"id":"<uuid>"} and two headers,
+--                                               x-mazer-notify-ts (unix seconds from clock_timestamp()) and
+--                                               x-mazer-notify-sig (hex HMAC-SHA256 of '<id>.<ts>'); the
+--                                               secret itself is never sent. No secret, no call.
 --      mazer.mazer_help_notify_on_insert_v1() : trigger body; swallows every error so the insert never fails.
 --      mazer.mazer_help_notify_sweep_v1()     : retry sweep for the pg_cron job.
 --   Step 2 (apply-trigger.sql) creates the AFTER INSERT trigger and the pg_cron job, and is run LAST, after
@@ -32,10 +35,11 @@
 -- shared and this file must be re-reviewed.
 --
 -- PII: contact_email and message are returned ONLY by the claim function, ONLY to service_role. No error
--- text, notice, log line, pg_net request body or cron command contains an email, a message or the secret.
--- The secret value is never in this file: it lives in Vault (name mazer_help_notify_secret) and in the
--- Edge Function environment (MAZER_HELP_NOTIFY_SECRET), both set by the owner from one locally generated
--- value (README).
+-- text, notice, log line, pg_net request (body or headers) or cron command contains an email, a message or
+-- the secret. The secret value is never in this file: it lives in Vault (name mazer_help_notify_secret) and
+-- in the Edge Function environment (MAZER_HELP_NOTIFY_SECRET), both set by the owner from one locally
+-- generated value (README). It never leaves the database: pg_net's queue (readable by PUBLIC) holds only a
+-- timestamp and a signature for one id.
 --
 -- Locks: ALTER TABLE takes ACCESS EXCLUSIVE on mazer.mazer_help_requests only (0 rows at capture; a running
 -- Help submit holds it for milliseconds). Nothing here locks auth.users. lock_timeout 3s makes a blocked
@@ -103,6 +107,20 @@ begin
   end if;
   if to_regclass('vault.decrypted_secrets') is null then
     raise exception 'MAZER_HELP_NOTIFY_PREIMAGE_MISSING_VAULT';
+  end if;
+  -- The post helper signs every call with pgcrypto's hmac (live: pgcrypto 1.3 in schema extensions). The
+  -- helper runs as the table owner, so the owner needs USAGE on the schema and EXECUTE on the function.
+  -- Nested ifs: has_*_privilege raises on a missing object, and OR does not guarantee evaluation order.
+  if to_regprocedure('extensions.hmac(bytea, bytea, text)') is null then
+    raise exception 'MAZER_HELP_NOTIFY_PREIMAGE_MISSING_HMAC';
+  end if;
+  if not has_schema_privilege(
+           (select c.relowner from pg_catalog.pg_class c where c.oid = 'mazer.mazer_help_requests'::regclass),
+           'extensions', 'usage')
+     or not has_function_privilege(
+           (select c.relowner from pg_catalog.pg_class c where c.oid = 'mazer.mazer_help_requests'::regclass),
+           'extensions.hmac(bytea, bytea, text)', 'execute') then
+    raise exception 'MAZER_HELP_NOTIFY_PREIMAGE_MISSING_HMAC';
   end if;
 end;
 $preflight$;
@@ -518,7 +536,12 @@ comment on function mazer.mazer_finish_help_notification_v1(uuid, boolean, text)
   'Edge Function mazer-help-notify only (service_role). Marks a sending row sent (p_ok) or failed with an error CODE (^[A-Z0-9_]{1,64}$, otherwise UNKNOWN). No-op unless the row is sending.';
 
 -- 5a. Queue one notify call. Body is {"id":"<uuid>"} and nothing else, so the pg_net tables never hold
--- PII. The secret is read here (never passed in, never in a cron command); no secret, no call.
+-- PII. The secret is read here (never passed in, never in a cron command) and used only as the HMAC key;
+-- no secret, no call. Signed request (contract amendment 2026-12-07): ts = integer unix seconds at post
+-- time from clock_timestamp() (NOT now(): a sweep posts several rows in one transaction, and each post
+-- gets its own time), sig = lowercase hex HMAC-SHA256(key = secret as UTF-8, message = '<id>.<ts>' as
+-- UTF-8), id exactly as the body serialises it (canonical lowercase uuid text). The Edge Function
+-- accepts |now - ts| <= 300 s, so a queue row read by anyone yields only one id's signature, briefly.
 create function mazer.mazer_help_notify_post_v1(p_id uuid)
 returns bigint
 language plpgsql
@@ -529,6 +552,8 @@ volatile
 as $$
 declare
   v_secret text;
+  v_ts text;
+  v_sig text;
 begin
   if p_id is null then
     return null;
@@ -539,13 +564,21 @@ begin
   if v_secret is null or v_secret = '' then
     return null;
   end if;
+  v_ts := pg_catalog.floor(extract(epoch from pg_catalog.clock_timestamp()))::bigint::text;
+  v_sig := pg_catalog.encode(
+    extensions.hmac(
+      pg_catalog.convert_to(p_id::text || '.' || v_ts, 'UTF8'),
+      pg_catalog.convert_to(v_secret, 'UTF8'),
+      'sha256'),
+    'hex');
   return net.http_post(
     url := 'https://bxtcuhkotumitoqtrcej.supabase.co/functions/v1/mazer-help-notify',
     body := pg_catalog.jsonb_build_object('id', p_id),
     params := '{}'::jsonb,
     headers := pg_catalog.jsonb_build_object(
       'Content-Type', 'application/json',
-      'x-mazer-notify-secret', v_secret),
+      'x-mazer-notify-ts', v_ts,
+      'x-mazer-notify-sig', v_sig),
     timeout_milliseconds := 10000);
 end;
 $$;
@@ -574,9 +607,12 @@ $$;
 
 revoke all on function mazer.mazer_help_notify_on_insert_v1() from public, anon, authenticated, service_role;
 
--- 5c. Sweep for the pg_cron job: up to 5 undelivered rows, oldest first, attempts < 5, created in the last
--- 3 days and at least 2 minutes ago (the insert trigger already queued a fresh row), status pending or
--- failed, or sending for over 10 minutes. Over a cap the Edge Function answers capped and the row waits.
+-- 5c. Sweep for the pg_cron job: up to 5 undelivered rows, oldest first, created in the last 3 days and at
+-- least 2 minutes ago (the insert trigger already queued a fresh row): pending or failed with attempts < 5,
+-- or sending for over 10 minutes at ANY attempt count, so a row stuck in sending on its 5th attempt is
+-- posted once more and the claim closes it as failed / STUCK_SENDING (it then has 5 attempts and is never
+-- swept again). Over a cap the Edge Function answers capped and the row waits. Every post goes through
+-- post_v1, which computes a fresh ts and signature for that call.
 create function mazer.mazer_help_notify_sweep_v1()
 returns integer
 language plpgsql
@@ -592,10 +628,9 @@ begin
   for v_id in
     select h.id
     from mazer.mazer_help_requests h
-    where h.notify_attempts < 5
-      and h.created_at > pg_catalog.now() - interval '3 days'
+    where h.created_at > pg_catalog.now() - interval '3 days'
       and h.created_at < pg_catalog.now() - interval '2 minutes'
-      and (h.notify_status in ('pending', 'failed')
+      and ((h.notify_status in ('pending', 'failed') and h.notify_attempts < 5)
         or (h.notify_status = 'sending' and h.notify_claimed_at < pg_catalog.now() - interval '10 minutes'))
     order by h.created_at, h.id
     limit 5

@@ -1,5 +1,5 @@
--- PG17 scratch STAND-INS for the three extensions the proposal calls (scripts/db-scratch/scratch-pg.mjs build
--- --extra-super, so they are owned by the scratch superuser like supabase_admin owns the real ones).
+-- PG17 scratch STAND-INS for the three extensions the proposal calls, plus the REAL pgcrypto (scripts/db-scratch/
+-- scratch-pg.mjs build --extra-super, so they are owned by the scratch superuser like supabase_admin owns the real ones).
 -- Privileges for the runner `postgres` copy the live read-only preimage (../../preimage/c_help_notify.json and
 -- c_help_notify_net.json, 2026-12-08 02:39-02:40Z): net usage + http_post execute for every API role; vault usage
 -- and decrypted_secrets select for postgres and service_role only; cron usage for postgres only.
@@ -7,6 +7,12 @@
 -- be told to fail through net.stub_mode); vault stores the value in plain text (no pgsodium); pg_cron never runs a
 -- job. vault.secrets is writable by postgres here so the test can store a throwaway TEST value; production uses
 -- vault.create_secret (README, Apply runbook).
+-- REAL pgcrypto (the PostgreSQL 17 contrib module, not a stand-in) in schema extensions, as live (pgcrypto 1.3,
+-- owner supabase_admin; the runner postgres reaches extensions.hmac through the default PUBLIC execute grant).
+create schema extensions;
+create extension pgcrypto schema extensions;
+grant usage on schema extensions to postgres, anon, authenticated, service_role;
+
 create schema net;
 create table net.stub_calls (n bigserial primary key, c_url text, c_body jsonb, c_params jsonb, c_headers jsonb, c_timeout integer);
 create table net.stub_mode (fail boolean not null);
