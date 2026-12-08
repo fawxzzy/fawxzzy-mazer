@@ -1,0 +1,156 @@
+### logged 2026-12-08T04:12Z (UTC); command: PGLITE_SANDBOX=<sandbox> node scratch-test/mailtest.cjs <repoRoot>
+### pglite 0.5.13 sandbox=C:ATLAS	mppglite-sandbox-l11-20261119 mailtest.cjs sha256=4c3307098b01f0edb499372b72d094d7860031ad96fd79a9e573c19ec89b8933
+PGlite 0.5.13 (PostgreSQL 17 wasm), in-memory
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/apply.sql sha256=bc9687cf47560721b4a6ad1bbc66364f30c0a2ac06bdcd6e610fb104d691dda7
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/rollback.sql sha256=c6db019183f3a86033c8b715c4944037a010b33d3352b8d1c431963bae2f1702
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/ops/read-open-cases.sql sha256=8dc39c263423b43dabccbbedd49300c37e1e9c62d9c7f134b11a65c2f16d9a9a
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/ops/read-case-thread.sql sha256=0489d5e70e4c7c067d6d79b2137ccd6f2775f88d6f9f7ebc93365663990b0d6e
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/ops/read-intake-last-hour.sql sha256=a99687214c94d0ef50e5080f87a8fbdc1a1b632e478ff671be0339a5c5b2d62f
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/ops/read-retention-due.sql sha256=fa80b4063fa76354dc5a5da04994ce7b3410be7d776747dcbdf6d0bbd2be9d91
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/ops/lookup-account-email.sql sha256=f11373f40fef522f382211181b6e28ee9997a10f85e17866fc258791996ac22b
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/ops/reply-to-case.sql sha256=3421d498680e0e9ccc021d627ab201520b028c403516fa06a8e04e5c8a6e42a2
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/ops/close-case.sql sha256=ebb7883665265c68751341e162ce528bfbb12ba945492d5ee6f9280de7ec2fe8
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/ops/scrub-retention.sql sha256=9ec6b0adfe5e17525eac8954b67aa4dd74eb01aff1acd6b2661936c7561086e8
+### tested_file=docs/ops/sql-proposals/mazer-mail-cases-20261208/preimage/c_mail_v1.sql sha256=23b1781c237adfd9b621c663b6a9db5abda7ecc039ad74f0dfdd5a54973a6ae4
+PASS  preflight aborts when schema mazer is missing  [MAZER_MAIL_PREIMAGE_MISSING_SCHEMA]
+PASS  preflight aborts when auth.users is missing  [MAZER_MAIL_PREIMAGE_MISSING_AUTH_USERS]
+PASS  preflight aborts when the live Help intake function is missing  [MAZER_MAIL_PREIMAGE_HELP_INTAKE_MISSING]
+PASS  preflight aborts on a same-prefix function of any signature  [MAZER_MAIL_PREIMAGE_FUNCTION_EXISTS]
+PASS  preflight aborts on a pre-existing mazer_mail_cases table of any shape  [MAZER_MAIL_PREIMAGE_TABLE_EXISTS]
+PASS  preflight aborts on a pre-existing mazer_mail_messages table of any shape  [MAZER_MAIL_PREIMAGE_TABLE_EXISTS]
+PASS  preflight aborts when the server is too old (guard exercised with a raised floor)  [MAZER_MAIL_PREIMAGE_SERVER_TOO_OLD]
+PASS  apply runs clean (as superuser postgres in pglite)
+PASS  apply changed the catalog
+PASS  apply did not touch the live Help intake objects
+PASS  cases: anon, authenticated and public have no table or column privilege  [{"a_any":false,"u_any":false,"a_col":false,"u_col":false,"pub":false,"s_sel":true,"s_del":true,"s_other":false,"s_col":false,"rls":true,"forced":false,"pol":0}]
+PASS  cases: service_role has select + delete only
+PASS  cases: RLS on, not forced, zero policies
+PASS  messages: anon, authenticated and public have no table or column privilege  [{"a_any":false,"u_any":false,"a_col":false,"u_col":false,"pub":false,"s_sel":true,"s_del":true,"s_other":false,"s_col":false,"rls":true,"forced":false,"pol":0}]
+PASS  messages: service_role has select + delete only
+PASS  messages: RLS on, not forced, zero policies
+PASS  exactly nine mazer_mail_* functions exist  [mazer_mail_clean_text_v1,mazer_mail_follow_up_v1,mazer_mail_inbox_v1,mazer_mail_new_case_no_v1,mazer_mail_norm_case_no_v1,mazer_mail_owner_reply_v1,mazer_mail_owner_scrub_v1,mazer_mail_submit_case_v1,mazer_mail_summary_v1]
+PASS  every function is SECURITY DEFINER, search_path empty, lock_timeout=3s, owned by the table owner  [[]]
+PASS  EXECUTE matrix is exactly the contract (public never; helpers nobody)  [[]]
+PASS  no function takes a user-id parameter (cannot act as someone else)  [p_text text | p_case_no text, p_body text, p_client_key text | p_limit integer DEFAULT 10 | p_kind text | p_case_no text]
+PASS  FKs: cases.user_id -> auth.users and messages.case_id -> cases, both ON DELETE CASCADE  [[{"t":"mazer.mazer_mail_cases","r":"auth.users","d":"c"},{"t":"mazer.mazer_mail_messages","r":"mazer.mazer_mail_cases","d":"c"}]]
+PASS  cases.user_id is nullable, messages.case_id is not
+PASS  no triggers on the new tables
+PASS  3000 generated ids all match H-/F- + 6 Crockford chars (no I L O U)
+PASS  prefix follows the kind (even index help -> H-)
+PASS  generated ids are effectively unique (3000 draws, at most one collision)  [3000]
+PASS  every one of the 32 symbols is produced (uniform alphabet use)  [32]
+PASS  generator refuses an unknown kind
+PASS  normaliser: case, spaces, hyphen, o/i/l folded; anything else -> null  [[null,"H-4K7Q2M","H-4K7Q2M","F-4K7Q2M",null,null,null,"H-011001",null,null,null,null]]
+PASS  guest (anon) submit -> saved with a case_no  [{"ok":{"status":"saved","case_no":"H-TBT9KX"}}]
+PASS  guest case: user_id NULL, email trimmed (case kept), status received, closed_at null, context stored  [{"id":"ee073006-1948-4974-a86f-08313f3f80e9","case_no":"H-TBT9KX","kind":"help","user_id":null,"status":"received","contact_email":"Guest.person@example.com","client_key":"testkey000000000001","build_id":"abc1234","player_level":63,"game_mode":"endless","tried_rule":"rule.sync-1","created_at":"2026-12-08T04:10:52.589Z","updated_at":"2026-12-08T04:10:52.589Z","team_updated_at":null,"closed_at":null}]
+PASS  guest message: one player message, trimmed, inner newline kept
+PASS  guest WITHOUT a contact email is refused (MAZER_MAIL_BAD_EMAIL)  [{"err":"MAZER_MAIL_BAD_EMAIL","code":"22023","detail":""}]
+PASS  malformed / spoofy guest emails are refused with a bare code  ["ab@c.com\n"]
+PASS  no refusal message ever contains the email that was sent
+PASS  signed-in submit -> saved, receipt starts with F-  [{"ok":{"status":"saved","case_no":"F-MT4AGG"}}]
+PASS  signed-in row stores user_id and NO email, even though one was sent
+PASS  the email the signed-in caller sent appears nowhere in the database
+PASS  signed-in: an invalid email parameter is ignored, not validated, not an error  [{"ok":{"status":"saved","case_no":"H-X23T8P"}}]
+PASS  anon: select / insert / update / delete / truncate on both tables are all refused (42501)  [42501,42501,42501,42501,42501,42501]
+PASS  authenticated: select / insert / update / delete / truncate on both tables are all refused (42501)  [42501,42501,42501,42501,42501,42501]
+PASS  second lock: even if a SELECT grant leaked, RLS (no policy) returns zero rows  [{"ok":[{"c":0,"m":0}]}]
+PASS  anon can execute only the submit function (every other function: permission denied)
+PASS  authenticated cannot execute the owner functions or any helper
+PASS  anon inbox / summary / follow-up: permission denied (guests read nothing)
+PASS  inbox: user 1 sees exactly their 2 cases  [F-0007QV,H-0007QN]
+PASS  inbox: none of user 2 or guest data leaks
+PASS  inbox: thread shows you/team, oldest first, no ids, no email field  [{"kind":"help","status":"received","case_no":"H-0007QN","messages":[{"at":"2026-12-08T04:10:52.667+00:00","body":"user1 secret thread","from":"you"},{"at":"2026-12-08T04:10:53.674+00:00","body":"We fi]
+PASS  inbox: user 2 sees only their own case
+PASS  inbox: a user with no cases gets an empty list (not null)  [{"cases":[]}]
+PASS  summary: own counts and latest team time only  [{"case_count":2,"open_count":2,"latest_team_at":"2026-12-08T04:10:52.675+00:00"}]
+PASS  summary: empty account -> zeros and null team time  [{"case_count":0,"open_count":0,"latest_team_at":null}]
+PASS  authenticated role but no uid claim -> MAZER_MAIL_SIGN_IN_REQUIRED
+PASS  inbox limit: default 10, max 20, floor 1 (0 and negative -> 1), explicit 3  [[10,20,1,1,3]]
+PASS  inbox: newest activity first
+PASS  inbox: a long thread returns the newest 20 messages, oldest first  [m5,m6,m7,m8,m9,m10,m11,m12,m13,m14,m15,m16,m17,m18,m19,m20,m21,m22,m23,m24]
+PASS  follow-up on own Resolved case reopens it (status received, reopened true)  [{"ok":[{"r":{"status":"saved","case_no":"H-0007X9","reopened":true,"case_status":"received"}}]}]
+PASS  reopened: closed_at cleared, new player message appended and trimmed  [[{"status":"received","closed_at":null},[{"sender":"player","body":"seed message"},{"sender":"player","body":"It happened again!"}]]]
+PASS  double submit (same client key) answers duplicate and stores nothing  [{"ok":[{"r":{"status":"saved","case_no":"H-0007X9","duplicate":true,"case_status":"received"}}]}]
+PASS  follow-up accepts the id lower-case, without hyphen, with spaces
+PASS  not-yours, unknown, malformed and null ids all give the SAME error (no enumeration)  [P0002,P0002,P0002,P0002]
+PASS  a refused follow-up changed nothing on the other player case
+PASS  follow-up: empty (after cleaning), 601 chars, 4001 chars, bad key are all refused  [22023,22001,22001,22023]
+PASS  anon follow-up: permission denied
+PASS  follow-up reopens Noted and returns Replied to Received
+PASS  follow-up limit: 10 per hour allowed (initial messages do not count), the 11th is rate_limited with retry_after  [{"status":"rate_limited","retry_after_seconds":3600}]
+PASS  follow-up limit: 30 per rolling day (20 more allowed after the hour cleared, then rate_limited with a long wait)  [10]
+PASS  a case holding 40 messages answers case_full and stores nothing  [{"ok":[{"r":{"status":"case_full"}}]}]
+PASS  service_role can execute the owner reply (accepts a sloppy id), status replied, message saved  [{"ok":[{"r":{"status":"replied","case_no":"H-0007YS","message_saved":true,"contact_email_cleared":false}}]}]
+PASS  reply: status replied, team_updated_at set, team message cleaned and stored
+PASS  replying to a guest case keeps their one-time email until it is closed
+PASS  resolving a guest case clears the one-time email in the same call  [{"ok":[{"r":{"status":"resolved","case_no":"H-0007YZ","message_saved":false,"contact_email_cleared":true}}]}]
+PASS  noted closes a feedback case and clears its email
+PASS  noted on a HELP case is refused
+PASS  owner reply: empty reply, bad status, bad id, unknown case, 601 chars are refused with bare codes  [22023,22023,22023,P0002,22001]
+PASS  service_role cannot insert or update the tables directly (functions only)  [42501,42501]
+PASS  service_role can read the tables (owner scripts)
+PASS  table CHECKs refuse every bad shape for a privileged writer (23514 or 23505)  [[]]
+PASS  message CHECKs refuse every bad body / sender / key for a privileged writer  [[]]
+PASS  a clean unicode body (accent, CJK, emoji, newline) is accepted by the CHECK
+PASS  honeypot: a filled website parameter is refused (bare MAZER_MAIL_REJECTED), whitespace-only is not a fill  [["MAZER_MAIL_REJECTED",{"status":"saved","case_no":"H-9VGEMC"}]]
+PASS  minimum elapsed time: 0, 1999, null, negative refused; exactly 2000 ms passes  [["22023","22023","22023","22023",{"status":"saved","case_no":"H-V6CHR3"}]]
+PASS  refused honeypot / too-fast calls stored nothing and counted nothing  [2]
+PASS  kind must be help or feedback; client key must be 16..64 of [A-Za-z0-9_-]  [["22023","22023",["22023","22023","22023","22023","22023"]]]
+PASS  body: null / empty / whitespace-only / only invisible characters are refused  [["22001","22023","22023","22023","22023","22023","22023"]]
+PASS  body length: 600 chars ok, 601 refused; 600 emoji (astral) ok, 601 refused; raw 4001 refused; padding is cleaned before counting  [[null,"22001",null,"22001","22001",null,null]]
+PASS  sanitiser: NFC (e + combining acute -> e-acute), bidi / zero-width / soft hyphen / BOM / control removed, CRLF and CR -> LF, 3+ breaks -> 2, tab and nbsp -> space  ["é text ab\nline2\nline3\n\nline4 x yz"]
+PASS  sanitiser output has no control, bidi or zero-width character (regex over the stored body)
+PASS  markup and formula-looking text is kept as plain text (viewers must escape; documented), only invisible controls removed  ["<script>alert(1)</script> = +cmd|calc @SUM(1)"]
+PASS  Unicode tag characters (U+E0000..E007F, invisible smuggled text) are stripped; a body of only tag characters is refused; an address with one is refused  [["hi!","22023","22023"]]
+PASS  unusable context values become NULL and never lose the message  [{"build_id":null,"player_level":null,"game_mode":null,"tried_rule":null}]
+PASS  context bounds: level over 1,000,000 -> NULL; level 1,000,000 and well-formed ids kept
+PASS  no client call ever reached a table CHECK (a CHECK failure DETAIL would echo the row)
+PASS  signed-in double submit: same case_no, duplicate true, still one case and one message  [[{"status":"saved","case_no":"H-JB8WMD"},{"status":"saved","case_no":"H-JB8WMD","duplicate":true}]]
+PASS  the client key is per user: another user with the same key gets their own case
+PASS  guest double submit: same case_no, one case
+PASS  a guest key reused with a DIFFERENT address is refused with MAZER_MAIL_BAD_CLIENT_KEY (no case id leaks, nothing stored)  [{"err":"MAZER_MAIL_BAD_CLIENT_KEY","code":"22023","detail":""}]
+PASS  a retried double submit still gets its receipt back when the user is over the limit  [[{"status":"rate_limited","retry_after_seconds":3600},{"status":"saved","case_no":"H-ARNP7H","duplicate":true}]]
+PASS  case id conflict: three clashes are retried, the fourth id is used, one case stored  [{"status":"saved","case_no":"H-333333"}]
+PASS  case id conflict: after 8 clashes it gives up with MAZER_MAIL_CASE_NO_EXHAUSTED and stores nothing  [{"err":"MAZER_MAIL_CASE_NO_EXHAUSTED","code":"55000"}]
+PASS  a deleted account with a still-valid token gets a bare MAZER_MAIL_ACCOUNT_UNKNOWN (no foreign-key DETAIL)  [{"err":"MAZER_MAIL_ACCOUNT_UNKNOWN","code":"28000"}]
+PASS  user limit: 3 per hour allowed, the 4th is rate_limited with retry_after 1..3600  [{"status":"rate_limited","retry_after_seconds":3600}]
+PASS  a rate-limited call stored nothing
+PASS  user limit: 10 per rolling day (3 old + 7 new allowed in the new hour window of 3? -> hour caps at 3 more)  [["saved","saved","saved","rate_limited","rate_limited","rate_limited","rate_limited","rate_limited"]]
+PASS  user limit: after 9 cases in the day one more fits and the next is refused for the day (day limit 10)  [[10,{"ok":{"status":"saved","case_no":"H-ZKW8F0"}},{"ok":{"status":"rate_limited","retry_after_seconds":79200}}]]
+PASS  retry_after is the LONGEST wait among the used-up limits (day wait, not the hour wait)  [[{"status":"rate_limited","retry_after_seconds":79200},79200]]
+PASS  per-address limit: 3 per hour, case-insensitive and trimmed; the 4th is rate_limited  [["saved","saved","saved","rate_limited"]]
+PASS  a different address is not affected by that limit
+PASS  guest pool: 30 distinct guests per hour allowed, the 31st is rate_limited  [[30,{"status":"rate_limited","retry_after_seconds":3600}]]
+PASS  a full guest pool does not block signed-in players
+PASS  global limit: with 90 cases in the hour (guests 30, signed-in 61) the 90-per-hour cap refuses the next signed-in and guest  [[90,{"status":"rate_limited","retry_after_seconds":3600},{"status":"rate_limited","retry_after_seconds":3600}]]
+PASS  limits are rolling: after the window passes a new case is accepted
+PASS  search_path hijack: a decoy lower() / btrim() on the caller search_path is never used  [{"contact_email":"Hijack.Test@Example.com","body":"clean me"}]
+PASS  deleting the auth user deletes their cases AND messages; other players and guests stay
+PASS  retention-due read: 1 contact due, 2 closed cases due, 0 emails on closed cases  [{"contacts_due":1,"closed_due":2,"emails_on_closed_cases":0,"emails_stored_total":2,"cases_total":6}]
+PASS  scrub (service_role): clears the 31-day-old contact, deletes the two cases closed over 180 days ago  [{"batch":500,"cases_deleted":2,"contacts_cleared":1}]
+PASS  scrub kept: the 29-day contact, the case closed 179 days ago, the old but still OPEN case
+PASS  scrub removed the old contact email only and the deleted cases took their messages with them
+PASS  scrub batch: honours the argument (3), clamps 0 -> 1, null -> 500, 100000 -> 1000; a repeat run drains the rest  [[{"batch":3,"cases_deleted":0,"contacts_cleared":3},{"batch":1,"cases_deleted":0,"contacts_cleared":1},{"batch":500,"cases_deleted":0,"contacts_cleared":3},{"batch":1000,"cases_deleted":0,"contacts_cleared":0}]]
+PASS  after the scrub: nothing due, no email on a closed case  [{"contacts_due":0,"closed_due":0,"emails_on_closed_cases":0,"emails_stored_total":1,"cases_total":11}]
+PASS  read-open-cases: 2 open cases, oldest first, signed-in row shows the username, guest row the one-time email, closed case excluded  [[["H-00082H","player_one",null],["F-00082Q",null,"guest.ops@example.com"]]]
+PASS  read-case-thread: returns the thread of the edited case id
+PASS  read-intake-last-hour: counts, limits 30 / 90  [{"guest_last_hour":2,"guest_hour_limit":30,"distinct_guest_addresses":1,"oldest_guest_in_window":"2026-12-08T04:10:57.552Z","signed_in_last_hour":1,"total_last_hour":3,"total_hour_limit":90}]
+PASS  lookup-account-email: returns the one address for the edited user id (owner SQL only)
+PASS  a client cannot read auth.users (the lookup is owner-only)  ["42501"]
+PASS  write templates run when the id is edited (reply -> replied; close -> resolved and email cleared; scrub -> counts)  [[{"update":{"status":"replied","case_no":"H-00082H","message_saved":true,"contact_email_cleared":false}},{"update":{"status":"resolved","case_no":"F-00082Q","message_saved":false,"contact_email_cleared":true}},{"delete":{"batch":500,"cases_deleted":0,"contacts_cleared":0}}]]
+PASS  a write template with the placeholder id changes nothing (MAZER_MAIL_CASE_NOT_FOUND)
+PASS  the five read files pass the read-only wrapper screen and are ONE statement each  [read-open-cases::1 read-case-thread::1 read-intake-last-hour::1 read-retention-due::1 lookup-account-email::1]
+PASS  the three write templates are REFUSED by the read-only wrapper screen (they need -Write and an approved hash)  [reply-to-case:update close-case:update scrub-retention:delete]
+PASS  the preimage file passes the wrapper screen as ONE statement
+PASS  non-superuser, non-BYPASSRLS owner with hostile default ACLs: apply passes its own post-image assertions  [applied]
+PASS  ...and default grants that would have opened the tables or functions are all revoked again  [{"a":false,"b":false,"c":false,"d":false,"e":false,"f":false}]
+PASS  with a non-bypass table owner and RLS on, the DEFINER submit still works (owner is exempt, no FORCE)  [{"status":"saved","case_no":"H-S0A7EV"}]
+PASS  rollback with rows: all 9 functions dropped, both tables and the data kept, no error  [["ok",{"fns":0,"cases":true,"msgs":true,"rows_":1}]]
+PASS  kept tables stay closed to clients with RLS on
+PASS  re-apply while the tables are kept is refused by the preflight and changes nothing  [MAZER_MAIL_PREIMAGE_TABLE_EXISTS]
+PASS  rollback on empty tables drops them; a second rollback is a harmless no-op
+PASS  catalog after rollback equals the catalog before apply (the preimage)
+PASS  apply works again after a full rollback (idempotent round trip)  [applied]
+PASS  catalog after the second apply equals the catalog after the first apply
+
+140 passed, 0 failed
