@@ -90,7 +90,8 @@ export const resolveGeometryBudgetSchedule = (level: number): number => {
 };
 
 // Style bands: the MOST wrap-corridor rungs the base profile of a level owns.
-// Rung 1 = vertical wrap corridor, rung 2 = horizontal as well. A wrap corridor is a
+// Rung 1 = one wrap corridor (the profile lists the vertical one; a maze that owns exactly one puts it on a seeded
+// axis, resolveGeometryBudgetLoneWrapAxis), rung 2 = both axes. A wrap corridor is a
 // free shortcut for a player who knows the map, so it costs felt headroom (measured: at
 // the top of the ladder a base with both wraps reaches a given target on roughly 0.3
 // fewer of the base mazes than a plain one) and, since the wrap saving is priced like a
@@ -420,7 +421,7 @@ export const resolveGeometryBudgetRungCount = (level: number): number => {
 // Up to the fade start it is the band's count; from the fade end it is none; in between the
 // EXPECTED count falls linearly from the band's count to zero and a roll on (seed, level)
 // decides which side of the fraction this maze lands on, so level 120 owns exactly one
-// rung (the vertical corridor, which is also the last to go), level 110 one or two with
+// rung (on the axis resolveGeometryBudgetLoneWrapAxis rolls), level 110 one or two with
 // equal chances, level 130 none or one. Integer arithmetic, a pure function of
 // (level, seed): the same level and seed always give the same maze.
 export const resolveGeometryBudgetWrapRungs = (level: number, seed: number): number => {
@@ -435,9 +436,21 @@ export const resolveGeometryBudgetWrapRungs = (level: number, seed: number): num
   return Math.min(owned, whole + (roll < (expectedPermille % 1000) ? 1 : 0));
 };
 
+// The axis of a maze that owns exactly ONE wrap rung. The tape lists the vertical corridor first, so a lone rung
+// used to be the vertical column on every maze: levels 10-29, the last survivor of the fade (level 120) and every
+// gate level past it never had a horizontal wrap, and so never a horizontal gate (the gate guards the wrap it was
+// placed on). A lone rung now lands on either axis by a seeded roll on (level, seed), even odds, independent of the
+// rung roll above. Two rungs own both axes, so only the lone case needs a pick. Rung counts, the fade and the felt
+// pricing are unchanged: the pricing reads the placed wrap's saving, whichever axis it sits on. Pure, like the roll.
+export type GeometryBudgetWrapAxis = 'vertical' | 'horizontal';
+export const resolveGeometryBudgetLoneWrapAxis = (level: number, seed: number): GeometryBudgetWrapAxis => {
+  const bounded = resolveGeometryBudgetFeltLevel(level);
+  return mix32(seed >>> 0, Math.imul(bounded, 41) + 23) % 1000 < 500 ? 'horizontal' : 'vertical';
+};
+
 // MAZER-GEN-031: a gate level keeps a wrap to guard. The fade above takes every wrap away by level 140, and a
 // gate hides a wrap, so the gate puzzle would end there. From the fade start up to the felt saturation level a gate
-// level owns at least the vertical corridor (the rung that is last to go anyway). From the felt saturation level on
+// level owns at least one wrap corridor, on the seeded axis of resolveGeometryBudgetLoneWrapAxis. From the felt saturation level on
 // the felt ceiling leaves a gate about one step of saving (measured: gated saving 1), so a wrap would cost the level
 // its plain reverse floor for a gate that guards nothing: those levels stay as they were. The cadence (which levels
 // are gate levels) is unchanged and every other level keeps its roll. `gateLevel` is isBleedGateLevel(level), passed

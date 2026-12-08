@@ -6,6 +6,7 @@ import {
   GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL,
   LAST_BUDGET_LEVEL,
   resolveGeometryBudgetGateWrapFloor,
+  resolveGeometryBudgetLoneWrapAxis,
   resolveGeometryBudgetProfileForRungs,
   resolveGeometryBudgetRungCount,
   resolveGeometryBudgetTarget,
@@ -147,9 +148,13 @@ describe('wrap fade: generated mazes follow the roll, are priced for their wraps
           expect(owned).toBeLessThanOrEqual(Math.max(rolled, resolveGeometryBudgetGateWrapFloor(level, isBleedGateLevel(level))));
           if (owned < rolled) { fellBack += 1; }
           const required = maze.generation!.profile.requiredOppositeBorderConnections;
-          expect(required).toEqual({ horizontal: owned >= 2, vertical: owned >= 1 });
-          expect(maze.wrapTopologyDiagnostics!.horizontal.required).toBe(owned >= 2);
-          expect(maze.wrapTopologyDiagnostics!.vertical.required).toBe(owned >= 1);
+          // Two rungs own both axes; a lone rung lands on its seeded axis (resolveGeometryBudgetLoneWrapAxis).
+          const loneHorizontal = owned === 1 && resolveGeometryBudgetLoneWrapAxis(level, seed) === 'horizontal';
+          const wantHorizontal = owned >= 2 || loneHorizontal;
+          const wantVertical = owned >= 2 || (owned === 1 && !loneHorizontal);
+          expect(required).toEqual({ horizontal: wantHorizontal, vertical: wantVertical });
+          expect(maze.wrapTopologyDiagnostics!.horizontal.required).toBe(wantHorizontal);
+          expect(maze.wrapTopologyDiagnostics!.vertical.required).toBe(wantVertical);
           expect(maze.wrapTopologyDiagnostics!.horizontal.requiredSatisfied).toBe(true);
           expect(maze.wrapTopologyDiagnostics!.vertical.requiredSatisfied).toBe(true);
         }

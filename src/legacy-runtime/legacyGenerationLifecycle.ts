@@ -36,6 +36,7 @@ import {
   resolveGeometryBudgetTarget,
   resolveGeometryBudgetGateSearch,
   resolveGeometryBudgetGateWrapFloor,
+  resolveGeometryBudgetLoneWrapAxis,
   resolveGeometryBudgetWrapRungs
 } from './legacyGeometryBudget';
 import { LEGACY_EMPTY_LOOP_PLAN, type LegacyLoopPlan } from './legacyMazeLoops';
@@ -169,7 +170,7 @@ export interface LegacyGenerationSelectionOptions {
   // leave it undefined so the level's plan applies.
   loopPlan?: LegacyLoopPlan;
   // Analysis and tests only: replaces the wrap rungs a ladder maze owns (0 = plain base,
-  // 1 = vertical wrap corridor, 2 = both) and the percent of the wrap saving priced into
+  // 1 = one wrap corridor on the seeded axis, 2 = both) and the percent of the wrap saving priced into
   // the target. Production callers leave both undefined so the level's fade and
   // FELT_WRAP_PRICE_PERCENT apply.
   wrapPricePercent?: number;
@@ -711,14 +712,23 @@ const selectLegacyGeometryBudgetMaze = (
   // the first base that landed, gate or not). From the fade start this is exactly gateKeepsWrap (MAZER-GEN-031).
   const gateSearch = resolveGeometryBudgetGateSearch(feltLevel, gateLevel, wrapRungs);
   const wrapPricePercent = selectionOptions.wrapPricePercent ?? FELT_WRAP_PRICE_PERCENT;
-  const profileWithRungs = (rungs: number): LegacyMazeGenerationProfile => (
-    rungs === profileRungs
+  // A maze with exactly one wrap rung puts it on a seeded axis (resolveGeometryBudgetLoneWrapAxis), so the vertical
+  // corridor is no longer the only wrap (and the only gate) a level can have. Two rungs own both axes; none own none.
+  const loneWrapAxis = resolveGeometryBudgetLoneWrapAxis(feltLevel, seed);
+  const profileWithRungs = (rungs: number): LegacyMazeGenerationProfile => {
+    if (rungs === 1 && loneWrapAxis === 'horizontal') {
+      return {
+        ...generationProfile,
+        requiredOppositeBorderConnections: { horizontal: true, vertical: false }
+      };
+    }
+    return rungs === profileRungs
       ? generationProfile
       : {
         ...generationProfile,
         requiredOppositeBorderConnections: { horizontal: rungs >= 2, vertical: rungs >= 1 }
-      }
-  );
+      };
+  };
   let selectedMaze: Omit<LegacyMazeSnapshot, 'generation'> | null = null;
   let selectedProfile: LegacyMazeGenerationProfile = generationProfile;
   let selectedDistance = Number.POSITIVE_INFINITY;
