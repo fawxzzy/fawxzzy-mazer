@@ -203,7 +203,7 @@ describe('?lab=update-ready switch (per page load, URL only)', () => {
 });
 
 describe('"Update ready" menu row (A1)', () => {
-  const full: LegacyMenuRowsState = { helpAvailable: true, onlineText: '3 online', profileAvailable: true, soundEnabled: true };
+  const full: LegacyMenuRowsState = { helpAvailable: true, profileAvailable: true, soundEnabled: true };
 
   test('leads the MAIN dropdown only while ready, above Sound, with its own label and QA action', () => {
     const ids = resolveLegacyMenuRowIds('main', { ...full, updateReady: true });
@@ -235,12 +235,13 @@ describe('"Update ready" menu row (A1)', () => {
     expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.id)).not.toContain('update');
   });
 
-  test('7 and 8 rows (update + base) still fade to full brightness, the last row included', () => {
-    const seven = buildLegacyMenuRows('main', { helpAvailable: true, profileAvailable: true, soundEnabled: true, updateReady: true });
-    const eight = buildLegacyMenuRows('main', { ...full, updateReady: true });
+  test('6 and 7 rows (base, update + base) still fade to full brightness, the last row included', () => {
+    // 7 is the longest main menu since the online row moved to the Leaderboard sheet (2026-12-08).
+    const six = buildLegacyMenuRows('main', full);
+    const seven = buildLegacyMenuRows('main', { ...full, updateReady: true });
+    expect(six).toHaveLength(6);
     expect(seven).toHaveLength(7);
-    expect(eight).toHaveLength(8);
-    for (const rows of [seven, eight]) {
+    for (const rows of [six, seven]) {
       rows.forEach((_row, index) => {
         expect(resolveLegacyMenuDropdownRowAlpha(1, index, rows.length)).toBe(1);
       });

@@ -227,11 +227,11 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
       chipDraw: null,
       glyph: 'online-count',
       lane: null,
-      reasonId: 'online-count-calls-menu-row-presence-dot-draw',
+      reasonId: 'online-count-calls-leaderboard-header-presence-dot-draw',
       status: 'shared-with-board'
     },
     id: 'online',
-    text: 'The last Menu row, with the glowing dot, shows how many players are online right now.'
+    text: 'The glowing dot on the Leaderboard shows how many players are online right now.'
   },
   {
     heading: 'Menu',

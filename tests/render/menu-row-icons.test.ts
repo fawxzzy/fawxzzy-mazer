@@ -3,7 +3,6 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   LEGACY_HELP_MENU_ROW_ID,
   LEGACY_MAIN_MENU_ROW_IDS,
-  LEGACY_ONLINE_MENU_ROW_ID,
   LEGACY_PLAY_MENU_ROW_IDS,
   LEGACY_SHARED_MENU_ROW_IDS,
   LEGACY_UPDATE_MENU_ROW_ID,
@@ -18,14 +17,13 @@ import {
 
 // MAZER-UI-095/096/097: one icon registry for both Menu dropdowns, every glyph from the C Star Dust set.
 describe('menu row icons (menuRowIcons.ts)', () => {
-  // The flagged Help row (legacyMenuRows.ts) sits on both screens, outside the const lists; the online status row is
-  // main-menu only (its `info` row draws a live dot, never this registry's icon); so is the "Update ready" notice row
-  // (MAZER-PWA-009: its `notice` row paints its own gold refresh glyph).
+  // The flagged Help row (legacyMenuRows.ts) sits on both screens, outside the const lists; the "Update ready" notice
+  // row is main-menu only (MAZER-PWA-009: its `notice` row paints its own gold refresh glyph). No online row any more
+  // (2026-12-08: the count lives on the Leaderboard sheet header).
   const allIds = [...new Set([
     ...LEGACY_MAIN_MENU_ROW_IDS,
     ...LEGACY_PLAY_MENU_ROW_IDS,
     LEGACY_HELP_MENU_ROW_ID,
-    LEGACY_ONLINE_MENU_ROW_ID,
     LEGACY_UPDATE_MENU_ROW_ID,
     LEGACY_MAIL_MENU_ROW_ID
   ])];

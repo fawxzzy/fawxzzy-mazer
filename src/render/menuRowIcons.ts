@@ -20,7 +20,6 @@ import {
  *   Sound        soundOn / soundOff by the current setting (Graphics; Sound off has no spark, per the set)
  *   Reset level  reset     (Graphics; in-game only)
  *   Main menu    home      (Graphics; in-game only)
- *   N online     (no icon: a pulsing presence dot, main menu status row only)
  *   Update ready (gold refresh glyph from updateReadyArt.ts; main menu notice row, only while an update waits)
  *
  * A highlighted (lit) row uses the set's pressed colours, the same as the baked textures' pressed variant.
@@ -41,9 +40,6 @@ export const MENU_ROW_ICON_SOURCES: Readonly<Record<LegacyMenuRowId, MenuRowIcon
   // The Mail row paints its own envelope (menuDropdownButtons.ts, from mailArt.ts); this entry only satisfies the Record.
   mail: { iconId: 'guide', kind: 'vector' },
   'main-menu': { iconId: 'home', kind: 'vector' },
-  // The online status row paints its own live dot in the icon slot (menuDropdownButtons.ts, an `info` row); this entry
-  // only satisfies the Record and is never drawn.
-  online: { iconId: 'guide', kind: 'vector' },
   profile: { hudIcon: 'profile', kind: 'hud' },
   'reset-level': { iconId: 'reset', kind: 'vector' },
   settings: { hudIcon: 'settings', kind: 'hud' },

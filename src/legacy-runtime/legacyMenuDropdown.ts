@@ -8,9 +8,10 @@
  *
  * MAZER-UI-095 / MAZER-UI-096: a played game reuses the same panel, rows and timings for its in-game Menu, and both
  * screens take their rows from one row model (legacyMenuRows.ts). Main menu (Zac 2026-12-03): Sound, Profile, Leaderboard,
- * Guide, Help, Settings, then the "<n> online" status row last. In a game: Sound, Reset level, Main menu, Guide, Help,
- * Settings (never the online row). The model is generic over the row id, and a row may carry a right-aligned state word
- * (Sound On/Off), be disabled (drawn dim, taps on it do nothing) or be an info row (full brightness, never interactive).
+ * Guide, Help, Settings. In a game: Sound, Reset level, Main menu, Guide, Help, Settings. (The "<n> online" status row
+ * that ended the main menu moved to the Leaderboard sheet header on 2026-12-08.) The model is generic over the row id,
+ * and a row may carry a right-aligned state word (Sound On/Off), be disabled (drawn dim, taps on it do nothing) or be an
+ * info row (full brightness, never interactive; no row uses it today).
  *
  * Pure: no Phaser, no DOM. Geometry is whole css px (Phaser CANVAS floors Images/Text, Graphics are exact, so every
  * position the panel hands to text and icon images is an integer). Rendering lives in src/render/menuDropdownArt.ts and
@@ -33,8 +34,9 @@ export interface LegacyMenuDropdownItem<TId extends string = LegacyMenuDropdownI
   /** A disabled row is drawn dim and a tap on it counts as a tap on the panel (nothing happens). */
   readonly disabled?: boolean;
   /**
-   * A read-only status line (the "<n> online" row): full brightness, never tappable, never highlighted. It draws the
-   * live pulsing presence dot in its icon slot instead of an icon, and its words in the accent colour.
+   * A read-only status line: full brightness, never tappable, never highlighted. It draws the live pulsing presence dot
+   * in its icon slot instead of an icon, and its words in the accent colour. No row uses it since 2026-12-08 (the
+   * "<n> online" row moved to the Leaderboard sheet header); kept as a generic row capability.
    */
   readonly info?: boolean;
   /**

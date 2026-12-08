@@ -8,6 +8,7 @@
  *   card (centred, shrinks to its content, never taller than the panel)
  *     title
  *     exit row            primary `Back to menu`, pinned (>= 48 px)
+ *     header block        ENDLESS eyebrow + "Highest level reached" left, "● 12 online" right (2026-12-08)
  *     column header       # | PLAYER | LEVEL, pinned
  *     list viewport       the top N rows, the only part that scrolls
  *     You row             pinned under the list, always visible
@@ -28,11 +29,6 @@ import type {
   LegacyLeaderboardStateModel,
   LegacyLeaderboardViewModel
 } from './legacyLeaderboardView';
-import {
-  LEGACY_LEADERBOARD_MODE_TAB_SIZES,
-  layoutLegacyLeaderboardModeTabs,
-  type LegacyLeaderboardModeTabRect
-} from './legacyLeaderboardModeTabs';
 import {
   LEGACY_UI_COMPACT_BREAKPOINT,
   resolveLegacyOverlayPanelLayout,
@@ -69,7 +65,23 @@ export const LEGACY_LEADERBOARD_SHEET_SIZES = Object.freeze({
   stateIconSize: 48,
   stateGap: 12,
   /** Estimated glyph width used to size the state body (the painter wraps for real). */
-  stateBodyCharWidth: 8
+  stateBodyCharWidth: 8,
+  /**
+   * Header block under the exit row (Zac's picks 1B + 2B + D's under-text, 2026-12-08). LEFT: the mode name as a
+   * letter-spaced uppercase mint eyebrow (bold 12 px, letter-spacing 2, no hairlines because it is left-aligned) and one
+   * muted 12 px line under it. RIGHT: the one "● 12 online" counter, on the eyebrow's centre line, ending at the card's
+   * inner right edge. Two text lines, 34 px (the centred chip it replaced was 28 px).
+   */
+  modeEyebrowFontSize: 12,
+  modeEyebrowLetterSpacing: 2,
+  modeEyebrowHeight: 18,
+  modeCaptionFontSize: 12,
+  modeCaptionHeight: 16,
+  /** Room kept free for the counter at the eyebrow's right ("● 9.9k online" at 12 px is about 90 px). */
+  onlineReserveWidth: 96,
+  /** Smallest gap between the eyebrow and the counter. */
+  onlineGap: 12,
+  onlineFontSize: 12
 });
 
 export interface LegacyLeaderboardPlanRow {
@@ -115,8 +127,22 @@ export interface LegacyLeaderboardOverlayPlan {
   title: { centerX: number; centerY: number; text: string };
   exit: LegacyLeaderboardPlanRect;
   exitLabel: string;
-  /** Per-mode tab strip under the exit row (lane L11); null for the signed-out and username-gate bodies. */
-  modeTabs: readonly LegacyLeaderboardModeTabRect[] | null;
+  /**
+   * Header block under the exit row: the selected mode's eyebrow and its one-line meaning, left-aligned. Null for the
+   * signed-out and username-gate bodies (no mode is shown when the board itself is not).
+   */
+  modeHeader: {
+    accessibilityLabel: string;
+    caption: { centerY: number; fontSize: number; left: number; maxWidth: number; text: string };
+    eyebrow: { centerY: number; fontSize: number; left: number; letterSpacing: number; maxWidth: number; text: string };
+    rect: LegacyLeaderboardPlanRect;
+  } | null;
+  /**
+   * The ONE online counter slot ("● 12 online", global, identical for every mode): right-aligned at `right`, on the
+   * eyebrow's centre line. Null unless the view shows a loaded board (view.showsOnlineCount). The scene paints the live
+   * count into it in place and draws nothing while the count is unknown.
+   */
+  online: { centerY: number; fontSize: number; maxWidth: number; right: number } | null;
   columnHeader: {
     centerY: number;
     levelRight: number;
@@ -197,7 +223,8 @@ export const buildLegacyLeaderboardOverlayPlan = (
   const hasSelf = view.selfRow !== null && view.rows.length > 0;
 
   const exitHeight = s.actionHeight;
-  const modeBlock = view.modeTabs === null ? 0 : z.sectionGap + LEGACY_LEADERBOARD_MODE_TAB_SIZES.height;
+  const modeHeaderHeight = z.modeEyebrowHeight + z.modeCaptionHeight;
+  const modeBlock = view.modeHeader === null ? 0 : z.sectionGap + modeHeaderHeight;
   const headBlock = (cardPadding * 2) + titleHeight + titleGap + exitHeight + modeBlock;
   const colBlock = hasColumns ? z.sectionGap + z.columnHeaderHeight : 0;
   const hasSelfHint = hasSelf && view.selfNameHint !== null;
@@ -233,9 +260,34 @@ export const buildLegacyLeaderboardOverlayPlan = (
   const exitTop = cardTop + cardPadding + titleHeight + titleGap;
   const exit = rectOf(innerLeft, exitTop, innerWidth, exitHeight);
   const afterExit = exitTop + exitHeight + modeBlock;
-  const modeTabs = view.modeTabs === null
+  const modeTop = exitTop + exitHeight + z.sectionGap;
+  const showsOnline = view.modeHeader !== null && view.showsOnlineCount;
+  const eyebrowCenterY = modeTop + Math.round(z.modeEyebrowHeight / 2);
+  const modeHeader: LegacyLeaderboardOverlayPlan['modeHeader'] = view.modeHeader === null
     ? null
-    : layoutLegacyLeaderboardModeTabs(view.modeTabs, innerLeft, innerWidth, exitTop + exitHeight + z.sectionGap);
+    : {
+      accessibilityLabel: view.modeHeader.accessibilityLabel,
+      caption: {
+        centerY: modeTop + z.modeEyebrowHeight + Math.round(z.modeCaptionHeight / 2),
+        fontSize: z.modeCaptionFontSize,
+        left: innerLeft,
+        // The counter sits on the eyebrow line, so the meaning line below may use the whole width.
+        maxWidth: innerWidth,
+        text: view.modeHeader.caption
+      },
+      eyebrow: {
+        centerY: eyebrowCenterY,
+        fontSize: z.modeEyebrowFontSize,
+        left: innerLeft,
+        letterSpacing: z.modeEyebrowLetterSpacing,
+        maxWidth: Math.max(40, innerWidth - (showsOnline ? z.onlineReserveWidth + z.onlineGap : 0)),
+        text: view.modeHeader.eyebrow
+      },
+      rect: rectOf(innerLeft, modeTop, innerWidth, modeHeaderHeight)
+    };
+  const online: LegacyLeaderboardOverlayPlan['online'] = showsOnline
+    ? { centerY: eyebrowCenterY, fontSize: z.onlineFontSize, maxWidth: z.onlineReserveWidth, right: innerLeft + innerWidth }
+    : null;
 
   let columnHeader: LegacyLeaderboardOverlayPlan['columnHeader'] = null;
   if (hasColumns) {
@@ -338,8 +390,9 @@ export const buildLegacyLeaderboardOverlayPlan = (
     exit,
     exitLabel: view.exit.label,
     list,
-    modeTabs,
+    modeHeader,
     naturalCardHeight,
+    online,
     panel,
     selfRow,
     selfHint,
