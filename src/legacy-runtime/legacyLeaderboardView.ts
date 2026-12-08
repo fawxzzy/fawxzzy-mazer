@@ -22,6 +22,7 @@ import type {
   LegacyLeaderboardEntry,
   LegacyLeaderboardSelfRank
 } from './legacyLeaderboard';
+import type { LegacyGameModeId } from './legacyGameModes';
 import {
   buildLegacyLeaderboardModeTabs,
   type LegacyLeaderboardModeTabsModel
@@ -78,6 +79,15 @@ export const LEGACY_LEADERBOARD_COPY = Object.freeze({
   signedOutHeading: 'Sign in to see the board',
   unreachableBody: 'Check your connection and try again.',
   unreachableHeading: 'Can’t reach the leaderboard'
+});
+
+/**
+ * Header block under the exit row (Zac's picks 1B + 2B + D's under-text, 2026-12-08): the mode name as a letter-spaced
+ * uppercase eyebrow on the left with one muted line under it that says what the board ranks. One line per registered
+ * mode (the Record makes a new mode name its line). Plain text, never a pill or a tab: the mode is not tappable here.
+ */
+export const LEGACY_LEADERBOARD_MODE_CAPTIONS: Readonly<Record<LegacyGameModeId, string>> = Object.freeze({
+  endless: 'Highest level reached'
 });
 
 /** The failure strings legacyLeaderboard.ts emits, matched (not shown) to choose a designed state. */
@@ -311,7 +321,37 @@ export interface LegacyLeaderboardViewModel {
   state: LegacyLeaderboardStateModel | null;
   /** Per-mode tab strip (lane L11): one Endless tab today; null for the signed-out and username-gate bodies. */
   modeTabs: LegacyLeaderboardModeTabsModel | null;
+  /**
+   * The header block the sheet paints from the selected tab (2026-12-08): `ENDLESS` eyebrow + "Highest level reached".
+   * Present exactly when `modeTabs` is (every board body, its loading/empty/failure states included).
+   */
+  modeHeader: { accessibilityLabel: string; caption: string; eyebrow: string } | null;
+  /**
+   * Whether the sheet shows the ONE "<n> online" counter (global, the same for every mode). Only on a loaded board
+   * (phase `ready`): never on signed-out, gate, loading, empty or failure bodies. The count itself is live scene state
+   * (legacyPresenceDisplay.ts: never 0 or unknown), so this only says where it may appear.
+   */
+  showsOnlineCount: boolean;
 }
+
+/** The header block for the selected mode tab (null without tabs). */
+export const resolveLegacyLeaderboardModeHeader = (
+  modeTabs: LegacyLeaderboardModeTabsModel | null
+): LegacyLeaderboardViewModel['modeHeader'] => {
+  if (modeTabs === null) {
+    return null;
+  }
+  const tab = modeTabs.tabs.find((candidate) => candidate.selected) ?? modeTabs.tabs[0];
+  if (tab === undefined) {
+    return null;
+  }
+  const caption = LEGACY_LEADERBOARD_MODE_CAPTIONS[tab.id];
+  return {
+    accessibilityLabel: `${tab.label} leaderboard: ${caption.toLowerCase()}`,
+    caption,
+    eyebrow: tab.label.toUpperCase()
+  };
+};
 
 const RETRY_USERNAME: LegacyLeaderboardAction = Object.freeze({ id: 'retry-username', label: LEGACY_LEADERBOARD_COPY.retry });
 const RETRY_PAGE: LegacyLeaderboardAction = Object.freeze({ id: 'retry-page', label: LEGACY_LEADERBOARD_COPY.retry });
@@ -324,12 +364,14 @@ const base = (
   columns: null,
   exit: { label: LEGACY_LEADERBOARD_COPY.exit },
   header: { title: LEGACY_LEADERBOARD_TITLE },
+  modeHeader: null,
   modeTabs: null,
   overlayId: LEGACY_LEADERBOARD_OVERLAY_ID,
   phase,
   rows: [],
   selfRow: null,
   selfNameHint: null,
+  showsOnlineCount: false,
   skeletonRowCount: 0,
   state: null,
   ...patch
@@ -378,10 +420,11 @@ export const buildLegacyLeaderboardViewModel = (
 
   const usernameMaxChars = options.usernameMaxChars ?? LEGACY_LEADERBOARD_USERNAME_MAX_CHARS;
   const modeTabs = buildLegacyLeaderboardModeTabs();
+  const modeHeader = resolveLegacyLeaderboardModeHeader(modeTabs);
   const boardBase = (
     phase: LegacyLeaderboardPhase,
     patch: Partial<LegacyLeaderboardViewModel>
-  ): LegacyLeaderboardViewModel => base(phase, { modeTabs, ...patch });
+  ): LegacyLeaderboardViewModel => base(phase, { modeHeader, modeTabs, ...patch });
   const loaded = state.entries.slice(0, LEGACY_LEADERBOARD_TOP_N);
   const loadedKeys = new Set(loaded.map((entry) => normalizeLegacyProgressionOrdinal(entry.rank)));
   const selfRow = buildSelfRow(state.selfRank, state.selfUsername, loadedKeys, usernameMaxChars);
@@ -412,6 +455,7 @@ export const buildLegacyLeaderboardViewModel = (
     columns: { level: COPY.columnLevel, player: COPY.columnPlayer, rank: COPY.columnRank },
     rows: loaded.map((entry) => buildRow(entry, usernameMaxChars)),
     selfNameHint: selfRow === null ? null : COPY.selfNameHint,
-    selfRow
+    selfRow,
+    showsOnlineCount: true
   });
 };

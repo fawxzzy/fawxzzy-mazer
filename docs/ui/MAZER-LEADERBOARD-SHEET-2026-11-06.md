@@ -15,6 +15,8 @@ title slot, 48 px primary `Back to menu` row, masked scroll body and rail in the
 ```
 Leaderboard                      title (shared createOverlayTitle)
 [ Back to menu ]                 primary exit row, pinned (same row as Settings)
+ENDLESS            ● 12 online   header block (2026-12-08): mode eyebrow + the one online counter
+Highest level reached            meaning line, muted, plain text (not tappable)
  #      PLAYER           LEVEL   column header, pinned
  1      nova              259    top 3: themed accent bar + tint + bold (gold / cyan / mint), not medals
  2      qa-player [YOU]   255    own row in the list: mint tint + keyline + YOU tag
@@ -24,6 +26,11 @@ Leaderboard                      title (shared createOverlayTitle)
 [ 57   YOU / qa-player    68 ]   pinned You row, always visible under the list (even outside the top N)
 ```
 
+- Header block (Zac's picks 1B + 2B, 2026-12-08; replaces the display-only `Endless` chip strip): the selected mode from
+  `legacyLeaderboardModeTabs.ts` as a letter-spaced uppercase mint eyebrow (bold 12 px, letter-spacing 2, no hairlines) with
+  `Highest level reached` under it (muted 12 px). On a loaded board the ONE `● N online` counter sits at its right end, on the
+  eyebrow's line (global, never 0, repainted in place; hidden on signed-out, gate, loading, empty and failure bodies; see
+  `MAZER-ONLINE-COUNTER-2026-11-13.md`). The header shows on every board body, the counter only on a loaded one.
 - Top N = 50 in one request (`LEGACY_LEADERBOARD_TOP_N`, RPC cap is 100); no pager, no offset state.
 - Vocabulary: columns `#` (position, a plain number), `PLAYER`, `LEVEL` (standing = level); empty state `No scores yet`; row labels `Position N` (2026-11-26: the word rank is gone from this sheet). The letter rank (E..S)
   still has no player surface (see `legacy-rank-vocabulary-guard.test.ts`); the unresolved "Rank vs Place" naming (audit G6) is
@@ -31,8 +38,8 @@ Leaderboard                      title (shared createOverlayTitle)
 - Exit: the primary `Back to menu` row, Escape (`handleBackAction`) and a tap on the dimmed scrim outside the card
   (`handleOverlayScrimPointerDown`, now for `options` and `leaderboard`). No X, no back arrow. Menu context only: the
   leaderboard is still not reachable from pause.
-- Static: no animation anywhere in the sheet (loading is a static skeleton plus a status line), so there is nothing to gate
-  for reduced motion.
+- Static apart from the online counter: loading is a static skeleton plus a status line. The counter's dot pulses and the
+  counter fades in and out; both are steady/instant under Reduce Motion (2026-12-08).
 
 ## States (all designed, none shows raw error text)
 

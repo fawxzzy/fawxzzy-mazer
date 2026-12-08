@@ -36,6 +36,26 @@ twice; a hidden tab does not count. Not a visitor total, not an account count.
 
 The first presence sync arrives before this tab has joined and reports 0; it is never shown.
 
+## Where it is now (2026-12-08)
+The header counter described under "Look" and "Header order" below is history. 2026-12-03 moved the count into the main-menu
+Menu dropdown as its last row; Zac's picks of 2026-12-08 (1B + 2B) moved it again, to the **Leaderboard sheet**. It is now the
+ONE counter in the app, at the right end of the sheet's header block (under `Back to menu`), on the line of the mode eyebrow:
+
+```
+ENDLESS                                 ● 12 online
+Highest level reached
+```
+
+- Dot (8 px, the same `drawPresenceDot`, pulsing; steady under Reduce Motion), bold 12 px number, muted 12 px `online`,
+  right-aligned to the card's inner edge. A count too wide for its 96 px reserve drops the word, never grows into the eyebrow.
+- Global, not per mode: the same count on every mode tab. Shown only on a loaded board body; hidden while signed out, on the
+  username gate and on the loading, empty and failure bodies. Never `0` or unknown (the display model's ease, fade and 5 s grace).
+- Repaints in place on the presence tick; the sheet is never rebuilt for a count step. Presence keeps running while the sheet is
+  open, so a known count shows on the sheet's first frame.
+- Neither Menu dropdown has an online row any more. Code: `legacyLeaderboardOnlineCounter.ts` (pure text + layout),
+  `src/render/leaderboardSheetHeaderView.ts` (Phaser view), slots from `legacyLeaderboardOverlayPlan.ts`. Real-canvas check:
+  `scripts/analysis/verify-menu-online-counter.mjs`.
+
 ## Look
 An exact copy of the website header counter (FawxzzyWeb `site-nav__presence`), left to right: a round dot, the number, the word `online`
 (`7 online`). Number and word are one muted 13px UI-font text (web 0.82rem). The dot is 8px (web 0.5rem), 7px from the text, accent

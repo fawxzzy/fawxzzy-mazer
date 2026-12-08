@@ -1,19 +1,23 @@
-/** Real canvas regression for the main-menu online count and the Menu dropdown row order (MAZER-UI-024, reworked 2026-12-03).
+/** Real canvas regression for the online count and the Menu dropdown row order (MAZER-UI-024, reworked 2026-12-03 and
+ * 2026-12-08).
  *
- * The online count used to be a header counter left of the title. Zac's 2026-12-03 picks moved it into the main-menu
- * Menu dropdown as its LAST row ("<n> online", a pulsing dot in the icon slot, not tappable) and reordered the rows:
- * Sound, Profile, Leaderboard, Guide, Settings. For each layout, on the real rendered canvas with the synthetic
- * authenticated QA fixture (no network, no live account):
+ * The online count used to be a header counter left of the title, then (2026-12-03) the last row of the main-menu
+ * dropdown. Zac's 2026-12-08 picks (1B + 2B) moved it to the Leaderboard sheet: ONE "<dot> <n> online" counter at the
+ * right end of the sheet's header block, on the line of the "ENDLESS" mode eyebrow, with "Highest level reached" under
+ * the eyebrow. For each layout, on the real rendered canvas with the synthetic authenticated QA fixture and the top-3
+ * leaderboard fixture (no network, no live account):
  *   1. no "Welcome" text and no `header-identity` label exists;
  *   2. header controls (L6, Menu A): the one Menu button sits right of the title, and the retired settings, profile
  *      and leaderboard corner icons are not built while the dropdown is closed;
- *   3. the header counter is gone: with `__MAZER_QA__.setPresenceCount(7)` and the dropdown still closed there is no
- *      "online" text anywhere on the main screen;
- *   4. with the count set to 7 and the dropdown opened by a real click, the rows read top to bottom Sound, Profile,
- *      Leaderboard, Guide, Settings, "7 online"; every row is inside the viewport; tapping "7 online" does nothing
- *      (the dropdown stays open, no other row or sheet opens);
- *   5. with the count released (undefined) there is no "online" row and no gap: Settings is the last row again,
- *      and the panel is exactly one row shorter than with the count.
+ *   3. no counter on the main screen: with `__MAZER_QA__.setPresenceCount(7)` and the dropdown closed there is no
+ *      "online" text anywhere;
+ *   4. the dropdown, opened by a real click with the count still set, reads top to bottom Sound, Profile, Leaderboard,
+ *      Guide, (Help), Settings and has NO "online" row; every row is inside the viewport;
+ *   5. a real click on Leaderboard opens the sheet: the eyebrow "ENDLESS", the line "Highest level reached" and exactly
+ *      one counter reading "7" + "online"; the counter ends inside the viewport, starts right of the eyebrow's glyphs
+ *      and sits on the eyebrow's centre line;
+ *   6. a count change repaints the counter IN PLACE ("1.2k" for 1234) on the same text object (no sheet rebuild);
+ *   7. a released count (undefined) hides the counter and leaves the header block.
  * Run after building, or pass --skip-build. Pass --base-url=http://localhost:PORT for a running dev server.
  */
 import assert from 'node:assert/strict';
@@ -34,7 +38,7 @@ import {
 
 const LAYOUTS = [
   { name: 'phone-390', viewport: { width: 390, height: 844 }, mobile: true },
-  { name: 'phone-360', viewport: { width: 360, height: 740 }, mobile: true },
+  { name: 'phone-320', viewport: { width: 320, height: 568 }, mobile: true },
   { name: 'desktop-1280', viewport: { width: 1280, height: 720 }, mobile: false }
 ];
 
@@ -42,8 +46,10 @@ const LAYOUTS = [
 // accepts it there and nowhere else.
 const EXPECTED_ROWS = ['Sound', 'Profile', 'Leaderboard', 'Guide', 'Settings'];
 const withHelp = (rows) => (rows.includes('Help') ? [...EXPECTED_ROWS.slice(0, 4), 'Help', 'Settings'] : EXPECTED_ROWS);
-const ONLINE_ROW_TEXT = '7 online';
+const COUNTER = 'leaderboard-online-counter';
 const WAIT_MS = 10_000;
+// Every sheet text carries 8 px of padding on each side (padLegacyCompactUiText); glyph edges are inside it.
+const TEXT_PAD_X = 8;
 
 const rectOf = (b) => ({ left: b.left ?? b.x, top: b.top ?? b.y, right: b.right ?? (b.x + b.width), bottom: b.bottom ?? (b.y + b.height) });
 
@@ -65,6 +71,33 @@ const readHeader = (page) => page.evaluate(() => {
   };
 });
 
+// The Leaderboard sheet header as drawn: the eyebrow, its caption and the counter's parts (visible ones only).
+const readSheetHeader = (page) => page.evaluate((counter) => {
+  const scene = window.__MAZER_GAME__.scene.getScene('MenuScene');
+  const live = (text) => text.active && text.visible && text.alpha > 0;
+  const box = (text) => {
+    const b = text.getBounds();
+    return { left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height, centerY: b.y + (b.height / 2) };
+  };
+  const named = (name) => scene.uiTexts.find((text) => text.name === name && live(text)) ?? null;
+  const read = (text) => (text === null ? null : { text: text.text, box: box(text), tag: text.getData?.('qaTag') ?? null });
+  return {
+    overlay: scene.overlay,
+    eyebrow: read(named('leaderboard-mode-eyebrow')),
+    caption: read(named('leaderboard-mode-caption')),
+    number: read(named(`${counter}-number`)),
+    word: read(named(`${counter}-word`)),
+    onlineWords: scene.uiTexts.filter((text) => live(text) && /online/i.test(text.text)).length
+  };
+}, COUNTER);
+
+const tagCounterNumber = (page) => page.evaluate((counter) => {
+  const scene = window.__MAZER_GAME__.scene.getScene('MenuScene');
+  const number = scene.uiTexts.find((text) => text.name === `${counter}-number`);
+  number?.setData('qaTag', 'first-build');
+  return Boolean(number);
+}, COUNTER);
+
 // The dropdown rows as the diagnostics see them, top to bottom (the toggle itself is excluded).
 const readDropdownRows = async (page) => {
   const buttons = (await readDiagnostics(page)).visual?.buttons ?? [];
@@ -75,22 +108,20 @@ const readDropdownRows = async (page) => {
     .sort((a, b) => a.bounds.top - b.bounds.top);
 };
 
-const waitForRows = async (page, predicate, what) => {
+const waitFor = async (read, predicate, what) => {
   const deadline = Date.now() + WAIT_MS;
-  let rows = [];
+  let last;
   while (Date.now() < deadline) {
-    rows = await readDropdownRows(page);
-    if (predicate(rows)) {
-      return rows;
+    last = await read();
+    if (predicate(last)) {
+      return last;
     }
-    await page.waitForTimeout(100);
+    await new Promise((done) => setTimeout(done, 100));
   }
-  throw new Error(`${what}: never held (last rows: ${JSON.stringify(rows.map((row) => row.text))})`);
+  throw new Error(`${what}: never held (last: ${JSON.stringify(last)})`);
 };
 
 const settle = (page, ms = 400) => page.evaluate((wait) => new Promise((done) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), wait)), ms);
-
-const panelHeight = (rows) => rows.at(-1).bounds.bottom - rows[0].bounds.top;
 
 const main = async () => {
   const baseUrlArg = process.argv.find((arg) => arg.startsWith('--base-url='));
@@ -112,7 +143,7 @@ const main = async () => {
         await context.route('**/*', (route) => new URL(route.request().url()).origin === new URL(preview.baseUrl).origin
           ? route.continue() : route.abort());
         const page = await context.newPage();
-        await page.goto(`${preview.baseUrl}/?content=core-only&runtimeDiagnostics=1&authFixture=authenticated&mazeSeed=3749`, { waitUntil: 'load', timeout: 60_000 });
+        await page.goto(`${preview.baseUrl}/?content=core-only&runtimeDiagnostics=1&authFixture=authenticated&leaderboardFixture=top3&mazeSeed=3749`, { waitUntil: 'load', timeout: 60_000 });
         await waitForAuthenticatedFixtureReady(page);
         await page.waitForFunction(() => {
           const v = JSON.parse(document.documentElement.getAttribute('data-mazer-visual-diagnostics'));
@@ -131,45 +162,61 @@ const main = async () => {
         const centre = (r) => (r.left + r.right) / 2;
         assert(centre(header.menu) > header.title.right, `${name}: the Menu button is not right of the title`);
 
-        // 3: the header counter is gone, even with a count and the dropdown closed.
+        // 3: no counter on the main screen, even with a count and the dropdown closed.
         await page.evaluate(() => window.__MAZER_QA__.setPresenceCount(7));
         await settle(page, 700);
         const closed = await readHeader(page);
-        assert.deepEqual(closed.onlineTexts, [], `${name}: an online counter is still on the main screen: ${JSON.stringify(closed.onlineTexts)}`);
+        assert.deepEqual(closed.onlineTexts, [], `${name}: an online counter is on the main screen: ${JSON.stringify(closed.onlineTexts)}`);
 
-        // 4: open the dropdown with a real click; rows in the picked order, the count last.
+        // 4: open the dropdown with a real click; rows in the picked order and no online row.
         const togglePoint = getVisualButtonPoint((await readDiagnostics(page)).visual, MENU_DROPDOWN_TOGGLE_ACTION);
         assert(togglePoint, `${name}: no Menu toggle point`);
         await clickPoint(page, togglePoint, MENU_DROPDOWN_TOGGLE_ACTION);
-        const withCount = await waitForRows(page, (rows) => rows.some((row) => row.text === ONLINE_ROW_TEXT), `${name}: the "${ONLINE_ROW_TEXT}" row`);
+        await waitFor(() => readDropdownRows(page), (rows) => rows.some((row) => row.text === 'Settings'), `${name}: the dropdown rows`);
         await settle(page, 600);
-        const withCountSettled = await readDropdownRows(page);
-        const expectedRows = withHelp(withCountSettled.map((row) => row.text));
-        const wanted = [...expectedRows, ONLINE_ROW_TEXT];
-        assert.deepEqual(withCountSettled.map((row) => row.text), wanted, `${name}: rows are not ${JSON.stringify(wanted)} top to bottom`);
-        for (const row of withCountSettled) {
+        const rows = await readDropdownRows(page);
+        const expectedRows = withHelp(rows.map((row) => row.text));
+        assert.deepEqual(rows.map((row) => row.text), expectedRows, `${name}: rows are not ${JSON.stringify(expectedRows)} top to bottom (no online row)`);
+        for (const row of rows) {
           assert(row.bounds.left >= 0 && row.bounds.right <= viewport.width && row.bounds.top >= 0 && row.bounds.bottom <= viewport.height, `${name}: row "${row.text}" is outside the viewport: ${JSON.stringify(row.bounds)}`);
         }
-        await page.screenshot({ path: join(output, `${name}-with-count.png`) });
+        assert.deepEqual((await readHeader(page)).onlineTexts, [], `${name}: the open dropdown still shows an online text`);
+        await page.screenshot({ path: join(output, `${name}-dropdown.png`) });
 
-        // Inert: tapping the status row changes nothing.
-        const onlineRow = withCountSettled.at(-1);
-        await clickPoint(page, { x: Math.round(centre(onlineRow.bounds)), y: Math.round((onlineRow.bounds.top + onlineRow.bounds.bottom) / 2) }, ONLINE_ROW_TEXT);
+        // 5: a real click on Leaderboard opens the sheet with the header block and the one counter.
+        const leaderboardRow = rows.find((row) => row.text === 'Leaderboard');
+        await clickPoint(page, { x: Math.round(centre(leaderboardRow.bounds)), y: Math.round((leaderboardRow.bounds.top + leaderboardRow.bounds.bottom) / 2) }, 'Leaderboard');
+        const sheet = await waitFor(() => readSheetHeader(page), (s) => s.overlay === 'leaderboard' && s.number?.text === '7' && s.word !== null, `${name}: the Leaderboard counter "7 online"`);
         await settle(page, 400);
-        assert.deepEqual((await readDropdownRows(page)).map((row) => row.text), wanted, `${name}: tapping the online row changed the dropdown`);
+        assert.equal(sheet.eyebrow?.text, 'ENDLESS', `${name}: the mode eyebrow is not ENDLESS: ${JSON.stringify(sheet.eyebrow)}`);
+        assert.equal(sheet.caption?.text, 'Highest level reached', `${name}: the eyebrow's line is wrong: ${JSON.stringify(sheet.caption)}`);
+        assert.equal(sheet.word.text, 'online', `${name}: the counter word is not "online"`);
+        assert.equal(sheet.onlineWords, 1, `${name}: expected exactly one "online" text on the sheet, saw ${sheet.onlineWords}`);
+        const counterRight = sheet.word.box.right - TEXT_PAD_X;
+        assert(counterRight <= viewport.width, `${name}: the counter ends outside the viewport (${counterRight} > ${viewport.width})`);
+        // The dot sits left of the number (15 px: 8 px dot + 7 px gap); the whole group must clear the eyebrow glyphs.
+        const counterLeft = sheet.number.box.left + TEXT_PAD_X - 15;
+        const eyebrowRight = sheet.eyebrow.box.right - TEXT_PAD_X;
+        assert(counterLeft > eyebrowRight, `${name}: the counter (${counterLeft}) overlaps the eyebrow (${eyebrowRight})`);
+        assert(Math.abs(sheet.number.box.centerY - sheet.eyebrow.box.centerY) <= 1, `${name}: the counter is not on the eyebrow's centre line`);
+        await page.screenshot({ path: join(output, `${name}-leaderboard-7.png`) });
 
-        // 5: released count -> no row, no gap, one row shorter, Settings last.
+        // 6: a count change repaints in place (same text object, no rebuild).
+        assert(await tagCounterNumber(page), `${name}: no counter number object to tag`);
+        await page.evaluate(() => window.__MAZER_QA__.setPresenceCount(1234));
+        const changed = await waitFor(() => readSheetHeader(page), (s) => s.number?.text === '1.2k', `${name}: the counter repaint to "1.2k"`);
+        assert.equal(changed.number.tag, 'first-build', `${name}: the counter was rebuilt for a count change (the tagged object is gone)`);
+        assert(changed.word.box.right - TEXT_PAD_X <= viewport.width, `${name}: "1.2k online" ends outside the viewport`);
+        assert(changed.number.box.left + TEXT_PAD_X - 15 > eyebrowRight, `${name}: "1.2k online" overlaps the eyebrow`);
+        await page.screenshot({ path: join(output, `${name}-leaderboard-1.2k.png`) });
+
+        // 7: released count -> no counter; the header block stays.
         await page.evaluate(() => window.__MAZER_QA__.setPresenceCount(undefined));
-        const without = await waitForRows(page, (rows) => rows.length === expectedRows.length && !rows.some((row) => /online/.test(row.text)), `${name}: the dropdown without a count`);
-        await settle(page, 400);
-        const withoutSettled = await readDropdownRows(page);
-        assert.deepEqual(withoutSettled.map((row) => row.text), expectedRows, `${name}: rows without a count are not ${JSON.stringify(expectedRows)}`);
-        const rowHeight = (withCountSettled[1].bounds.top - withCountSettled[0].bounds.top);
-        const shorter = panelHeight(withCountSettled) - panelHeight(withoutSettled);
-        assert(Math.abs(shorter - rowHeight) <= 1, `${name}: the panel is ${shorter}px shorter without the count, expected one row (${rowHeight}px)`);
-        await page.screenshot({ path: join(output, `${name}-no-count.png`) });
-        report.checks.push({ name, rowsWithCount: withCountSettled.map((row) => row.text), rowsWithoutCount: without.map((row) => row.text), passed: true });
-        process.stdout.write(`PASS ${name}: no header counter; rows ${wanted.join(' / ')}; online row inert; released count leaves ${expectedRows.join(' / ')} with no gap\n`);
+        const released = await waitFor(() => readSheetHeader(page), (s) => s.number === null && s.word === null, `${name}: the counter hidden after release`);
+        assert.equal(released.eyebrow?.text, 'ENDLESS', `${name}: the eyebrow left with the counter`);
+        assert.equal(released.onlineWords, 0, `${name}: an online text is still visible after release`);
+        report.checks.push({ name, rows: rows.map((row) => row.text), counter: `${sheet.number.text} ${sheet.word.text}`, passed: true });
+        process.stdout.write(`PASS ${name}: no counter on the main screen or in the dropdown (${expectedRows.join(' / ')}); Leaderboard header ENDLESS + one "7 online", in-place "1.2k", hidden on release\n`);
       } finally { await context.close(); }
     }
     report.passed = true;

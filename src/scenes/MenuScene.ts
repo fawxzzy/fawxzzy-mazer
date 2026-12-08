@@ -408,6 +408,7 @@ import {
 } from '../legacy-runtime/legacyAccountActionHandoff';
 import { MENU_DROPDOWN_ACCENT, MENU_DROPDOWN_FOREGROUND, drawMenuBurgerGlyph } from '../render/menuDropdownArt';
 import { drawPresenceDot } from '../render/presenceCounterView';
+import { LeaderboardOnlineCounterView, paintLeaderboardModeHeader, type LeaderboardSheetHeaderHost } from '../render/leaderboardSheetHeaderView';
 import {
   ensureMenuPlayLabelGlowTexture,
   resolveMenuPlayLabelAttention,
@@ -427,7 +428,6 @@ import {
   type LegacyUsernameRename
 } from '../legacy-runtime/legacyAccountUsernameState';
 import { LegacyPresenceController } from '../legacy-runtime/legacyPresenceController';
-import { formatOnline } from '../legacy-runtime/legacyPresenceContract';
 import { resolveBoardWallFillRect } from '../render/boardWallFill';
 import {
   LEGACY_UI_COMPACT_BREAKPOINT,
@@ -1834,8 +1834,8 @@ export class MenuScene extends Phaser.Scene {
   private authGateLocked = false;
   // MAZER-UI-024: menu "online now" counter (legacyPresenceController.ts). No session while signed out.
   private readonly presence = new LegacyPresenceController({ now: () => this.time.now });
-  // The "<n> online" text of the main-menu dropdown's last row (null = no row); the UI rebuilds when it changes.
-  private onlineRowText: string | null = null;
+  // The ONE "<n> online" counter, on the Leaderboard sheet header (2026-12-08); null while that sheet is not built.
+  private leaderboardOnlineCounter: LeaderboardOnlineCounterView | null = null;
   // MAZER-PWA-009: whether the main menu shows the gold "Update ready" row and the Menu badge (legacyUpdateReady.ts).
   private menuUpdateReadyShown = false;
   private guestPlayGranted = false;
@@ -10262,31 +10262,23 @@ export class MenuScene extends Phaser.Scene {
     }
   }
 
-  // MAZER-UI-024: presence runs only while signed in (menu or play); the counter redraws only on change.
+  // MAZER-UI-024: presence runs only while signed in (menu or play), whatever is open, so the count is known before
+  // the Leaderboard sheet opens. Zac 2026-12-08: the one counter lives on that sheet's header (no Menu row any more)
+  // and repaints IN PLACE here: never a UI rebuild for a count step (it would tear down the list's scroll gesture).
   private tickLegacyPresence(time: number): void {
     this.presence.setSignedIn(this.authSnapshot.status === 'authenticated');
-    // Zac 2026-12-03: the counter no longer has a header spot. It is the LAST row of the main-menu dropdown, part of the
-    // rebuilt UI, so the UI rebuilds when its text changes (the dot's pulse is the dropdown row's own frame update).
-    // Only on the plain menu: with an overlay open (options, auth, leaderboard, mode-select) a rebuild would tear down a
-    // slider drag or a scroll mid-gesture. The text is still stored, and closeOverlay() rebuilds with the latest value.
-    if (this.mode === 'menu') {
-      const text = this.resolveOnlineRowText(time);
-      if (text !== this.onlineRowText) {
-        this.onlineRowText = text;
-        if (this.overlay === 'none') {
-          this.uiDirty = true;
-        }
-      }
-    }
+    this.refreshLegacyLeaderboardOnlineCounter(time);
   }
 
-  /** The live count text the dropdown shows (null while signed out, idle or unknown: no row, no gap). */
-  private resolveOnlineRowText(time: number): string | null {
-    if (!this.presence.isActive()) {
-      return null;
+  private refreshLegacyLeaderboardOnlineCounter(time: number): void {
+    const counter = this.leaderboardOnlineCounter;
+    if (counter === null) {
+      return;
     }
-    const frame = this.presence.frame(time, this.prefersLegacyReducedMotion());
-    return frame.visible && frame.value !== null ? formatOnline(frame.value) : null;
+    const reducedMotion = this.prefersLegacyReducedMotion();
+    if (this.overlay !== 'leaderboard' || !counter.refresh(this.presence.frame(time, reducedMotion), time, reducedMotion)) {
+      this.leaderboardOnlineCounter = null;
+    }
   }
 
   private resolveLegacyPlayElapsedMs(): number {
@@ -12707,7 +12699,7 @@ export class MenuScene extends Phaser.Scene {
         return;
       }
       case 'online-count': {
-        // The "<n> online" Menu row's own live dot (src/render/presenceCounterView.ts drawPresenceDot), frozen lit.
+        // The Leaderboard header counter's own live dot (src/render/presenceCounterView.ts drawPresenceDot), frozen lit.
         drawPresenceDot(graphics, LEGACY_PRESENCE_CHIP_FILL, centerX, centerY, Math.max(3, Math.round(badgeRadius * 0.34)), 1, true);
         return;
       }
@@ -13080,8 +13072,16 @@ export class MenuScene extends Phaser.Scene {
       plan.stateBlock?.action != null ? 'secondary' : 'primary'
     ));
 
-    if (plan.modeTabs !== null) {
-      this.paintLegacyLeaderboardModeTabs(plan.modeTabs);
+    // Header block (2026-12-08): ENDLESS eyebrow + meaning line left, the one online counter right (render module).
+    this.leaderboardOnlineCounter = null;
+    if (plan.modeHeader !== null) {
+      const host = this.resolveLegacyLeaderboardHeaderHost();
+      const colors = this.resolveLegacyLeaderboardHeaderColors();
+      paintLeaderboardModeHeader(host, plan.modeHeader, colors);
+      if (plan.online !== null) {
+        this.leaderboardOnlineCounter = LeaderboardOnlineCounterView.create(host, plan.online, colors);
+        this.refreshLegacyLeaderboardOnlineCounter(this.time.now);
+      }
     }
 
     const list = plan.list;
@@ -13113,17 +13113,23 @@ export class MenuScene extends Phaser.Scene {
     }
   }
 
-  // Per-mode tab strip (lane L11): display-only chips, one per registered mode (Endless today).
-  private paintLegacyLeaderboardModeTabs(tabs: NonNullable<LegacyLeaderboardOverlayPlan['modeTabs']>): void {
-    const material = cyberArcadeMaterial;
-    for (const tab of tabs) {
-      const color = tab.selected ? material.rail.mint : material.rail.muted;
-      this.overlayGraphics.fillStyle(color, tab.selected ? 0.14 : 0.06);
-      this.overlayGraphics.fillRoundedRect(tab.left, tab.top, tab.width, tab.height, tab.height / 2);
-      this.overlayGraphics.lineStyle(1, color, tab.selected ? 0.7 : 0.3);
-      this.overlayGraphics.strokeRoundedRect(tab.left + 0.5, tab.top + 0.5, tab.width - 1, tab.height - 1, (tab.height - 1) / 2);
-      this.addLegacyLeaderboardText(tab.left + (tab.width / 2), tab.top + (tab.height / 2), tab.label, color, 13, 0.5, tab.width - 8, { bold: tab.selected });
-    }
+  private resolveLegacyLeaderboardHeaderHost(): LeaderboardSheetHeaderHost {
+    return {
+      addGraphics: () => {
+        const graphics = this.add.graphics();
+        this.uiGraphics.push(graphics);
+        return graphics;
+      },
+      addText: (x, y, text, color, fontSize, originX, maxWidth, options = {}) => (
+        this.addLegacyLeaderboardText(x, y, text, color, fontSize, originX, maxWidth, options)
+      ),
+      textPadX: 8
+    };
+  }
+
+  private resolveLegacyLeaderboardHeaderColors(): Parameters<typeof paintLeaderboardModeHeader>[2] {
+    const rail = cyberArcadeMaterial.rail;
+    return { caption: rail.muted, dot: LEGACY_PRESENCE_CHIP_FILL, eyebrow: rail.mint, number: rail.white, word: rail.muted };
   }
 
   private paintLegacyLeaderboardColumnHeader(
@@ -14633,7 +14639,6 @@ export class MenuScene extends Phaser.Scene {
     });
     const items = buildLegacyMenuRows('main', {
       helpAvailable: this.helpLauncher.isEnabled(),
-      onlineText: this.onlineRowText,
       profileAvailable: this.authSnapshot.status !== 'unavailable',
       soundEnabled: this.settings.soundEnabled,
       updateReady: this.menuUpdateReadyShown

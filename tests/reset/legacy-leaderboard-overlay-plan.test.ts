@@ -12,6 +12,11 @@ import {
   buildLegacyLeaderboardViewModel,
   type LegacyLeaderboardViewState
 } from '../../src/legacy-runtime/legacyLeaderboardView';
+import {
+  LEGACY_LEADERBOARD_ONLINE_WORD_GAP_PX,
+  layoutLegacyLeaderboardOnlineCounter,
+  resolveLegacyLeaderboardOnlineDisplay
+} from '../../src/legacy-runtime/legacyLeaderboardOnlineCounter';
 import { buildLegacySettingsSheetPlan, LEGACY_SETTINGS_SIZES } from '../../src/legacy-runtime/legacySettingsSheetPlan';
 import { LEGACY_UI_MIN_TOUCH_TARGET } from '../../src/legacy-runtime/legacyUiStandards';
 
@@ -218,5 +223,99 @@ describe('leaderboard plan: specifics', () => {
     const plan = buildLegacyLeaderboardOverlayPlan(view, 390, 844, { bottom: 34, top: 47 });
     expect(plan.panel.top).toBeGreaterThanOrEqual(47);
     expect(plan.card.top + plan.card.height).toBeLessThanOrEqual(844 - 34);
+  });
+});
+
+// Zac's picks 1B + 2B (2026-12-08): the header block under the exit row and the ONE online counter on its right.
+describe('leaderboard plan: header block and online counter', () => {
+  const planFor = (patch: Partial<LegacyLeaderboardViewState>, width = 390, height = 844) => (
+    buildLegacyLeaderboardOverlayPlan(buildLegacyLeaderboardViewModel(baseState(patch)), width, height)
+  );
+
+  test('view model: the header is on every board body; the counter only on a loaded board', () => {
+    for (const [label, patch] of SHAPES) {
+      const view = buildLegacyLeaderboardViewModel(baseState(patch));
+      const board = label !== 'signed out' && label !== 'needs username';
+      expect(view.modeHeader !== null, label).toBe(board);
+      expect(view.showsOnlineCount, label).toBe(label.startsWith('ready'));
+    }
+    expect(buildLegacyLeaderboardViewModel(baseState()).modeHeader).toEqual({
+      accessibilityLabel: 'Endless leaderboard: highest level reached',
+      caption: 'Highest level reached',
+      eyebrow: 'ENDLESS'
+    });
+  });
+
+  test('sizes: bold 12 px eyebrow with letter-spacing 2 and a 12 px meaning line under it', () => {
+    const z = LEGACY_LEADERBOARD_SHEET_SIZES;
+    expect([z.modeEyebrowFontSize, z.modeEyebrowLetterSpacing, z.modeCaptionFontSize, z.onlineFontSize]).toEqual([12, 2, 12, 12]);
+    const header = planFor({}).modeHeader!;
+    expect(header.eyebrow).toMatchObject({ fontSize: 12, letterSpacing: 2, text: 'ENDLESS' });
+    expect(header.caption).toMatchObject({ fontSize: 12, text: 'Highest level reached' });
+    expect(header.rect.height).toBe(z.modeEyebrowHeight + z.modeCaptionHeight);
+  });
+
+  test.each(LEGACY_LEADERBOARD_PLAN_VIEWPORTS)('$width x $height: counter right-aligned to the card inner edge on the eyebrow line, clear of the eyebrow', ({ width, height }) => {
+    const plan = planFor({}, width, height);
+    const header = plan.modeHeader!;
+    const online = plan.online!;
+    const z = LEGACY_LEADERBOARD_SHEET_SIZES;
+    expect(online.right).toBe(header.rect.left + header.rect.width);
+    expect(online.right).toBeLessThanOrEqual(plan.card.left + plan.card.width - plan.cardPadding + 0.5);
+    expect(online.centerY).toBe(header.eyebrow.centerY);
+    // The eyebrow's room stops a gap short of the counter's reserved width.
+    expect(header.eyebrow.left + header.eyebrow.maxWidth).toBeLessThanOrEqual(online.right - online.maxWidth - z.onlineGap);
+    // The meaning line runs the full inner width (the counter is on the line above it).
+    expect(header.caption.maxWidth).toBe(header.rect.width);
+    expect(Number.isInteger(online.right) && Number.isInteger(online.centerY)).toBe(true);
+    expect(overlaps(header.rect, plan.exit)).toBe(false);
+  });
+
+  test('no counter slot on loading, empty, error, offline, signed-out or username-gate bodies', () => {
+    for (const [label, patch] of SHAPES.filter(([l]) => !l.startsWith('ready'))) {
+      expect(planFor(patch).online, label).toBeNull();
+    }
+    // Without a counter the eyebrow may use the whole inner width.
+    const loading = planFor({ status: 'loading' }).modeHeader!;
+    expect(loading.eyebrow.maxWidth).toBe(loading.rect.width);
+  });
+
+  test('the counter is identical for every mode tab: its slot depends on no mode field', () => {
+    const plan = planFor({});
+    expect(Object.keys(plan.online!).sort()).toEqual(['centerY', 'fontSize', 'maxWidth', 'right']);
+  });
+});
+
+describe('leaderboard online counter (legacyLeaderboardOnlineCounter.ts)', () => {
+  test('shows nothing unless the presence frame is visible with a count of at least 1 (never 0, never unknown)', () => {
+    expect(resolveLegacyLeaderboardOnlineDisplay({ alpha: 1, value: 7, visible: true })).toEqual({ alpha: 1, countText: '7', visible: true });
+    expect(resolveLegacyLeaderboardOnlineDisplay({ alpha: 1, value: 1234, visible: true }).countText).toBe('1.2k');
+    expect(resolveLegacyLeaderboardOnlineDisplay({ alpha: 1, value: 9999, visible: true }).countText).toBe('9.9k');
+    expect(resolveLegacyLeaderboardOnlineDisplay({ alpha: 0.4, value: 7, visible: true }).alpha).toBe(0.4);
+    for (const frame of [
+      { alpha: 1, value: 0, visible: true },
+      { alpha: 1, value: null, visible: true },
+      { alpha: 1, value: 7, visible: false },
+      { alpha: 0, value: 7, visible: true }
+    ]) {
+      expect(resolveLegacyLeaderboardOnlineDisplay(frame), JSON.stringify(frame)).toEqual({ alpha: 0, countText: null, visible: false });
+    }
+  });
+
+  test('layout: dot, number, word end exactly at the right edge on whole px', () => {
+    const layout = layoutLegacyLeaderboardOnlineCounter({ centerY: 120, maxWidth: 96, numberWidth: 7.4, right: 358, wordWidth: 36.2 });
+    expect(layout.right).toBe(358);
+    expect(Number.isInteger(layout.left) && Number.isInteger(layout.numberLeft) && Number.isInteger(layout.wordLeft!)).toBe(true);
+    expect(layout.dot.centerX).toBe(layout.left + 4);
+    expect(layout.numberLeft).toBe(layout.left + 8 + 7);
+    expect(layout.wordLeft).toBe(Math.round(layout.numberLeft + 7.4 + LEGACY_LEADERBOARD_ONLINE_WORD_GAP_PX));
+    expect(Math.abs((layout.wordLeft! + 36.2) - 358)).toBeLessThanOrEqual(1);
+    expect(layout.dot.centerY).toBe(120);
+  });
+
+  test('layout: a group wider than its reserve drops the word, never grows left past the reserve', () => {
+    const layout = layoutLegacyLeaderboardOnlineCounter({ centerY: 0, maxWidth: 60, numberWidth: 30, right: 300, wordWidth: 36 });
+    expect(layout.wordLeft).toBeNull();
+    expect(300 - layout.left).toBeLessThanOrEqual(60);
   });
 });
