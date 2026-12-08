@@ -34,7 +34,7 @@
   display: grid;
   font-family: var(--mazer-token-font-ui, "Space Grotesk", ui-sans-serif, system-ui, sans-serif);
   gap: var(--mazer-token-spacing-12, 12px);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   max-height: 100%;
   max-width: 380px;
   padding: var(--mazer-token-spacing-16, 16px);
@@ -81,12 +81,48 @@
   gap: var(--mazer-token-spacing-12, 12px);
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 3px;
   margin: -3px;
 }
 
 .mazer-mail__body > * {
   min-width: 0;
+}
+
+.mazer-mail__footer {
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+  position: relative;
+}
+
+.mazer-mail__footer[hidden] {
+  display: none;
+}
+
+/* A faint edge above the fixed action row while more content is below the fold. */
+.mazer-mail__footer::before {
+  background: linear-gradient(to bottom, transparent, var(--mazer-token-color-bg-canvas));
+  content: "";
+  height: 18px;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: -22px;
+  transition: opacity 160ms ease;
+}
+
+.mazer-mail[data-more="1"] .mazer-mail__footer::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mazer-mail__footer::before {
+    transition: none;
+  }
 }
 
 .mazer-mail__notice-slot {

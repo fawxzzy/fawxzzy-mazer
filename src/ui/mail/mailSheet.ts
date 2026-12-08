@@ -49,6 +49,9 @@ export interface MailSheetHandle {
 
 export type MailLabStep = 'inbox' | 'update' | 'compose' | 'compose-cant' | 'suggest' | 'receipt' | 'thread';
 
+/** The inbox shows the newest few rows; older ones come with the real catalog source (the body scrolls either way). */
+const MAIL_INBOX_VISIBLE = 3;
+
 const el = <K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
   const node = doc.createElement(tag);
   if (className) node.className = className;
@@ -105,10 +108,17 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
   const body = el(doc, 'div', 'mazer-mail__body');
   const noticeSlot = el(doc, 'div', 'mazer-mail__notice-slot');
   noticeSlot.setAttribute('aria-live', 'polite');
-  root.append(head, body, noticeSlot);
+  // The action row (primary + Back) lives OUTSIDE the scrolling body, so the controls never depend on scroll position.
+  const footer = el(doc, 'div', 'mazer-mail__footer');
+  root.append(head, body, footer, noticeSlot);
+  const updateMore = (): void => {
+    root.dataset.more = body.scrollHeight - body.scrollTop - body.clientHeight > 4 ? '1' : '0';
+  };
+  body.addEventListener('scroll', updateMore, { passive: true });
 
   // Compose is built once and only shown/hidden, so typing never loses focus or text when a suggestion comes and goes.
   const compose = el(doc, 'form', 'mazer-mail__compose');
+  compose.id = `${prefix}-compose`;
   compose.noValidate = true;
   const composeLede = el(doc, 'p', 'mazer-mail__lede');
   const emailField = createMazerField({
@@ -136,6 +146,7 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
   messageField.append(messageLabel, textarea);
   const sendButton = createMazerButton({ className: 'mazer-mail__send', label: MAIL_COPY.send, tone: 'primary' }, doc);
   sendButton.type = 'submit';
+  sendButton.setAttribute('form', `${prefix}-compose`);
   const composeBack = createMazerButton({
     className: 'mazer-mail__back',
     label: MAIL_COPY.back,
@@ -248,7 +259,7 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     if (items.length === 0) {
       list.append(el(doc, 'p', 'mazer-mail__empty', MAIL_COPY.emptyInbox));
     } else {
-      items.forEach((item) => list.append(renderItem(item)));
+      items.slice(0, MAIL_INBOX_VISIBLE).forEach((item) => list.append(renderItem(item)));
     }
     const ask = button(MAIL_COPY.askHelp, 'primary', 'mazer-mail__ask', () => { openCompose(variant); });
     return [list, ask];
@@ -362,6 +373,8 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     const actions = el(doc, 'div', 'mazer-mail__actions');
     const send = button(resolved ? MAIL_COPY.replyReopen : MAIL_COPY.replySend, 'primary', 'mazer-mail__reply-send', () => { void sendReply(thread.caseId); });
     send.type = 'submit';
+    form.id = `${prefix}-reply-form`;
+    send.setAttribute('form', form.id);
     actions.append(send, button(MAIL_COPY.back, 'quiet', 'mazer-mail__back', () => { void goInbox(); }));
     form.append(field);
     if (resolved) form.append(el(doc, 'p', 'mazer-mail__privacy', MAIL_COPY.replyHintResolved));
@@ -384,6 +397,7 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     kicker.textContent = TITLES[view].kicker;
     title.textContent = TITLES[view].title;
     body.replaceChildren();
+    footer.replaceChildren();
     if (view === 'compose') {
       const model = resolveMailComposeModel({ email, message, variant });
       composeLede.textContent = model.lede;
@@ -396,6 +410,7 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
       if (textarea.value !== message) textarea.value = message;
       if (emailField.input.value !== email) emailField.input.value = email;
       body.append(compose);
+      footer.append(composeActions);
     } else if (view === 'inbox') {
       body.append(...renderInbox());
     } else if (view === 'update') {
@@ -407,7 +422,15 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     } else {
       body.append(...renderThread());
     }
+    // Pull the action row (or the inbox's Ask button) out of the scrolling body into the fixed footer.
+    if (view !== 'compose') {
+      const fixed = body.querySelector('.mazer-mail__actions, .mazer-mail__ask');
+      if (fixed !== null) footer.append(fixed);
+    }
+    footer.hidden = footer.childElementCount === 0;
     body.scrollTop = 0;
+    updateMore();
+    doc.defaultView?.requestAnimationFrame(updateMore);
   }
 
   function go(next: MailView): void {
