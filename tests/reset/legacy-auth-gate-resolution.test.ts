@@ -105,10 +105,13 @@ describe('auth gate resolution: MenuScene wiring', () => {
     expect(scene).toContain('if (authGateInitialState.locked) {\n      this.authGateLocked = true;\n      this.pendingAuthGateTransition = true;');
   });
 
-  test('the cover text is chosen by resolveLegacyAuthLoadingCopy, not a constant', () => {
+  test('the cover text is chosen by resolveLegacyAuthLoadingCopy (through the label latch), not a constant', () => {
     const start = scene.indexOf('  private syncLegacyAuthGateLoadingScreen(time: number): void {');
-    const body = scene.slice(start, start + 3200);
-    expect(body).toContain('this.authGateLoadingText.setText(resolveLegacyAuthLoadingCopy({');
+    const body = scene.slice(start, start + 4200);
+    // The fresh copy still comes from the resolver; the latch only stops it changing while the cover is up
+    // (tests/render/app-loader-handoff-continuity.test.ts).
+    expect(body).toContain('this.authGateLoadingText.setText(resolveLatchedLoaderLabel(this.loaderLabelLatch, {');
+    expect(body).toContain('freshLabel: resolveLegacyAuthLoadingCopy({');
     expect(body).toContain('hasSession: this.authGateHasSessionEvidence');
   });
 });

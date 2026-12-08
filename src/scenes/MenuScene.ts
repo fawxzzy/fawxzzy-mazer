@@ -68,7 +68,8 @@ import {
 import { resolveTrailTailFeather, resolveTrailTailTrim } from '../render/trailLengthLimit';
 import { alignBoundsToWholePixels, alignCameraToWholePixels } from '../render/pixelAlignment';
 import { AppLoaderOverlay } from '../render/appLoaderOverlay';
-import { isMazerBootSplashPresent } from '../boot/bootSplash';
+import { isMazerBootSplashPresent, readMazerBootSplashMessage } from '../boot/bootSplash';
+import { createLoaderLabelLatch, resolveLatchedLoaderLabel } from '../render/appLoaderLabel';
 import { resolveUiTransitionPlan, type UiTransitionKind } from '../render/uiTransition';
 import { UiTransitionGhost } from '../render/uiTransitionGhost';
 import { UiEntranceDriver } from '../render/uiEntranceDriver';
@@ -1851,6 +1852,9 @@ export class MenuScene extends Phaser.Scene {
   private authGateLoadingBlocker: Phaser.GameObjects.Rectangle | null = null;
   // MAZER-VIS-039: the one app loader (icon, ring, fade in/out) behind the `Signing you in…` cover (src/render/appLoader.ts).
   private appLoader: AppLoaderOverlay | null = null;
+  // The cover's label never changes while it is up, and a cover that starts over the HTML splash copies the splash's text
+  // (otherwise "Opening Mazer…" and "Signing in…" cross-faded at the hand-off; src/render/appLoaderLabel.ts).
+  private readonly loaderLabelLatch = createLoaderLabelLatch();
   // Same deferred-to-update() pattern as pendingBootPlayStart above, for
   // the same reason -- applyLegacyAuthSnapshot can run synchronously mid-
   // create() (the runtime auth fixture resolves immediately), before
@@ -15832,14 +15836,17 @@ export class MenuScene extends Phaser.Scene {
     // The cover is the shared app loader: it fades in (never pops), holds, and fades out over the live scene. While the
     // HTML boot splash is still up the cover starts opaque so the splash fades out over an identical frame.
     // MAZER-PERF-009: the cover also stays up while the direct-to-play start waits for its worker-built maze.
+    const loaderWaiting = this.authGateAwaitingResolution || this.bootPlayMazeHold.waiting;
     const loaderAlpha = this.appLoader?.sync(
-      this.authGateAwaitingResolution || this.bootPlayMazeHold.waiting,
+      loaderWaiting,
       time,
       this.prefersLegacyReducedMotion(),
       this.layout.width,
       this.layout.height,
       isMazerBootSplashPresent()
     ) ?? 0;
+    const coverInUse = loaderWaiting || loaderAlpha > 0;
+    const splashLabel = coverInUse && isMazerBootSplashPresent() ? readMazerBootSplashMessage() : null;
     if (!this.authGateAwaitingResolution) {
       if (this.authGateLoadingBlocker !== null) {
         this.authGateLoadingBlocker.destroy();
@@ -15849,7 +15856,11 @@ export class MenuScene extends Phaser.Scene {
         // MAZER-PERF-009: held for the worker-built maze, auth is already resolved: neutral label, centred under the icon.
         const holdLayout = this.appLoader?.currentLayout;
         this.authGateLoadingText
-          .setText(resolveLegacyAuthLoadingCopy({ awaitingResolution: false, callbackInProgress: false, hasSession: false }))
+          .setText(resolveLatchedLoaderLabel(this.loaderLabelLatch, {
+            coverInUse,
+            splashLabel,
+            freshLabel: resolveLegacyAuthLoadingCopy({ awaitingResolution: false, callbackInProgress: false, hasSession: false })
+          }))
           .setPosition(
             Math.round(holdLayout?.centreX ?? this.layout.width / 2),
             Math.round(holdLayout?.labelCentreY ?? this.layout.height / 2)
@@ -15871,10 +15882,14 @@ export class MenuScene extends Phaser.Scene {
       this.authGateLoadingBlocker.setSize(width, height);
     }
 
-    this.authGateLoadingText.setText(resolveLegacyAuthLoadingCopy({
-      awaitingResolution: this.authGateAwaitingResolution,
-      callbackInProgress: false,
-      hasSession: this.authGateHasSessionEvidence
+    this.authGateLoadingText.setText(resolveLatchedLoaderLabel(this.loaderLabelLatch, {
+      coverInUse,
+      splashLabel,
+      freshLabel: resolveLegacyAuthLoadingCopy({
+        awaitingResolution: this.authGateAwaitingResolution,
+        callbackInProgress: false,
+        hasSession: this.authGateHasSessionEvidence
+      })
     }));
     const loaderLayout = this.appLoader?.currentLayout;
     this.authGateLoadingText.setPosition(
