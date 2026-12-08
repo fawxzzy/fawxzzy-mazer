@@ -414,6 +414,37 @@ export interface ResolvedBoardTileStyle {
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
+/** One chip slice of a dock: where it starts along the dock (from the board edge), how long it is, and its fade. */
+export interface BoardDockSlice {
+  readonly offset: number;
+  readonly length: number;
+  readonly alpha: number;
+}
+
+/**
+ * The chip slices of a dock `dockLength` long, exactly as the board paints them (boardTileBake.ts paintChipDocks) and
+ * as the Guide's Wrap icon paints them (mechanicIcons.ts): a slice every `sliceLength` + `gap`, at most `sliceCount`,
+ * the last one clipped to the dock, none shorter than 3 px, fading by `alphas`. Pure: the one place this rule lives.
+ */
+export const planBoardDockSlices = (
+  spec: Pick<ResolvedBoardTileStyle['dock'], 'sliceCount' | 'sliceLength' | 'gap' | 'alphas'>,
+  dockLength: number
+): readonly BoardDockSlice[] => {
+  const slices: BoardDockSlice[] = [];
+  let pos = 0;
+  let i = 0;
+  while (pos < dockLength - 2 && i < spec.sliceCount) {
+    const length = Math.min(spec.sliceLength, dockLength - pos);
+    if (length < 3) {
+      break;
+    }
+    slices.push({ offset: pos, length, alpha: spec.alphas[i] ?? spec.alphas[spec.alphas.length - 1]! });
+    pos += length + spec.gap;
+    i += 1;
+  }
+  return slices;
+};
+
 export const resolveBoardTileStyle = (
   style: BoardTileStyleId,
   tileSize: number,

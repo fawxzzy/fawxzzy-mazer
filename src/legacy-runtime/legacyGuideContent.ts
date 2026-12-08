@@ -178,7 +178,7 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
     heading: 'Wrap',
     icon: {
       badge: 'circle',
-      boardDraw: { module: 'src/render/chipTileGraphics.ts', symbol: 'drawChipCell' },
+      boardDraw: { module: 'src/render/boardTileStyle.ts', symbol: 'planBoardDockSlices' },
       chipDraw: null,
       glyph: 'wrap-dock',
       lane: null,
