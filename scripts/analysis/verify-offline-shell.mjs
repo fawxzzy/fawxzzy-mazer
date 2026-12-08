@@ -785,6 +785,25 @@ const main = async () => {
   process.exitCode = summary.pass ? 0 : 1;
 };
 
+// Shared with scripts/analysis/verify-update-path.mjs (MAZER-PWA-010), which reuses the same two-build pipeline,
+// Vercel-like static server and standalone-context helpers instead of copying them.
+export {
+  PROOF_HOSTNAME,
+  MENU_PATH,
+  CONTENT_TYPES,
+  buildVersion,
+  startServer,
+  newContext,
+  attachRequestLog,
+  sleep,
+  pollPage,
+  gameReady,
+  playReady,
+  readServiceWorkerState,
+  readCacheStorage,
+  publicOrigin
+};
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   main().catch((error) => {
     console.error(error);
