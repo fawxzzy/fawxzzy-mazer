@@ -2639,6 +2639,8 @@ export class MenuScene extends Phaser.Scene {
       // Shards (H8): gems, cage ring, gather and coach ring, under the crisp cast. Flag on only.
       ...(this.shards ? this.shards.boardObjects : []),
       this.boardDynamicGraphics,
+      // The locked-end padlock (lockedPadlock.ts) paints over the end star the markers just drew. Flag on only.
+      ...(this.shards ? this.shards.boardTopObjects : []),
       this.titleGraphics
     ]);
     this.overlayGraphics = this.add.graphics();

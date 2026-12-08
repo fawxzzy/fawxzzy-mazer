@@ -3,9 +3,10 @@
  * play board. Built only while the hazard layer is on; the scene keeps `null` otherwise.
  *
  *  - Board (`boardGraphics`, a child of the board zoom container under the crisp cast): the sharp gems
- *    in order (next breathes and sends out the mini ping, later ones dimmer), the collect pop, the dotted
- *    cage ring that turns round the still, dimmed end star, the inward star ping, the unlock gather and
- *    the burst. Every shard material is painted in the one shard tone of the frame (resolveShardTone).
+ *    in order (next breathes and sends out the mini ping, later ones dimmer), the collect pop, the unlock
+ *    gather and the burst. Every shard material is painted in the one shard tone of the frame (resolveShardTone).
+ *  - Lock (`lockGraphics`, above the end star): the padlock over the still, dimmed locked end star
+ *    (lockedPadlock.ts). Its own layer because the end star is painted after `boardGraphics`.
  *  - HUD (2026-12-01 redesign, Zac: the old chip "is definitely blocking things"; 2026-12-01: numbers back, solid
  *    outlines, moved under the Menu button): a small pill hung under the trailing Menu button, right edges aligned.
  *    One slot per key, filled when taken, a solid outline in the tone while missing, then the taken/total count
@@ -20,29 +21,26 @@
  */
 import Phaser from 'phaser';
 import { centerOfCell } from './boardTileBake';
-import { boardMaterial, mixColor } from './boardTileStyle';
+import { mixColor } from './boardTileStyle';
 import { KEY_LOOK, resolveKeyGlowPulse, resolveKeyLook, resolveKeyPower, resolveKeySonar, type KeyLookSet } from './keyLook';
+import { drawLockedPadlock } from './lockedPadlock';
 import { MOTION_DURATION_MS } from './motionScale';
 import { resolveStarPoints } from './endpointTileSkins';
 import { getTypeScaleStep, resolveTypeFaceStack } from './typeScale';
 import { designTokens, phaserMaterialAliases } from '../theme/tokens';
 import { resolveShardGlyphVariant } from './shardGlyphVariant';
 import {
-  drawShardCageRing,
   drawShardGem,
   drawShardGemOutline,
-  resolveShardCageDotRadius,
   resolveShardBoardGlyph,
   resolveShardBoardPingScale,
   resolveShardBreathScale,
-  resolveShardCageRotation,
   resolveShardCollectPop,
   resolveShardGatherFlight,
   resolveShardGoalVisual,
   resolveShardHudFade,
   resolveShardHudFadeEndMs,
   resolveShardHudModel,
-  resolveShardInwardPing,
   resolveShardPing,
   resolveShardTone,
   SHARD_LOOK,
@@ -167,6 +165,8 @@ export const resolveShardHudAlpha = (rect: ShardHudRect, keepClear: readonly Sha
 
 export class ShardSceneLayer {
   readonly boardGraphics: Phaser.GameObjects.Graphics;
+  /** Painted ABOVE the end star (the scene adds it after the crisp cast): the locked-end padlock (lockedPadlock.ts). */
+  readonly lockGraphics: Phaser.GameObjects.Graphics;
   private readonly hudGraphics: Phaser.GameObjects.Graphics;
   private readonly counterText: Phaser.GameObjects.Text;
   private unlockAtMs: number | null = null;
@@ -175,6 +175,7 @@ export class ShardSceneLayer {
 
   constructor(scene: Phaser.Scene, options: ShardSceneLayerOptions) {
     this.boardGraphics = scene.add.graphics();
+    this.lockGraphics = scene.add.graphics();
     this.hudGraphics = scene.add.graphics().setDepth(options.depth).setScrollFactor(0);
     this.counterText = scene.add.text(0, 0, '', {
       color: CSS['text.primary'],
@@ -225,11 +226,14 @@ export class ShardSceneLayer {
   drawBoard(source: ShardLayerSource | null, layout: ShardBoardLayout, goal: ShardPoint, nowMs: number, reducedMotion: boolean): void {
     const g = this.boardGraphics;
     g.clear();
+    this.lockGraphics.clear();
     if (source === null || !source.active || layout.alpha <= 0 || layout.tileSize <= 0) {
       g.setVisible(false);
+      this.lockGraphics.setVisible(false);
       return;
     }
     g.setVisible(true);
+    this.lockGraphics.setVisible(true);
     const tile = layout.tileSize;
     const centre = (x: number, y: number): ShardPoint => {
       const [cx, cy] = centerOfCell({ x, y }, tile, layout.backingScale, layout.originX, layout.originY);
@@ -271,23 +275,18 @@ export class ShardSceneLayer {
     }
     const star = centre(goal.x, goal.y);
     const visual = resolveShardGoalVisual(this.unlockAtMs, nowMs, source.count, reducedMotion);
-    if (visual.cageAlpha > 0) {
-      const rotation = resolveShardCageRotation(nowMs, reducedMotion);
-      const radius = tile * SHARD_LOOK.cage.radiusOfTile * (visual.phase === 'burst' && visual.burst !== null ? 1 + (visual.burst * 0.25) : 1);
-      this.drawDottedRing(star, radius, SHARD_LOOK.cage.dots, tile, rotation, tone, fade * SHARD_LOOK.cage.alpha * visual.cageAlpha);
-    }
-    if (visual.phase === 'locked') {
-      const ping = resolveShardInwardPing(nowMs, tile, reducedMotion);
-      if (ping !== null) {
-        const pts = resolveStarPoints(star.x, star.y, ping.radius, ping.radius * SHARD_LOOK.inwardPing.innerShare, 5, 0);
-        g.lineStyle(SHARD_LOOK.inwardPing.strokeCss, boardMaterial.goal, fade * ping.alpha);
-        g.beginPath();
-        g.moveTo(pts[0]!, pts[1]!);
-        for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i]!, pts[i + 1]!);
-        g.closePath();
-        g.strokePath();
-      }
-    }
+    // The locked end tile is a padlock over the dimmed star (lockedPadlock.ts): no ring, no turn, no inward ping. It sits OVER
+    // the star, which is painted after boardGraphics, so it has its own layer (lockGraphics).
+    drawLockedPadlock(this.lockGraphics, {
+      cx: star.x,
+      cy: star.y,
+      tile,
+      palette: { tone, dark: COLOR['bg.canvas'], light: COLOR['text.primary'] },
+      alpha: fade * visual.cageAlpha,
+      timeMs: nowMs,
+      reducedMotion,
+      burst: visual.phase === 'burst' ? visual.burst : null
+    });
     if (this.unlockAtMs !== null && !reducedMotion) {
       const since = nowMs - this.unlockAtMs;
       const from = this.lastCollectedCell ? centre(this.lastCollectedCell.x, this.lastCollectedCell.y) : star;
@@ -350,10 +349,6 @@ export class ShardSceneLayer {
     }
   }
 
-  private drawDottedRing(c: ShardPoint, radius: number, dots: number, tile: number, rotation: number, color: number, alpha: number): void {
-    drawShardCageRing(this.boardGraphics, c.x, c.y, radius, dots, resolveShardCageDotRadius(tile), rotation, color, alpha);
-  }
-
   private drawBurst(c: ShardPoint, tile: number, t: number, fade: number, tone: number): void {
     const g = this.boardGraphics;
     const k = SHARD_LOOK.burst;
@@ -370,7 +365,7 @@ export class ShardSceneLayer {
     }
     // One flash ring in the shard tone at the star, gone by half-way.
     if (t < 0.5) {
-      g.lineStyle(SHARD_LOOK.inwardPing.strokeCss, tone, alpha * (1 - (t * 2)));
+      g.lineStyle(k.flashStrokeCss, tone, alpha * (1 - (t * 2)));
       g.strokeCircle(c.x, c.y, tile * (0.4 + (t * 0.8)));
     }
   }
@@ -426,6 +421,7 @@ export class ShardSceneLayer {
 
   destroy(): void {
     this.boardGraphics.destroy();
+    this.lockGraphics.destroy();
     this.hudGraphics.destroy();
     this.counterText.destroy();
   }

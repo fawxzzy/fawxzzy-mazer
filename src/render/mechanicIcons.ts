@@ -4,7 +4,7 @@
  * uses for that thing. Nothing here is a copy of board art: a tile is drawChipCell, the goal and start are
  * drawBoardMarkers, the player is drawSparkPlayer, the trail is drawStarDustToGraphics, a wrap is drawEdgeMarker, a
  * switch is drawBleedGatePlan, a shard is drawShardGem, the locked star is drawBoardMarkers dimmed plus
- * drawShardCageRing, and a Pulse Gate is drawHazardGatesToCanvasContext. tests/render/mechanic-icons.test.ts pins each
+ * drawLockedPadlock, and a Pulse Gate is drawHazardGatesToCanvasContext. tests/render/mechanic-icons.test.ts pins each
  * icon's draw calls to a direct call of the board painter, and the Guide rows to these icons.
  *
  * Every icon is frozen (reduced motion, time 0) so it is a still image. Sizes come from the Guide badge: the glyph
@@ -23,7 +23,8 @@ import { drawEdgeMarker } from './edgeMarkers';
 import { HAZARD_GATE_COLOR, drawHazardGatesToCanvasContext } from './hazardGateLayer';
 import { CanvasIconGraphics, createIconLineContext, type IconCanvasTarget, type IconGraphics } from './iconGraphics';
 import { PhaserGraphicsTileContext } from './phaserTileContext';
-import { drawShardCageRing, drawShardGem, resolveShardCageDotRadius, SHARD_LOOK, SHARD_TONE_REST } from './shardLook';
+import { drawLockedPadlock } from './lockedPadlock';
+import { drawShardGem, SHARD_LOOK, SHARD_TONE_REST } from './shardLook';
 import { createSparkFrame, createSparkMaterial, drawSparkPlayer, resolveSparkFrame, resolveSparkMaterial } from './sparkPlayerSkin';
 import { drawStarDustToGraphics, type StarDustSegment } from './starDustTrailCanvas';
 import { resolveIridescentRestingCore } from './trailIridescence';
@@ -282,20 +283,19 @@ const drawShardGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: number, 
   );
 };
 
-/** The locked star: the goal marker dimmed as the board dims it while caged, inside the board's dotted cage ring (shard tone). */
+/** The locked star: the goal marker dimmed as the board dims it while locked, under the board's padlock (shard tone, still). */
 const drawLockedStarGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: number, centerY: number, size: number): void => {
   drawBoardMarkerGlyph(g, env, 'goal', centerX, centerY, size, SHARD_LOOK.cage.lockedStarOpacity);
-  drawShardCageRing(
-    g,
-    centerX,
-    centerY,
-    size * SHARD_LOOK.cage.radiusOfTile,
-    SHARD_LOOK.cage.dots,
-    resolveShardCageDotRadius(size),
-    0,
-    env.shardTone ?? SHARD_TONE_REST,
-    SHARD_LOOK.cage.alpha
-  );
+  drawLockedPadlock(g, {
+    cx: centerX,
+    cy: centerY,
+    tile: size,
+    palette: { tone: env.shardTone ?? SHARD_TONE_REST, dark: phaserMaterialAliases['bg.canvas'], light: phaserMaterialAliases['text.primary'] },
+    alpha: 1,
+    timeMs: 0,
+    reducedMotion: true,
+    burst: null
+  });
 };
 
 /** A Pulse Gate: a chip tile with the board's own gate bars (closed, still), through the line-context adapter. */
