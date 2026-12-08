@@ -366,6 +366,8 @@ const LEGACY_GLYPH_LETTER_PATTERNS: Readonly<Record<string, readonly string[]>> 
   // P, Y and the blank word-space: added for the front-door "TAP TO PLAY" label (MAZER-UI-050).
   P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
   Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+  // V: added for the game-mode selector's "LEVEL n" chip (same 5x7 convention as Y).
+  V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
   ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
   R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
   S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
