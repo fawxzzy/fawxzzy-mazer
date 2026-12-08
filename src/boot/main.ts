@@ -47,6 +47,7 @@ import {
   shouldWarnAboutServiceWorkerError,
   watchServiceWorkerInstallFailure
 } from './serviceWorkerCacheWarning';
+import { installMazerStaleChunkRecovery } from './staleChunkRecovery';
 import { installMazerViewportGeometry, syncMazerGameToViewport } from './viewportGeometry';
 import {
   bindMazerUpdateReadyReload,
@@ -136,7 +137,13 @@ const registerProductionServiceWorker = (): void => {
     resumeUpdate: {
       isVisible: () => document.visibilityState === 'visible',
       addVisibilityListener: (listener) => document.addEventListener('visibilitychange', listener),
-      now: () => Date.now()
+      now: () => Date.now(),
+      // MAZER-PWA-010: more chances to see a new build, all visible-only and 60 s apart (serviceWorkerLifecycle.ts).
+      addPageShowListener: (listener) => window.addEventListener('pageshow', listener),
+      addOnlineListener: (listener) => window.addEventListener('online', listener),
+      setRepeatingTimer: (listener, intervalMs) => {
+        window.setInterval(listener, intervalMs);
+      }
     }
   }, (message) => {
     markMazerBootStatus('service-worker-error', message);
@@ -169,6 +176,23 @@ const registerProductionServiceWorker = (): void => {
           void fetch(url).catch(() => undefined);
         }
       }
+    });
+    // MAZER-PWA-010: once a new worker has claimed this page the old build's on-demand chunks are gone; a failed import
+    // reloads onto the new build from the bare main menu instead of leaving a dead tap (staleChunkRecovery.ts).
+    installMazerStaleChunkRecovery({
+      addImportFailureListener: (listener) => window.addEventListener('vite:preloadError', listener),
+      isOnline: () => navigator.onLine !== false,
+      isSafeToReload: isGameIdleForUpdate,
+      reload: () => (lifecycleReloadNow ?? (() => window.location.reload()))(),
+      markUpdateReady: () => mazerUpdateReady.markReady('stale-chunk'),
+      now: () => Date.now(),
+      storage: (() => {
+        try {
+          return window.sessionStorage;
+        } catch {
+          return null;
+        }
+      })()
     });
   }
 };

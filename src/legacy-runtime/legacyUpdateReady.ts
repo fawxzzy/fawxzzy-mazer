@@ -22,7 +22,8 @@
 import { isLegacyLevelPreviewRoute } from './legacyLevelPreview';
 import type { LegacyOverlayKind, LegacyRuntimeMode } from './legacyOverlayRouting';
 
-export type UpdateReadySource = 'service-worker' | 'lab';
+// 'stale-chunk' (MAZER-PWA-010): an on-demand chunk of this build is gone from the host (src/boot/staleChunkRecovery.ts).
+export type UpdateReadySource = 'service-worker' | 'lab' | 'stale-chunk';
 
 export interface UpdateReadyRuntime {
   /** Loads the new build (window.location.reload in the app). */
