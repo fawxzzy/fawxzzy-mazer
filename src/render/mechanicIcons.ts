@@ -2,7 +2,7 @@
  * Mechanic icons: ONE registry of the little icon images every text surface shows (the in-flow notice / first-time
  * cards, the coach mark pill, the level-1 control hint and the Guide rows), each drawn by the SAME painter the board
  * uses for that thing. Nothing here is a copy of board art: a tile is drawChipCell, the goal and start are
- * drawBoardMarkers, the player is drawSparkPlayer, the trail is drawStarDustToGraphics, a wrap is drawEdgeMarker, a
+ * drawBoardMarkers, the player is drawSparkPlayer, the trail is drawStarDustToGraphics, a wrap is the board's dock (paintChipDocks constants), a
  * switch is drawBleedGatePlan, a shard is drawShardGem, the locked star is drawBoardMarkers dimmed plus
  * drawLockedPadlock, and a Pulse Gate is drawHazardGatesToCanvasContext. tests/render/mechanic-icons.test.ts pins each
  * icon's draw calls to a direct call of the board painter, and the Guide rows to these icons.
@@ -16,10 +16,9 @@ import type Phaser from 'phaser';
 import { drawBoardMarkers } from './boardTileBake';
 import { BLEED_GATE_LIT, drawBleedGatePlan, resolveBleedGateDrawPlan } from './bleedGateRenderer';
 import { BLEED_GATE_PLATE } from './bleedGateTileLook';
-import { DEFAULT_BOARD_TILE_STYLE, boardMaterial, resolveBoardSwatchColors, type BoardTileStyleId } from './boardTileStyle';
+import { BOARD_TILE_GEOMETRY, DEFAULT_BOARD_TILE_STYLE, boardMaterial, resolveBoardSwatchColors, type BoardTileStyleId } from './boardTileStyle';
 import { drawChipCell, resolveChipGridGeometry } from './chipTileGraphics';
 import { cyberArcadeMaterial } from './cyberArcadeMaterial';
-import { drawEdgeMarker } from './edgeMarkers';
 import { HAZARD_GATE_COLOR, drawHazardGatesToCanvasContext } from './hazardGateLayer';
 import { CanvasIconGraphics, createIconLineContext, type IconCanvasTarget, type IconGraphics } from './iconGraphics';
 import { PhaserGraphicsTileContext } from './phaserTileContext';
@@ -249,13 +248,58 @@ const drawTrailGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: number, 
   });
 };
 
-/** A wrap: the perimeter diamond itself (drawEdgeMarker), idle station, fixed board size. */
-const drawWrapGlyph = (g: IconGraphics, centerX: number, centerY: number): void => {
-  drawEdgeMarker(
-    g,
-    { id: 1, inwardAngle: Math.PI / 2, isCorner: false, side: 'top', x: centerX, y: centerY },
-    { alpha: 0.95, energized: false, energy: 0, fill: 0.6, flash: 0, hidden: false, id: 1, spinRad: 0 }
-  );
+/**
+ * A wrap as the board draws it. A wrap is an open edge corridor: the maze floor runs off the
+ * board edge into a "dock" (boardTileBake.ts paintChipDocks): a lintel bar on the edge, then diminishing chip slices
+ * (BOARD_TILE_GEOMETRY.dockSlice*) fading outward. The slices below use those very ratios, alphas and tile colours.
+ */
+const drawDockStrip = (
+  g: IconGraphics,
+  env: MechanicIconEnv,
+  edgeX: number,
+  centerY: number,
+  direction: 1 | -1,
+  cell: number,
+  slices: number
+): void => {
+  const geo = BOARD_TILE_GEOMETRY;
+  const colors = resolveBoardSwatchColors(env.boardTileStyle);
+  const length = Math.max(3, cell * geo.dockSliceLengthRatio);
+  const gap = Math.max(1, geo.dockGapCss * (cell / 14));
+  const rim = Math.max(1, cell * geo.rimRatio);
+  const radius = Math.max(1, length * geo.dockSliceRadiusRatio);
+  let pos = 0;
+  for (let i = 0; i < slices; i += 1) {
+    const x = direction === 1 ? edgeX + pos : edgeX - pos - length;
+    const alpha = geo.dockSliceAlphas[i] ?? geo.dockSliceAlphas[geo.dockSliceAlphas.length - 1]!;
+    g.fillStyle(colors.rim, alpha);
+    g.fillRoundedRect(x, centerY - (cell / 2), length, cell, radius);
+    g.fillStyle(colors.fill, alpha);
+    g.fillRoundedRect(x + rim, centerY - (cell / 2) + rim, length - (2 * rim), cell - (2 * rim), Math.max(0, radius - rim));
+    pos += length + gap;
+  }
+  const lintel = Math.max(1.5, geo.dockLintelCss * (cell / 14));
+  g.fillStyle(colors.rim, 1);
+  g.fillRect(direction === 1 ? edgeX : edgeX - lintel, centerY - (cell / 2), lintel, cell);
+};
+
+const dockStripWidth = (cell: number, slices: number): number => {
+  const geo = BOARD_TILE_GEOMETRY;
+  const length = Math.max(3, cell * geo.dockSliceLengthRatio);
+  return (slices * length) + ((slices - 1) * Math.max(1, geo.dockGapCss * (cell / 14)));
+};
+
+/**
+ * A wrap: the corridor tile at the maze edge with its dock running off to the right (the same lintel and fading chip
+ * slices the board draws there), sized so the whole picture sits inside the round badge. Not the edge stars.
+ */
+const drawWrapGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: number, centerY: number, badgeRadius: number): void => {
+  const unit = 1 + (dockStripWidth(20, 3) / 20);
+  const cell = Math.max(4, (badgeRadius * 1.5) / unit);
+  const total = cell + dockStripWidth(cell, 3);
+  const left = centerX - (total / 2);
+  drawSingleCell(g, env, left + (cell / 2), centerY, cell);
+  drawDockStrip(g, env, left + cell, centerY, 1, cell, 3);
 };
 
 /** A switch: the pale plate (a disc, to sit in the round badge) and the board's own sleeping gate draw. */
@@ -334,7 +378,7 @@ export const drawMechanicIconGlyph = (
     case 'start': drawBoardMarkerGlyph(g, env, 'start', centerX, centerY, cell); return;
     case 'player': drawPlayerGlyph(g, env, centerX, centerY, badgeRadius * MECHANIC_ICON_CELL_OF_BADGE); return;
     case 'trail': drawTrailGlyph(g, env, centerX, centerY, badgeRadius); return;
-    case 'wrap': drawWrapGlyph(g, centerX, centerY); return;
+    case 'wrap': drawWrapGlyph(g, env, centerX, centerY, badgeRadius); return;
     case 'switch': drawSwitchGlyph(g, centerX, centerY, badgeRadius); return;
     case 'shard': drawShardGlyph(g, env, centerX, centerY, cell); return;
     case 'locked-star': drawLockedStarGlyph(g, env, centerX, centerY, cell); return;

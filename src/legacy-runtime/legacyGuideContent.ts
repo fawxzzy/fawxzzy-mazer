@@ -29,8 +29,9 @@ export type LegacyGuideGlyph =
   | 'player-block'
   | 'touch-stick'
   | 'trail-swatch'
-  | 'edge-marker'
+  | 'wrap-dock'
   | 'bleed-gate'
+  | 'locked-star'
   | 'level-numeral'
   | 'online-count'
   | 'menu-burger'
@@ -73,7 +74,7 @@ export interface LegacyGuideIconSpec {
 }
 
 export interface LegacyGuideRow {
-  id: 'goal' | 'start' | 'you' | 'move' | 'trail' | 'wrap' | 'bleed-gate' | 'modes' | 'online' | 'menu' | 'update' | 'mail' | 'menu-play' | 'sound' | 'help' | LegacyGuideHazardRowId;
+  id: 'goal' | 'start' | 'you' | 'move' | 'trail' | 'wrap' | 'bleed-gate' | 'locked-gate' | 'modes' | 'online' | 'menu' | 'update' | 'mail' | 'menu-play' | 'sound' | 'help' | LegacyGuideHazardRowId;
   heading: string;
   text: string;
   icon: LegacyGuideIconSpec;
@@ -177,16 +178,16 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
     heading: 'Wrap',
     icon: {
       badge: 'circle',
-      boardDraw: { module: 'src/render/edgeMarkers.ts', symbol: 'drawEdgeMarker' },
+      boardDraw: { module: 'src/render/chipTileGraphics.ts', symbol: 'drawChipCell' },
       chipDraw: null,
-      glyph: 'edge-marker',
+      glyph: 'wrap-dock',
       lane: null,
-      reasonId: 'wrap-legend-calls-edge-marker-draw',
+      reasonId: 'wrap-legend-draws-the-board-dock',
       status: 'shared-with-board'
     },
     id: 'wrap',
     // First-time cards (spec R2): this row is also the wrap card's body, so it reads right just after a wrap.
-    text: 'Open edges wrap: walk off one to come back on the far side. Edge stars fill as beams hit.'
+    text: 'Open edges wrap: walk off one to come back on the far side.'
   },
   {
     // MAZER-L10: the bleed gate (Gate D "Pulse ring"). MAZER-VIS-067: the icon is the board's own SLEEPING gate: the pale plate and the ink ring, still.
@@ -203,6 +204,23 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
     },
     id: 'bleed-gate',
     text: 'A Switch is the pale tile with a dashed ring. Walk onto it to open a hidden wrap.'
+  },
+  {
+    // The locked gate: the twin-star end tile under a padlock until every key is taken. The icon is the board's own dimmed
+    // goal under its padlock (mechanic icon 'locked-star', src/render/lockedPadlock.ts). Same claim as the Key row and the
+    // `mechanic.locked-gate` first-time card (R5), hidden until that card is met like Wrap and Switch.
+    heading: 'Locked star',
+    icon: {
+      badge: 'circle',
+      boardDraw: { module: 'src/render/lockedPadlock.ts', symbol: 'drawLockedPadlock' },
+      chipDraw: null,
+      glyph: 'locked-star',
+      lane: null,
+      reasonId: 'locked-star-legend-calls-board-padlock-draw',
+      status: 'shared-with-board'
+    },
+    id: 'locked-gate',
+    text: 'A padlock sits on the twin stars until you take every key. Then they open.'
   },
   {
     heading: 'Modes',

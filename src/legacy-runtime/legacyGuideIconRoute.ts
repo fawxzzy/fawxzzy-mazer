@@ -19,8 +19,9 @@ export const LEGACY_GUIDE_GLYPH_MECHANIC_ICON: Readonly<Partial<Record<LegacyGui
   'start-marker': 'start',
   'player-block': 'player',
   'trail-swatch': 'trail',
-  'edge-marker': 'wrap',
+  'wrap-dock': 'wrap',
   'bleed-gate': 'switch',
+  'locked-star': 'locked-star',
   'hazard-gate': 'pulse-gate',
   'hazard-shard': 'shard'
 });

@@ -215,7 +215,7 @@ The four live cards, plus the existing level-1 hint, kept as is:
 | `mechanic.locked-gate` | Locked gate (keys) | 1 (mandatory) | a level that opens with a locked star and keys still to take (2026-12-01), OR the first key pickup, OR the first step onto the locked star, whichever comes first | "New" / "Take the keys in order. The star stays locked until you do." / "Got it" | the next untaken shard / "Take this next" | `hazard-shard` |
 | `mechanic.pulse-gate` | Pulse Gate | 2 (on route) | the first move into a cell next to a Pulse Gate (before the gate can block or hit) | "New" / "Gates open and shut on a beat. Wait for the gap, then go through." / "Got it" | that gate / "Wait for the gap" | `hazard-gate` |
 | `mechanic.switch` | Switch (pulse-ring tile) | 3 (optional) | the first step onto a Switch (the gate goes from unlit to triggered, F18) | "New" / "A Switch is the pale tile with a dashed ring. Walk onto it to open a hidden wrap." / "Got it" | the border cell the Switch just opened (`resolveLegacyBleedGateBorderCells`, nearest by walking distance) / "Open edge" | `bleed-gate` |
-| `mechanic.wrap` | Gated tiles (wrap) | 4 (optional) | the first wrap step (walking off an open edge and coming back on the far side, F17) | "New" / "Open edges wrap: walk off one to come back on the far side. Edge stars fill as beams hit." / "Got it" | none (the player has just gone through) | `wrap` |
+| `mechanic.wrap` | Gated tiles (wrap) | 4 (optional) | the first wrap step (walking off an open edge and coming back on the far side, F17) | "New" / "Open edges wrap: walk off one to come back on the far side." / "Got it" | none (the player has just gone through) | `wrap` |
 | `level-1.controls` (existing) | Controls | 0 | level 1 | unchanged (F22) | none | `move` |
 
 Copy lengths: 61, 65, 81 and 89 characters, all within the 90-character cap. The Switch body is new for D1: today's row says "Later mazes hide a wrap ..." (F24), which reads wrong after the player has just stepped on one.
@@ -324,7 +324,7 @@ Per card:
 
 | Card | Guide change | Test changes |
 |---|---|---|
-| wrap | Heading stays "Wrap" (D2). Text becomes the card body: "Open edges wrap: walk off one to come back on the far side. Edge stars fill as beams hit." (89 characters). Hidden until met. | Drift `:271-272` regexes updated to the new text; inventory `:97` literal; 90-character cap still holds; flag-on grid case. |
+| wrap | Heading stays "Wrap" (D2). Text becomes the card body: "Open edges wrap: walk off one to come back on the far side.." (57 characters; the edge-stars sentence was dropped 2026-12-08 when the Guide icon became the board's dock). Hidden until met. | Drift `:271-272` regexes updated to the new text; inventory `:97` literal; 90-character cap still holds; flag-on grid case. |
 | switch | Heading "Wrap gate" becomes "Switch" (D1). Text: "A Switch is the pale tile with a dashed ring. Walk onto it to open a hidden wrap." (81 characters). Hidden until met. | Drift `:298` `/dashed ring/` still matches; the test title at `:275` names "Switch"; inventory `:98` literal; flag-on grid case. |
 | locked gate | Heading was "Shard" (D3); renamed "Key" 2026-12-01 with the shard-to-key wording change. Text becomes the card body: "Take the keys in order. The star stays locked until you do." The row already shows only when met. | Hazard row text pin; the 16-row grid (`:529`) is unchanged in count. |
 | pulse gate | None. Row `hazard-gate` text is already the card body. | None. |
