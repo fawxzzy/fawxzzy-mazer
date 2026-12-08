@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_1ca11df00548",
+  "export_id": "pbe_mazer_owner_registry_d7e6fdd5c744",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:1ca11df005480ae0ab518c8f6b039ed6a21115e1ab109a5aad9427d39e7a01ff",
-  "generated_at": "2026-12-08T04:10:34.000Z",
+  "source_revision": "sha256:d7e6fdd5c7449f277c03fbc21e69944293419956d50a10a16ad1dd4837c32c84",
+  "generated_at": "2026-12-08T04:51:11.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:441cab455ce820c0abbb99544b79345338744f52076c477c90a9017be6947720",
-      "observed_at": "2026-12-08T04:10:34.000Z"
+      "revision": "sha256:8f13da3bf53bb664e67630bca2c45ceaee96bbb2617148acaee9c9e3c4853aef",
+      "observed_at": "2026-12-08T04:51:11.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:adab2e47c259cb9551d2ce14d6290d7c57ebee8c79635f898cff26af1ea2bceb",
-      "observed_at": "2026-12-08T04:10:34.000Z"
+      "observed_at": "2026-12-08T04:51:11.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-08T04:10:34.000Z"
+      "observed_at": "2026-12-08T04:51:11.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-08T04:10:34.000Z"
+      "observed_at": "2026-12-08T04:51:11.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-08T04:10:34.000Z"
+      "observed_at": "2026-12-08T04:51:11.000Z"
     }
   ],
   "cards": [
@@ -8277,24 +8277,24 @@
     {
       "idempotency_key": "pbk_mazer_mazer-msg-001_v1",
       "record_kind": "project-work",
-      "record_status": "candidate",
+      "record_status": "active",
       "record": {
         "contract_version": "atlas.card-record.v2",
         "card_id": "MAZER-MSG-001",
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail: release update messages shipped in the build",
-        "description": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
+        "description": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change. Board update 2026-12-08: Update message catalog, validator, build-time check and unread marker. Pull request open with checks green, not merged. No player-visible surface yet. PR #779 open. No device surface. Board update 2026-12-08: Update message catalog, validator and unread marker merged to main. Not deployed; no player-visible surface yet. PR #779 merged (4994830e). No runtime surface to deploy. No device surface. Board update 2026-12-08: Catalog, validator and shared unread marker are in the live build. No screen reads them yet, so nothing is shown to players. PR #779 merged (4994830e). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
-        "lifecycle": "planning",
+        "lifecycle": "review",
         "priority": "high",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T03:40:00.000Z",
+        "updated_at": "2026-12-08T04:51:07.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-001",
         "extensions": {
-          "owner_status": "planning",
+          "owner_status": "review",
           "public_safe": true
         }
       },
@@ -8302,11 +8302,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-001",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T03:40:00.000Z"
+        "source_updated_at": "2026-12-08T04:51:07.000Z"
       },
       "content": {
-        "summary": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
-        "objective": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
+        "summary": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change. Board update 2026-12-08: Update message catalog, validator, build-time check and unread marker. Pull request open with checks green, not merged. No player-visible surface yet. PR #779 open. No device surface. Board update 2026-12-08: Update message catalog, validator and unread marker merged to main. Not deployed; no player-visible surface yet. PR #779 merged (4994830e). No runtime surface to deploy. No device surface. Board update 2026-12-08: Catalog, validator and shared unread marker are in the live build. No screen reads them yet, so nothing is shown to players. PR #779 merged (4994830e). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change. Board update 2026-12-08: Update message catalog, validator, build-time check and unread marker. Pull request open with checks green, not merged. No player-visible surface yet. PR #779 open. No device surface. Board update 2026-12-08: Update message catalog, validator and unread marker merged to main. Not deployed; no player-visible surface yet. PR #779 merged (4994830e). No runtime surface to deploy. No device surface. Board update 2026-12-08: Catalog, validator and shared unread marker are in the live build. No screen reads them yet, so nothing is shown to players. PR #779 merged (4994830e). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "One catalog format with a validator, length caps and bidirectional-text stripping, covered by tests",
           "The newest entries load in order and a message never shows before the build that contains it",
@@ -8328,26 +8328,26 @@
     {
       "idempotency_key": "pbk_mazer_mazer-msg-002_v1",
       "record_kind": "project-work",
-      "record_status": "candidate",
+      "record_status": "active",
       "record": {
         "contract_version": "atlas.card-record.v2",
         "card_id": "MAZER-MSG-002",
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail: release check so every deploy carries a message",
-        "description": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
+        "description": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged. Board update 2026-12-08: Release message tooling and release stamp file, warn mode only. Pull request open with checks green, stacked on the catalog change, not merged. PR #780 open. No device surface. Board update 2026-12-08: Release message tooling merged to main in warn mode. Not deployed; not yet enforced. PR #780 merged (8ab810ee). No runtime surface to deploy. No device surface. Board update 2026-12-08: Release message check and release file are live in warn mode. The Mail screen change will switch it to enforce. PR #780 merged (8ab810ee). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
         "card_type": "automation",
-        "lifecycle": "planning",
+        "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [
           "MAZER-MSG-001"
         ],
         "board_version": 1,
-        "updated_at": "2026-12-08T03:40:01.000Z",
+        "updated_at": "2026-12-08T04:51:11.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-002",
         "extensions": {
-          "owner_status": "planning",
+          "owner_status": "review",
           "public_safe": true
         }
       },
@@ -8355,11 +8355,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-002",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T03:40:01.000Z"
+        "source_updated_at": "2026-12-08T04:51:11.000Z"
       },
       "content": {
-        "summary": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
-        "objective": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
+        "summary": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged. Board update 2026-12-08: Release message tooling and release stamp file, warn mode only. Pull request open with checks green, stacked on the catalog change, not merged. PR #780 open. No device surface. Board update 2026-12-08: Release message tooling merged to main in warn mode. Not deployed; not yet enforced. PR #780 merged (8ab810ee). No runtime surface to deploy. No device surface. Board update 2026-12-08: Release message check and release file are live in warn mode. The Mail screen change will switch it to enforce. PR #780 merged (8ab810ee). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged. Board update 2026-12-08: Release message tooling and release stamp file, warn mode only. Pull request open with checks green, stacked on the catalog change, not merged. PR #780 open. No device surface. Board update 2026-12-08: Release message tooling merged to main in warn mode. Not deployed; not yet enforced. PR #780 merged (8ab810ee). No runtime surface to deploy. No device surface. Board update 2026-12-08: Release message check and release file are live in warn mode. The Mail screen change will switch it to enforce. PR #780 merged (8ab810ee). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Fragment folder, compile step and a new-message helper exist and are documented for workers",
           "The check fails a visible release with no message and passes a silent one with a logged reason",
@@ -8434,24 +8434,24 @@
     {
       "idempotency_key": "pbk_mazer_mazer-msg-004_v1",
       "record_kind": "project-work",
-      "record_status": "candidate",
+      "record_status": "active",
       "record": {
         "contract_version": "atlas.card-record.v2",
         "card_id": "MAZER-MSG-004",
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail: case tables and send/read functions (database proposal)",
-        "description": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
+        "description": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply. Board update 2026-12-08: Database proposal for case messages open as a docs-only pull request; scratch-tested, not applied; independent review pending. PR #782 open. No device surface.",
         "card_type": "migration",
-        "lifecycle": "planning",
+        "lifecycle": "review",
         "priority": "high",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T03:40:03.000Z",
+        "updated_at": "2026-12-08T04:39:15.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-004",
         "extensions": {
-          "owner_status": "planning",
+          "owner_status": "review",
           "public_safe": true
         }
       },
@@ -8459,11 +8459,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-004",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T03:40:03.000Z"
+        "source_updated_at": "2026-12-08T04:39:15.000Z"
       },
       "content": {
-        "summary": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
-        "objective": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
+        "summary": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply. Board update 2026-12-08: Database proposal for case messages open as a docs-only pull request; scratch-tested, not applied; independent review pending. PR #782 open. No device surface.",
+        "objective": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply. Board update 2026-12-08: Database proposal for case messages open as a docs-only pull request; scratch-tested, not applied; independent review pending. PR #782 open. No device surface.",
         "acceptance_criteria": [
           "Proposal with apply and rollback files, fresh preimage and exact hashes, scratch-tested",
           "Signed-in players cannot read other accounts rows; abuse limits and honeypot checks are specified",
