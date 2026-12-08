@@ -1,21 +1,23 @@
 /**
  * Help screen (MAZER-ONB-001 family): the one place the Help form talks to the database.
  *
- * The DB side is mazer.mazer_submit_help_request_v1(p_email text, p_message text, p_build_id text, p_player_level
- * integer, p_game_mode text) (docs/ops/sql-proposals/mazer-help-requests-20261126/apply.sql, live). It is SECURITY
- * DEFINER, callable by `anon` and `authenticated` alike: a signed-out player calls it through the same shared client
- * without a session (the anon key), a signed-in player's JWT gives the server auth.uid() (never a parameter). It answers
- * {"status":"saved"} or {"status":"rate_limited","retry_after_seconds":n}. Errors (bare codes, never the row):
- * MAZER_HELP_BAD_EMAIL (22023), MAZER_HELP_MESSAGE_EMPTY (22023), MAZER_HELP_MESSAGE_TOO_LONG (22001); 55P03 (lock
- * timeout) and 23503 (a deleted account whose JWT still works) are generic failures.
+ * The DB side is mazer.mazer_submit_help_request_v2(p_email text, p_message text, p_category text, p_build_id text,
+ * p_player_level integer, p_game_mode text, p_platform text, p_standalone boolean, p_viewport text)
+ * (docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql). It is SECURITY DEFINER, callable by `anon` and
+ * `authenticated` alike: a signed-out player calls it through the same shared client without a session (the anon key),
+ * a signed-in player's JWT gives the server auth.uid() (never a parameter). p_email may be NULL only for a signed-in
+ * caller (the server then uses the account email). It answers {"status":"saved","ref":"MZ-XXXXXX"} or
+ * {"status":"rate_limited","retry_after_seconds":n}. Errors (bare codes, never the row): MAZER_HELP_BAD_EMAIL (22023),
+ * MAZER_HELP_MESSAGE_EMPTY (22023), MAZER_HELP_MESSAGE_TOO_LONG (22001); 55P03 (lock timeout) and 23503 (a deleted
+ * account whose JWT still works) are generic failures. v1 shares v2's rate limits; this client never calls v1.
  *
  * Every outcome becomes one HelpSubmitResult (src/ui/help/helpState.ts); the popup turns that into ONE calm in-flow
  * notice. Nothing here logs: the typed email and message never reach a console, telemetry or storage.
  */
-import type { HelpSubmitPayload, HelpSubmitResult } from '../ui/help/helpState';
+import { normalizeHelpRef, type HelpSubmitPayload, type HelpSubmitResult } from '../ui/help/helpState';
 import { getLegacyAuthClient } from './legacyAuth';
 
-export const LEGACY_HELP_RPC = 'mazer_submit_help_request_v1';
+export const LEGACY_HELP_RPC = 'mazer_submit_help_request_v2';
 
 const BAD_EMAIL = 'MAZER_HELP_BAD_EMAIL';
 const MESSAGE_EMPTY = 'MAZER_HELP_MESSAGE_EMPTY';
@@ -42,7 +44,8 @@ export const resolveLegacyHelpRpcResult = (response: LegacyHelpRpcResponse): Hel
   }
   if (data !== null && typeof data === 'object') {
     const row = data as Record<string, unknown>;
-    if (row.status === 'saved') return { status: 'saved' };
+    // The reference code is the server's (shape-checked); a saved answer without one still saved the message.
+    if (row.status === 'saved') return { ref: normalizeHelpRef(row.ref), status: 'saved' };
     if (row.status === 'rate_limited') {
       const wait = Number(row.retry_after_seconds);
       return { retryAfterSeconds: Number.isFinite(wait) && wait > 0 ? wait : 60, status: 'rate_limited' };
@@ -51,13 +54,17 @@ export const resolveLegacyHelpRpcResult = (response: LegacyHelpRpcResponse): Hel
   return { status: 'failed' };
 };
 
-/** The RPC's named parameters are exactly the payload's keys (no user id: the server reads auth.uid()). */
+/** The RPC's named parameters are exactly the payload's nine keys (no user id: the server reads auth.uid()). */
 export const buildLegacyHelpRpcArgs = (payload: HelpSubmitPayload): Record<string, unknown> => ({
   p_build_id: payload.p_build_id,
+  p_category: payload.p_category,
   p_email: payload.p_email,
   p_game_mode: payload.p_game_mode,
   p_message: payload.p_message,
-  p_player_level: payload.p_player_level
+  p_platform: payload.p_platform,
+  p_player_level: payload.p_player_level,
+  p_standalone: payload.p_standalone,
+  p_viewport: payload.p_viewport
 });
 
 const FIXTURE_RESULTS: Readonly<Record<string, HelpSubmitResult>> = Object.freeze({
@@ -65,7 +72,8 @@ const FIXTURE_RESULTS: Readonly<Record<string, HelpSubmitResult>> = Object.freez
   failed: { status: 'failed' },
   limited: { retryAfterSeconds: 1500, status: 'rate_limited' },
   offline: { status: 'offline' },
-  saved: { status: 'saved' },
+  // A fixed, shape-valid code so the receipt can be checked locally; the real one only ever comes from the server.
+  saved: { ref: 'MZ-4K7P2X', status: 'saved' },
   too_long: { status: 'message_too_long' }
 });
 

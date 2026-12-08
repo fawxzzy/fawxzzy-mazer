@@ -1,5 +1,6 @@
 /*
- * Help sheet (MAZER-ONB-001 family). Shared tokens and the kit primitives only (src/ui/dom/primitives.css); the panel and
+ * Help sheet (MAZER-ONB-001 family; redesign picks 1B-4B, 2026-12-07: topic tiles, message-first form with chips,
+ * receipt, the line naming what is sent). Shared tokens and the kit primitives only (src/ui/dom/primitives.css); the panel and
  * the answers wear the neon edge text skin (numbers in src/ui/skin/neonTextSkin.ts: opaque void fill, accent rim, outer
  * glow, inner wash, Oxanium kicker and heading). The scrim is the rating popup's (.mazer-feedback-scrim, feedbackPopup.css)
  * so key isolation and the z-index are shared. Every font size is on the type scale (docs/ui/MAZER-TYPE-SCALE.md).
@@ -85,6 +86,208 @@
 .mazer-help__fields {
   display: grid;
   gap: var(--mazer-token-spacing-16, 16px);
+}
+
+.mazer-help__form {
+  gap: var(--mazer-token-spacing-12, 12px);
+}
+
+.mazer-help__fields {
+  gap: var(--mazer-token-spacing-12, 12px);
+}
+
+/* Small uppercase section lede ("What do you need?", "Quick fixes"), the kicker's look. */
+.mazer-help__lede {
+  color: color-mix(in srgb, var(--mazer-neon-accent) 70%, var(--mazer-token-color-text-muted));
+  font: 600 0.75rem/1.1 "Oxanium", var(--mazer-token-font-ui);
+  letter-spacing: 0.18em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.mazer-help__topics,
+.mazer-help__quick-fixes {
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+}
+
+/* 1B: four topic tiles, two by two. Each is a neon card button (well over the 44px tap minimum). */
+.mazer-help__topic-grid {
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+  grid-template-columns: 1fr 1fr;
+}
+
+.mazer-help__topic {
+  align-content: center;
+  appearance: none;
+  background: var(--mazer-token-color-bg-canvas);
+  border: 0;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1.5px var(--mazer-neon-accent),
+    0 0 12px color-mix(in srgb, var(--mazer-neon-accent) 22%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--mazer-neon-accent) 12%, transparent);
+  color: var(--mazer-token-color-text-primary);
+  cursor: pointer;
+  display: grid;
+  font-family: inherit;
+  gap: var(--mazer-token-spacing-4, 4px);
+  min-height: 72px;
+  padding: var(--mazer-token-spacing-12, 12px);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mazer-help__topic:active {
+  transform: scale(0.98);
+}
+
+.mazer-help__topic:focus-visible,
+.mazer-help__chip:focus-visible {
+  outline: var(--mazer-token-stroke-focus, 3px) solid var(--mazer-token-color-semantic-info);
+  outline-offset: 2px;
+}
+
+.mazer-help__topic-title {
+  font: 700 1rem/1.1 "Oxanium", var(--mazer-token-font-ui);
+  letter-spacing: 0.04em;
+}
+
+.mazer-help__topic-sub {
+  color: var(--mazer-token-color-text-muted);
+  font: 400 0.75rem/1.25 var(--mazer-token-font-ui);
+}
+
+/* 2B: topic chips on top of the form (optional; tap the chosen one again to clear it). */
+.mazer-help__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mazer-token-spacing-8, 8px);
+}
+
+.mazer-help__chip {
+  appearance: none;
+  background: var(--mazer-token-color-bg-canvas);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mazer-neon-accent) 55%, transparent);
+  color: var(--mazer-token-color-text-muted);
+  cursor: pointer;
+  flex: 1 1 0;
+  font: 600 0.875rem/1 var(--mazer-token-font-ui);
+  min-height: var(--mazer-token-touch-target-min, 44px);
+  min-width: 0;
+  padding: 0 var(--mazer-token-spacing-8, 8px);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mazer-help__chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--mazer-neon-accent) 22%, var(--mazer-token-color-bg-canvas));
+  box-shadow:
+    0 0 0 1.5px var(--mazer-neon-accent),
+    0 0 12px color-mix(in srgb, var(--mazer-neon-accent) 30%, transparent);
+  color: var(--mazer-token-color-text-primary);
+}
+
+.mazer-help__chip:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.mazer-help__replying {
+  color: var(--mazer-token-color-text-muted);
+  font: 400 0.875rem/1.36 var(--mazer-token-font-ui);
+  margin: 0;
+}
+
+/* 4B: what rides along, one quiet line above Send. */
+.mazer-help__attached {
+  color: var(--mazer-token-color-text-muted);
+  font: 400 0.75rem/1.4 var(--mazer-token-font-ui);
+  margin: 0;
+}
+
+.mazer-help__attached-lede {
+  color: color-mix(in srgb, var(--mazer-neon-accent) 70%, var(--mazer-token-color-text-muted));
+  font-weight: 600;
+}
+
+/* 3B: the receipt, a card with the success rim (the same accent as the kit's success banner). */
+.mazer-help__receipt {
+  --mazer-help-receipt-accent: var(--mazer-token-color-semantic-energy);
+  background: var(--mazer-token-color-bg-canvas);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1.5px var(--mazer-help-receipt-accent),
+    0 0 14px color-mix(in srgb, var(--mazer-help-receipt-accent) 26%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--mazer-help-receipt-accent) 10%, transparent);
+  display: grid;
+  gap: var(--mazer-token-spacing-12, 12px);
+  padding: var(--mazer-token-spacing-16, 16px);
+}
+
+.mazer-help__receipt-head {
+  align-items: center;
+  display: flex;
+  gap: var(--mazer-token-spacing-8, 8px);
+}
+
+/* A tick drawn with two borders (no glyph font). */
+.mazer-help__receipt-tick {
+  border-bottom: 3px solid var(--mazer-help-receipt-accent);
+  border-right: 3px solid var(--mazer-help-receipt-accent);
+  flex: none;
+  height: 16px;
+  margin: 0 6px 4px 4px;
+  transform: rotate(45deg);
+  width: 8px;
+}
+
+.mazer-help__receipt-title {
+  font: 700 1rem/1.1 "Oxanium", var(--mazer-token-font-ui);
+  letter-spacing: 0.04em;
+}
+
+.mazer-help__receipt-ref {
+  align-items: center;
+  display: flex;
+  gap: var(--mazer-token-spacing-8, 8px);
+}
+
+.mazer-help__receipt-ref-label {
+  color: var(--mazer-token-color-text-muted);
+  font: 500 0.75rem/1 var(--mazer-token-font-ui);
+  text-transform: uppercase;
+}
+
+.mazer-help__receipt-ref-code {
+  /* 1.25rem = the type scale's heading step (tests/render/type-scale-ratchet.test.ts allows no off-scale size here). */
+  font: 700 1.25rem/1 "Oxanium", var(--mazer-token-font-ui);
+  letter-spacing: 0.06em;
+  margin-right: auto;
+  user-select: all;
+  -webkit-user-select: all;
+  white-space: nowrap;
+}
+
+.mazer-help__receipt-copy.mazer-button {
+  border-radius: 999px;
+  flex: none;
+  min-height: var(--mazer-token-touch-target-min, 44px);
+  min-width: 72px;
+}
+
+.mazer-help__receipt-line {
+  color: var(--mazer-token-color-text-muted);
+  font: 400 0.875rem/1.36 var(--mazer-token-font-ui);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* With the receipt showing, a "sent" banner would say the same thing twice. */
+.mazer-help--receipt .mazer-help__notice-slot {
+  display: none;
 }
 
 .mazer-help__faq-list {
@@ -220,5 +423,9 @@
 @media (prefers-reduced-motion: reduce) {
   .mazer-help__question::after {
     transition: none;
+  }
+
+  .mazer-help__topic:active {
+    transform: none;
   }
 }

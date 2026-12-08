@@ -4,6 +4,7 @@ import './help.css';
 import { FEEDBACK_SCRIM_CLASS, installFeedbackKeyIsolation } from '../feedback/feedbackKeyIsolation';
 import { applyFeedbackTheme } from '../feedback/feedbackTheme';
 import { createHelpPopup, type HelpPopupHandle } from './helpPopup';
+import type { HelpSendContext } from './helpContext';
 import type { HelpDraft, HelpSubmitResult } from './helpState';
 
 /**
@@ -15,8 +16,8 @@ import type { HelpDraft, HelpSubmitResult } from './helpState';
  * skip anything typed here, feedbackKeyIsolation.ts), the same z-index, the same dark-theme remap (feedbackTheme.ts).
  *
  *  - Keyboard: keys stop at the scrim; Escape closes; Tab stays inside the sheet.
- *  - Close: the Close button, Escape, or a tap on the dim backdrop while nothing is typed (an accidental tap must never
- *    throw away a message). Focus goes back to where it was.
+ *  - Close: the Close button, Done on the receipt, Escape, or a tap on the dim backdrop while nothing is typed (an
+ *    accidental tap must never throw away a message). Focus goes back to where it was.
  */
 export interface HelpMountOptions {
   /** Sends the draft. Resolves to the outcome; must not throw (a throw is treated as a generic failure). */
@@ -27,6 +28,10 @@ export interface HelpMountOptions {
   onAllTips?: () => void;
   includeShards?: boolean;
   allTipsLabel?: string | null;
+  /** From the scene's real session state: a signed-in player gets no email box. */
+  signedIn?: boolean;
+  /** What rides along with the message (the line above Send). */
+  context?: () => HelpSendContext;
   theme?: 'default' | 'dark';
   host?: HTMLElement;
   doc?: Document;
@@ -73,12 +78,16 @@ export const mountHelpPopup = (options: HelpMountOptions): HelpMountHandle => {
 
   const popup = createHelpPopup({
     allTipsLabel: options.allTipsLabel ?? null,
+    clipboard: doc.defaultView?.navigator?.clipboard ?? null,
+    context: options.context,
     includeShards: options.includeShards === true,
+    signedIn: options.signedIn === true,
     onAllTips: () => {
       close();
       options.onAllTips?.();
     },
-    // Close is ignored while a send is in flight, so a player never reopens and sends the same message twice.
+    // Close (and Done on the receipt) is ignored while a send is in flight, so a player never reopens and sends the same
+    // message twice.
     onClose: () => {
       if (popup.getDraft().phase !== 'sending') close();
     },

@@ -2,10 +2,13 @@
  * Help screen (MAZER-ONB-001 family): opens the Help sheet from the Menu's Help row. No Phaser, no scene state: the
  * scene hands in what it knows (level, mode, whether "All tips" has anything to show) and callbacks.
  *
- * Help is for every player, signed in or not (the RPC takes the anon key too), so there is no auth gate here. The row
+ * Help is for every player, signed in or not (the RPC takes the anon key too), so there is no auth gate here; the scene
+ * only says whether a player is signed in (isSignedIn, from its real session state), which decides whether the form asks
+ * for an email (a signed-in reply goes to the account email, which the server reads). The row
  * only exists while the Help flag is on (legacyHelpFlag.ts: `?lab=help`, build default on in browsers); isEnabled() answers that
  * once per scene life. The sheet, its CSS and the kit load on demand (a dynamic import): nothing joins the boot bundle.
  */
+import { normalizeHelpSendContext, readHelpDeviceContext, type HelpSendContext } from '../ui/help/helpContext';
 import { buildHelpPayload, type HelpDraft, type HelpSubmitResult } from '../ui/help/helpState';
 import type { HelpMountHandle, HelpMountOptions } from '../ui/help/helpMount';
 import { resolveLegacyFeedbackContext } from './legacyFeedbackLauncher';
@@ -15,6 +18,7 @@ import { submitLegacyHelpRequest } from './legacyHelpSubmit';
 export interface LegacyHelpContextInput {
   /** The player-track level as the scene knows it (an ordinal string or number); anything unusable becomes null. */
   readonly level: unknown;
+  /** The game mode id (e.g. "endless"). Screen states ("menu", "play") are not modes and are dropped. */
   readonly gameMode: string | null;
 }
 
@@ -31,6 +35,10 @@ export interface LegacyHelpLauncherDeps {
   /** Called after the sheet is gone (the scene marks its UI dirty so what it hid comes back). */
   onClosed: () => void;
   isDarkTheme?: () => boolean;
+  /** The scene's real session state, read when the sheet opens (a signed-in player gets no email box). */
+  isSignedIn?: () => boolean;
+  /** Test seam: the device half of the context (defaults to the live window, read at send time). */
+  readDevice?: () => Pick<HelpSendContext, 'platform' | 'standalone' | 'viewport'>;
   /** Test seam: the flag (defaults to resolveHelpScreenEnabled() on the live URL and storage). */
   isEnabled?: () => boolean;
   /** Test seam: replaces the dynamic import of the DOM mount. */
@@ -77,6 +85,14 @@ export const createLegacyHelpLauncher = (deps: LegacyHelpLauncherDeps): LegacyHe
 
   const loadMount = deps.loadMount ?? (() => import('../ui/help/helpMount'));
   const send = deps.submit ?? ((payload) => submitLegacyHelpRequest(payload));
+  const readDevice = deps.readDevice ?? (() => readHelpDeviceContext());
+  const readSignedIn = (): boolean => {
+    try {
+      return deps.isSignedIn?.() === true;
+    } catch {
+      return false;
+    }
+  };
 
   return {
     activate: () => {
@@ -96,14 +112,24 @@ export const createLegacyHelpLauncher = (deps: LegacyHelpLauncherDeps): LegacyHe
       open = true;
       // Same validated context as the rating popup (raw ordinal level, mode shape, build id): junk becomes null.
       const resolved = resolveLegacyFeedbackContext({ gameMode: context.gameMode, level: context.level, source: 'menu' });
+      // The line above Send and the payload read the same context, so the line names exactly what is sent.
+      const readContext = (): HelpSendContext => normalizeHelpSendContext({
+        buildId: resolved.buildId,
+        gameMode: resolved.gameMode,
+        playerLevel: resolved.playerLevel,
+        ...readDevice()
+      });
+      const signedIn = readSignedIn();
       void loadMount().then(({ mountHelpPopup }) => {
         if (!open || destroyed) return;
         handle = mountHelpPopup({
           allTipsLabel: hooks.allTipsLabel ?? null,
+          context: readContext,
           includeShards: hooks.includeShards === true,
           onAllTips: hooks.onAllTips,
           onClose: finish,
-          submit: (draft: HelpDraft) => send(buildHelpPayload(draft, resolved)),
+          signedIn,
+          submit: (draft: HelpDraft) => send(buildHelpPayload(draft, readContext())),
           theme: deps.isDarkTheme?.() === true ? 'dark' : 'default'
         });
       }).catch(() => {
