@@ -197,6 +197,11 @@ export class ShardPlayPresenter {
     return [this.layer.boardGraphics, this.coach.ringGraphics];
   }
 
+  /** Board-space objects the zoom container adds AFTER the crisp cast, so they paint over the end star (locked gate looks B and C). */
+  get boardTopObjects(): Phaser.GameObjects.GameObject[] {
+    return [this.layer.lockGraphics];
+  }
+
   /** True while the end star is locked for play (the goal tile does not finish the level). */
   get goalLocked(): boolean {
     return this.run.goalLocked;

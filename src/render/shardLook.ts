@@ -9,25 +9,22 @@
  *    materials"): `resolveShardTone` drifts the hue round the whole wheel once per 2 x loop.drift, at
  *    the brightness (relative luminance) of the old gold `semantic.reward`, starting AT that gold. Frozen
  *    at gold under reduced motion. Everything that belongs to the shard reads the same tone in a frame:
- *    the gems, the next-gem ping, the collect pop, the gather flight, the burst, the dotted cage ring, the
+ *    the gems, the next-gem ping, the collect pop, the gather flight, the burst, the padlock, the
  *    HUD gems and missing-gem dots, the coach ring and the shard notice accent. The end star keeps its own
  *    colours.
  *  - Next-gem ping: a thin gem outline in the tone grows out of the next gem and fades, once per breath.
- *  - Locked end star: a dotted cage ring (the shard tone) that turns while the star holds still,
- *    and a star-shaped ping that travels INWARD into the star. On unlock the cage fades out, the ping
- *    goes back to the beacon's outward ping and the star spins again.
+ *  - Locked end star (2026-12-07, Zac: "B and no ping affect when locked and no rotating"): the star holds
+ *    still and dim under a padlock (lockedPadlock.ts). No ring, no turn, no inward ping. On unlock the
+ *    shackle lifts, the lock fades and the star spins again.
  *  - Unlock moment: the gathered gems fly into the star one after another, a star-dust burst, then the
  *    in-flow notice.
- *  - Reduced motion: no turn, no ping, no flight, no burst. The cage is drawn still and the unlock is a
+ *  - Reduced motion: no glint, no ping, no flight, no burst. The padlock is drawn still and the unlock is a
  *    crossfade, so every state keeps the same meaning.
  *
- * Every duration is a motion token (motionScale.ts); the cage turn and the ping reuse the goal star's
- * and the beacon's own constants. Pure: no Phaser, DOM, randomness or wall clock.
+ * Every duration is a motion token (motionScale.ts). Pure: no Phaser, DOM, randomness or wall clock.
  */
 import { GOAL_BEACON } from './goalBeacon';
-import { GOAL_STAR_SPIN } from './goalStarSpin';
 import { MOTION_DURATION_MS, MOTION_EASING, MOTION_LOOP_MS, MOTION_REDUCED_MS } from './motionScale';
-import { TWIN_STARS } from './endpointTileSkins';
 import { mixColor } from './boardTileStyle';
 import { drawKeyGlyph, resolveKeyGlyphReach, resolveKeyGlyphShape } from './keyGlyph';
 import { resolveShardGlyphVariant, type ShardGlyphVariant } from './shardGlyphVariant';
@@ -74,26 +71,11 @@ export const SHARD_LOOK = Object.freeze({
     fadeMs: MOTION_DURATION_MS.slow
   }),
   cage: Object.freeze({
-    /** Ring radius as a share of the tile (the star's tips sit at 0.35). */
-    radiusOfTile: 0.6,
-    dots: 12,
+    /** The coach mark's dotted ring still uses this dot size (shardPlayPresenter.ts). */
     dotRadiusOfTile: 0.05,
     minDotRadiusCss: 1,
-    /** The ring turns twice as fast as the star does when free, so the turn reads on a still star. */
-    periodMs: GOAL_STAR_SPIN.periodMs / 2,
-    alpha: 0.92,
-    /** The locked star is drawn at this opacity (dim, caged). */
+    /** The locked star is drawn at this opacity (dim, under the padlock of lockedPadlock.ts). */
     lockedStarOpacity: 0.62
-  }),
-  inwardPing: Object.freeze({
-    periodMs: GOAL_BEACON.pingPeriodMs,
-    durationMs: GOAL_BEACON.pingDurationMs,
-    strokeCss: GOAL_BEACON.pingStrokeCss,
-    peakAlpha: GOAL_BEACON.pingPeakAlpha,
-    /** Starts at this multiple of the cage radius and closes to the star's tip radius. */
-    startOfCage: 1.9,
-    endOfTile: 0.35,
-    innerShare: TWIN_STARS.pingInnerShare
   }),
   collect: Object.freeze({
     popMs: MOTION_DURATION_MS.base,
@@ -113,7 +95,9 @@ export const SHARD_LOOK = Object.freeze({
     ms: MOTION_DURATION_MS.long,
     sparks: 6,
     travelOfTile: 0.95,
-    sparkRadiusOfTile: 0.16
+    sparkRadiusOfTile: 0.16,
+    /** The one flash ring at the star, gone by half-way (the beacon's own ping stroke width). */
+    flashStrokeCss: GOAL_BEACON.pingStrokeCss
   }),
   reducedCrossfadeMs: MOTION_REDUCED_MS.crossfade
 });
@@ -259,33 +243,6 @@ export const resolveShardPing = (timeMs: number, reducedMotion: boolean): { scal
     scale: k.fromScale + ((k.toScale - k.fromScale) * MOTION_EASING.easeOutCubic(t)),
     alpha: k.peakAlpha * (1 - t)
   };
-};
-
-/** Clockwise turn of the cage ring in radians; 0 under reduced motion. */
-export const resolveShardCageRotation = (timeMs: number, reducedMotion: boolean): number => {
-  if (reducedMotion || !Number.isFinite(timeMs)) return 0;
-  const period = SHARD_LOOK.cage.periodMs;
-  return (wrap(timeMs, period) / period) * Math.PI * 2;
-};
-
-/** The inward star ping at `timeMs`, or null between pings and under reduced motion. */
-export const resolveShardInwardPing = (
-  timeMs: number,
-  tileSize: number,
-  reducedMotion: boolean
-): { radius: number; alpha: number } | null => {
-  if (reducedMotion || !Number.isFinite(timeMs)) return null;
-  const k = SHARD_LOOK.inwardPing;
-  const within = wrap(timeMs, k.periodMs);
-  if (within >= k.durationMs) return null;
-  const t = within / k.durationMs;
-  // The beacon's ease run backwards (slow start, fast finish): it lingers outside, then is pulled in.
-  const eased = 1 - MOTION_EASING.easeOutCubic(1 - t);
-  const from = tileSize * SHARD_LOOK.cage.radiusOfTile * k.startOfCage;
-  const to = tileSize * k.endOfTile;
-  // Fades in at the rim, holds, gone the instant it reaches the star: the pull reads as going INTO the star.
-  const alpha = k.peakAlpha * Math.min(1, t * 4) * Math.min(1, (1 - t) * 8);
-  return { radius: from + ((to - from) * eased), alpha: Math.max(0, alpha) };
 };
 
 export type ShardGoalPhase = 'locked' | 'gather' | 'burst' | 'open';
@@ -604,36 +561,3 @@ export const drawShardGemOutline = (
   graphics.strokePoints([g.top, g.right, g.bottom, g.left].map((p) => ({ x: p.x, y: p.y })), true, true);
 };
 
-/** The minimal Graphics surface the cage ring needs (Phaser Graphics, the icon registry, test fakes). */
-export interface ShardCageGraphics {
-  fillStyle(color: number, alpha?: number): unknown;
-  fillCircle(x: number, y: number, radius: number): unknown;
-}
-
-/** The cage dot radius for a tile (never under the minimum CSS size). */
-export const resolveShardCageDotRadius = (tileSize: number): number => (
-  Math.max(SHARD_LOOK.cage.minDotRadiusCss, tileSize * SHARD_LOOK.cage.dotRadiusOfTile)
-);
-
-/**
- * The dotted cage ring round the locked end star: `dots` dots on a circle, turned by `rotation`. The board
- * (shardSceneLayer.ts) and the locked-star icon (mechanicIcons.ts) both paint it through this one function.
- */
-export const drawShardCageRing = (
-  graphics: ShardCageGraphics,
-  cx: number,
-  cy: number,
-  radius: number,
-  dots: number,
-  dotRadius: number,
-  rotation: number,
-  color: number,
-  alpha: number
-): void => {
-  if (alpha <= 0) return;
-  graphics.fillStyle(color, Math.min(1, alpha));
-  for (let i = 0; i < dots; i += 1) {
-    const a = rotation + ((i / dots) * Math.PI * 2);
-    graphics.fillCircle(cx + (Math.cos(a) * radius), cy + (Math.sin(a) * radius), dotRadius);
-  }
-};

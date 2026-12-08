@@ -23,7 +23,8 @@ import { drawBoardMarkers } from '../../src/render/boardTileBake';
 import { drawChipCell, resolveChipGridGeometry } from '../../src/render/chipTileGraphics';
 import { drawHazardGatesToCanvasContext } from '../../src/render/hazardGateLayer';
 import { PhaserGraphicsTileContext } from '../../src/render/phaserTileContext';
-import { drawShardCageRing, drawShardGem, resolveShardCageDotRadius, resolveShardToneAtStep, SHARD_LOOK, SHARD_TONE_REST } from '../../src/render/shardLook';
+import { drawLockedPadlock } from '../../src/render/lockedPadlock';
+import { drawShardGem, resolveShardToneAtStep, SHARD_LOOK, SHARD_TONE_REST } from '../../src/render/shardLook';
 import { designTokens, phaserMaterialAliases } from '../../src/theme/tokens';
 
 vi.mock('phaser', () => ({
@@ -174,7 +175,7 @@ describe('new registry icons are the board painters themselves', () => {
     expect(JSON.stringify(ring)).toContain(String(tone));
   });
 
-  test('locked star = goal marker dimmed by the cage opacity + the board cage ring (drawShardCageRing)', () => {
+  test('locked star = goal marker dimmed by the cage opacity + the board padlock (drawLockedPadlock, still)', () => {
     const expected = record((g) => {
       chip(g);
       const context = new PhaserGraphicsTileContext(g as never);
@@ -183,14 +184,16 @@ describe('new registry icons are the board painters themselves', () => {
         style: env.boardTileStyle, tileSize: cell, devicePixelRatio: env.devicePixelRatio, originX: cx - (cell / 2), originY: cy - (cell / 2),
         start: undefined, goal: { x: 0, y: 0 }, phase: 0, reducedMotion: true
       });
-      drawShardCageRing(g, cx, cy, cell * SHARD_LOOK.cage.radiusOfTile, SHARD_LOOK.cage.dots, resolveShardCageDotRadius(cell), 0,
-        SHARD_TONE_REST, SHARD_LOOK.cage.alpha);
+      drawLockedPadlock(g, {
+        cx, cy, tile: cell, palette: { tone: SHARD_TONE_REST, dark: phaserMaterialAliases['bg.canvas'], light: phaserMaterialAliases['text.primary'] },
+        alpha: 1, timeMs: 0, reducedMotion: true, burst: null
+      });
     });
     const actual = record((g) => drawMechanicIconGlyph(g, 'locked-star', cx, cy, BADGE_RADIUS, env));
     expect(actual).toEqual(expected);
     // dimmed: every fill of the marker is at most the cage opacity
     const goal = record((g) => drawMechanicIconGlyph(g, 'goal', cx, cy, BADGE_RADIUS, env));
-    expect(actual.length).toBe(goal.length + 1 + SHARD_LOOK.cage.dots);
+    expect(actual.length).toBeGreaterThan(goal.length);
   });
 
   test('pulse gate = chip tile + drawHazardGatesToCanvasContext (closed, still) replayed through the line context', () => {

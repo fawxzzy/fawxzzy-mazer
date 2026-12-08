@@ -170,10 +170,12 @@ describe('Auth Surface v2 copy lint: MenuScene status screen text', () => {
     expect(statusMethods).toContain('resolveLegacyAccountStatus({');
   });
 
-  test('the loader label starts on the module copy and is set only from the loading-copy resolver', () => {
+  test('the loader label starts on the module copy and is set only from the loading-copy resolver (through the label latch)', () => {
     expect(loaderLabelLines.length).toBe(2);
     expect(loaderLabelLines[0]).toContain('this.add.text(0, 0, LEGACY_ACCOUNT_STATUS_COPY.loading,');
-    expect(loaderLabelLines[1]).toContain('this.authGateLoadingText.setText(resolveLegacyAuthLoadingCopy(');
+    expect(loaderLabelLines[1]).toContain('this.authGateLoadingText.setText(resolveLatchedLoaderLabel(');
+    // Both branches take their fresh copy from the resolver; the latch only keeps it from changing while the cover is up.
+    expect(menuScene.split('freshLabel: resolveLegacyAuthLoadingCopy(').length - 1).toBe(2);
   });
 
   test('no MenuScene string literal holds a retired phrase', () => {

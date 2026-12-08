@@ -148,7 +148,7 @@ describe('legacy full auth gate', () => {
     expect(menuSceneSource).toContain('this.overlay = \'none\';');
 
     const loadingScreenStart = menuSceneSource.indexOf('private syncLegacyAuthGateLoadingScreen(time: number): void {');
-    const loadingScreenSnippet = menuSceneSource.slice(loadingScreenStart, loadingScreenStart + 900);
+    const loadingScreenSnippet = menuSceneSource.slice(loadingScreenStart, loadingScreenStart + 1200);
     expect(loadingScreenSnippet).toContain('if (!this.authGateAwaitingResolution) {');
     expect(loadingScreenSnippet).toContain('this.authGateLoadingBlocker.destroy();');
     expect(loadingScreenSnippet).toContain('this.authGateLoadingBlocker = null;');

@@ -3,33 +3,28 @@
  * generation stuff too").
  *
  * With shards the end star is caged until every shard was taken in order (legacyShardRun.ts), so the demo walks the
- * maze as legs: start -> shard 1 -> ... -> shard N -> goal. Each leg is a shortest path on the WALLED grid: every
- * wrap behind an unlit Switch is closed (`resolveLegacyBleedGateHiddenGrid` with every gate), which is the same graph
- * the placer proved the route on (the hazard graph adapter's `maskLegacyBleedGatedCells`), so every leg the placer
- * shipped exists here. The scene turns the legs into walker episodes through the gate-leg chain
- * (legacyMenuDemoBleedGates.ts), and the walker still explores each leg with its usual mistakes.
+ * maze as legs: start -> shard 1 -> ... -> shard N -> goal. Every leg is a shortest path. Until the Switch is touched
+ * the grid is the WALLED one: every wrap behind an unlit Switch is closed (`resolveLegacyBleedGateHiddenGrid` with every
+ * gate), which is the same graph the placer proved the route on (the hazard graph adapter's `maskLegacyBleedGatedCells`),
+ * so every leg the placer shipped exists there.
+ *
+ * Since 2026-12-07 the AI also knows what the Switch does: when touching it on the way to one of the waypoints makes
+ * the whole walk shorter, that leg is split at the Switch and every later leg walks the open grid, taking the wrap
+ * (legacyMenuDemoSwitchRoute.ts picks whether and when). A Switch that does not pay is left alone, exactly as before.
+ * The scene turns the legs into walker episodes through the gate-leg chain (legacyMenuDemoBleedGates.ts), and the
+ * walker still explores each leg with its usual mistakes.
  *
  * Null (the caller then shows the maze without shards) when a leg has no path, a waypoint is a wall, or two
  * waypoints coincide: the demo never walks into a star it cannot open. Pure: no Phaser, no DOM, no clock.
  */
-import { resolveLegacyBleedGateHiddenGrid, resolveLegacyBleedGateShortestPath } from './legacyBleedGates';
 import type { LegacyMazeSnapshot, LegacyPoint } from './legacyMaze';
+import { planLegacyMenuDemoRoute, type LegacyMenuDemoRouteLeg, type LegacyMenuDemoRoutePlan } from './legacyMenuDemoSwitchRoute';
 
-export interface LegacyMenuDemoShardLeg {
-  readonly start: LegacyPoint;
-  /** A shard for every leg but the last; the maze goal for the last. */
-  readonly goal: LegacyPoint;
-  /** Shortest path on `grid`, both ends included. */
-  readonly path: readonly LegacyPoint[];
-}
+/** One leg: its own grid, and whether it ends by touching the Switch (see legacyMenuDemoSwitchRoute.ts). */
+export type LegacyMenuDemoShardLeg = LegacyMenuDemoRouteLeg;
 
-export interface LegacyMenuDemoShardLegPlan {
-  /** The walled grid every leg walks (wraps behind unlit Switches closed). */
-  readonly grid: boolean[][];
-  readonly legs: readonly LegacyMenuDemoShardLeg[];
-}
-
-const isFloor = (grid: readonly (readonly boolean[])[], point: LegacyPoint): boolean => grid[point.y]?.[point.x] === true;
+/** `grid` is the walled grid; `legs` the walk, with the Switch (when it pays) already placed in it. */
+export type LegacyMenuDemoShardLegPlan = LegacyMenuDemoRoutePlan;
 
 export const resolveLegacyMenuDemoShardLegs = (
   maze: Pick<LegacyMazeSnapshot, 'grid' | 'start' | 'goal' | 'bleedGates'>,
@@ -38,25 +33,5 @@ export const resolveLegacyMenuDemoShardLegs = (
   if (shards.length === 0) {
     return null;
   }
-  const grid = resolveLegacyBleedGateHiddenGrid(maze.grid, maze.bleedGates ?? []);
-  const waypoints: LegacyPoint[] = [maze.start, ...shards, maze.goal].map((point) => ({ x: point.x, y: point.y }));
-  const seen = new Set<string>();
-  for (const point of waypoints) {
-    const key = `${point.x},${point.y}`;
-    if (seen.has(key) || !isFloor(grid, point)) {
-      return null;
-    }
-    seen.add(key);
-  }
-  const legs: LegacyMenuDemoShardLeg[] = [];
-  for (let index = 1; index < waypoints.length; index += 1) {
-    const start = waypoints[index - 1]!;
-    const goal = waypoints[index]!;
-    const path = resolveLegacyBleedGateShortestPath(grid, start, goal);
-    if (path === null) {
-      return null;
-    }
-    legs.push({ start, goal, path });
-  }
-  return { grid, legs };
+  return planLegacyMenuDemoRoute(maze, [maze.start, ...shards, maze.goal]);
 };

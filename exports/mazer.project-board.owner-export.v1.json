@@ -1,28 +1,28 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_9b673ec589f1",
+  "export_id": "pbe_mazer_owner_registry_87efd4bdae7a",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:9b673ec589f1dbf683fe26e0da72e8e217070729a9e1bd863cc37a1dfba40d1e",
-  "generated_at": "2026-12-04T01:56:58.000Z",
+  "source_revision": "sha256:87efd4bdae7a9df90226677af8e37ab44f473b6732315647990751cc4010954e",
+  "generated_at": "2026-12-08T03:58:26.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:d939bcf3f8d6116fcd10a6869a5b9ee80b7088bb22c6589369cc36dce71133d9",
-      "observed_at": "2026-12-04T01:56:58.000Z"
+      "revision": "sha256:e806bd269990c9de7eeaf7eef8a14b838b1c2f3a78b4175ad2ee6299dc38afaa",
+      "observed_at": "2026-12-08T03:58:26.000Z"
     },
     {
       "source_id": "mazer-current-truth",
       "kind": "markdown",
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
-      "revision": "sha256:82a0a1b17b745ed0be10a92aa48f13ca3780519849e4d94e758a61c3cc90aee8",
-      "observed_at": "2026-12-04T01:56:58.000Z"
+      "revision": "sha256:adab2e47c259cb9551d2ce14d6290d7c57ebee8c79635f898cff26af1ea2bceb",
+      "observed_at": "2026-12-08T03:58:26.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-04T01:56:58.000Z"
+      "observed_at": "2026-12-08T03:58:26.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-04T01:56:58.000Z"
+      "observed_at": "2026-12-08T03:58:26.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-04T01:56:58.000Z"
+      "observed_at": "2026-12-08T03:58:26.000Z"
     }
   ],
   "cards": [
@@ -2660,6 +2660,57 @@
           "Allowance rules are decided by the owner",
           "The assist is deterministic and tested",
           "The economy contract is signed first"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-ai-003_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-AI-003",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Menu demo AI prices the Switch and touches it at the cheapest moment",
+        "description": "The main menu demo used to walk shard mazes on the closed grid and never touch the Switch, even though the scene lights it on pass-over and opens a wrap the AI ignored. The demo now plans start, shards and goal together, touches the Switch at most once on the leg where it saves the most steps, and leaves it alone when it saves nothing or costs more than it saves. Pure planner, brute-force optimum tests, frame-by-frame drive tests, a contract amendment and a playbook note went with it. Board update 2026-12-08: Menu demo AI now weighs the Switch over start, shards and goal and touches it once at the cheapest moment; live bundle probed on mazer.fawxzzy.com. PR #775 merged (e70b0e74). Deployed: production build 752fl28ou. Checked only in headless Chromium, not on a real phone.",
+        "card_type": "feature",
+        "lifecycle": "completed",
+        "priority": "low",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-08T03:42:11.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-AI-003",
+        "extensions": {
+          "owner_status": "completed",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-AI-003",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T03:42:11.000Z"
+      },
+      "content": {
+        "summary": "The main menu demo used to walk shard mazes on the closed grid and never touch the Switch, even though the scene lights it on pass-over and opens a wrap the AI ignored. The demo now plans start, shards and goal together, touches the Switch at most once on the leg where it saves the most steps, and leaves it alone when it saves nothing or costs more than it saves. Pure planner, brute-force optimum tests, frame-by-frame drive tests, a contract amendment and a playbook note went with it. Board update 2026-12-08: Menu demo AI now weighs the Switch over start, shards and goal and touches it once at the cheapest moment; live bundle probed on mazer.fawxzzy.com. PR #775 merged (e70b0e74). Deployed: production build 752fl28ou. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The main menu demo used to walk shard mazes on the closed grid and never touch the Switch, even though the scene lights it on pass-over and opens a wrap the AI ignored. The demo now plans start, shards and goal together, touches the Switch at most once on the leg where it saves the most steps, and leaves it alone when it saves nothing or costs more than it saves. Pure planner, brute-force optimum tests, frame-by-frame drive tests, a contract amendment and a playbook note went with it. Board update 2026-12-08: Menu demo AI now weighs the Switch over start, shards and goal and touches it once at the cheapest moment; live bundle probed on mazer.fawxzzy.com. PR #775 merged (e70b0e74). Deployed: production build 752fl28ou. Checked only in headless Chromium, not on a real phone.",
+        "acceptance_criteria": [
+          "The demo touches the Switch only when that makes the whole walk (start, every shard in order, goal) strictly shorter, on the one leg where it saves the most; ties and losses leave it alone",
+          "On every real gated shard maze in the fixture scan, the planned walk equals an independent brute-force optimum, and the Switch is lit before the wrap behind it is taken",
+          "Owner watches the menu demo on a real phone and sees it walk to the Switch, then through the opened wrap, on a maze where that is shorter"
         ],
         "discoveries": [],
         "next_actions": [],
@@ -8224,6 +8275,374 @@
       }
     },
     {
+      "idempotency_key": "pbk_mazer_mazer-msg-001_v1",
+      "record_kind": "project-work",
+      "record_status": "candidate",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-MSG-001",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mail: release update messages shipped in the build",
+        "description": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
+        "card_type": "feature",
+        "lifecycle": "planning",
+        "priority": "high",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-08T03:40:00.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-001",
+        "extensions": {
+          "owner_status": "planning",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-001",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T03:40:00.000Z"
+      },
+      "content": {
+        "summary": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
+        "objective": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
+        "acceptance_criteria": [
+          "One catalog format with a validator, length caps and bidirectional-text stripping, covered by tests",
+          "The newest entries load in order and a message never shows before the build that contains it",
+          "Message text lives in the build, so it can never describe a feature the build lacks"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-msg-002_v1",
+      "record_kind": "project-work",
+      "record_status": "candidate",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-MSG-002",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mail: release check so every deploy carries a message",
+        "description": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
+        "card_type": "automation",
+        "lifecycle": "planning",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [
+          "MAZER-MSG-001"
+        ],
+        "board_version": 1,
+        "updated_at": "2026-12-08T03:40:01.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-002",
+        "extensions": {
+          "owner_status": "planning",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-002",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T03:40:01.000Z"
+      },
+      "content": {
+        "summary": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
+        "objective": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
+        "acceptance_criteria": [
+          "Fragment folder, compile step and a new-message helper exist and are documented for workers",
+          "The check fails a visible release with no message and passes a silent one with a logged reason",
+          "Wired into the pre-deploy gate and the project instructions"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-msg-003_v1",
+      "record_kind": "project-work",
+      "record_status": "candidate",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-MSG-003",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mail row, Menu notification symbol and inbox screen",
+        "description": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row.",
+        "card_type": "feature",
+        "lifecycle": "planning",
+        "priority": "high",
+        "owner": "mazer",
+        "dependencies": [
+          "MAZER-MSG-001"
+        ],
+        "board_version": 1,
+        "updated_at": "2026-12-08T03:40:02.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-003",
+        "extensions": {
+          "owner_status": "planning",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-003",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T03:40:02.000Z"
+      },
+      "content": {
+        "summary": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row.",
+        "objective": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row.",
+        "acceptance_criteria": [
+          "Menu button symbol and highlighted Mail row appear for unread mail and clear once read, with reduced-motion respected",
+          "Inbox lists update messages newest first and opens one entry as a themed card",
+          "Guide has a Mail row and the guide drift test passes"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-msg-004_v1",
+      "record_kind": "project-work",
+      "record_status": "candidate",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-MSG-004",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mail: case tables and send/read functions (database proposal)",
+        "description": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
+        "card_type": "migration",
+        "lifecycle": "planning",
+        "priority": "high",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-08T03:40:03.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-004",
+        "extensions": {
+          "owner_status": "planning",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-004",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T03:40:03.000Z"
+      },
+      "content": {
+        "summary": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
+        "objective": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
+        "acceptance_criteria": [
+          "Proposal with apply and rollback files, fresh preimage and exact hashes, scratch-tested",
+          "Signed-in players cannot read other accounts rows; abuse limits and honeypot checks are specified",
+          "Independent review passes before the owner is asked to apply"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-msg-005_v1",
+      "record_kind": "project-work",
+      "record_status": "candidate",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-MSG-005",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mail: send help or feedback, case receipt and case thread",
+        "description": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work.",
+        "card_type": "feature",
+        "lifecycle": "planning",
+        "priority": "high",
+        "owner": "mazer",
+        "dependencies": [
+          "MAZER-MSG-003",
+          "MAZER-MSG-004"
+        ],
+        "board_version": 1,
+        "updated_at": "2026-12-08T03:40:04.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-005",
+        "extensions": {
+          "owner_status": "planning",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-005",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T03:40:04.000Z"
+      },
+      "content": {
+        "summary": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work.",
+        "objective": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work.",
+        "acceptance_criteria": [
+          "Submitting creates a Received message with a case id shown once and never as red inline text",
+          "Replied and Resolved appear in the same thread; a reply to a Resolved case reopens it",
+          "Fetched when Mail opens and on resume, not held open"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-msg-006_v1",
+      "record_kind": "project-work",
+      "record_status": "candidate",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-MSG-006",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mail: suggested answers before a help message is sent",
+        "description": "After a short pause the Help form can show one matching answer from a fixed list. Sending is never blocked; That fixed it sends nothing; Still need help tags the case with the answer tried. No automatic closing before the owner replies.",
+        "card_type": "feature",
+        "lifecycle": "planning",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [
+          "MAZER-MSG-005"
+        ],
+        "board_version": 1,
+        "updated_at": "2026-12-08T03:40:05.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-006",
+        "extensions": {
+          "owner_status": "planning",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-006",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T03:40:05.000Z"
+      },
+      "content": {
+        "summary": "After a short pause the Help form can show one matching answer from a fixed list. Sending is never blocked; That fixed it sends nothing; Still need help tags the case with the answer tried. No automatic closing before the owner replies.",
+        "objective": "After a short pause the Help form can show one matching answer from a fixed list. Sending is never blocked; That fixed it sends nothing; Still need help tags the case with the answer tried. No automatic closing before the owner replies.",
+        "acceptance_criteria": [
+          "A fixed rule list with a never-match list that fails closed, covered by tests",
+          "Send my message anyway is always available and nothing is lost on dismiss",
+          "Rule hits and misses are countable so rules can be tuned"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-msg-007_v1",
+      "record_kind": "project-work",
+      "record_status": "candidate",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-MSG-007",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mail: owner reply tooling and case retention clean-up",
+        "description": "A safe owner-run way to read open cases, reply and resolve, plus the retention clean-up for closed cases and one-time contacts.",
+        "card_type": "automation",
+        "lifecycle": "planning",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [
+          "MAZER-MSG-004"
+        ],
+        "board_version": 1,
+        "updated_at": "2026-12-08T03:40:06.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-007",
+        "extensions": {
+          "owner_status": "planning",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-007",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T03:40:06.000Z"
+      },
+      "content": {
+        "summary": "A safe owner-run way to read open cases, reply and resolve, plus the retention clean-up for closed cases and one-time contacts.",
+        "objective": "A safe owner-run way to read open cases, reply and resolve, plus the retention clean-up for closed cases and one-time contacts.",
+        "acceptance_criteria": [
+          "Reply and resolve scripts work against a scratch database and print nothing private",
+          "Retention clean-up removes one-time contacts and old closed cases and reports counts",
+          "Documented in the owner operations notes"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
       "idempotency_key": "pbk_mazer_mazer-native-001_v1",
       "record_kind": "project-work",
       "record_status": "candidate",
@@ -10845,14 +11264,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "iOS launch image is a flat dark panel: no icon-only screen, no flicker",
-        "description": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone.",
+        "description": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone.",
         "card_type": "bug",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-04T00:56:46.000Z",
+        "updated_at": "2026-12-08T03:58:26.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-008",
         "extensions": {
           "owner_status": "review",
@@ -10863,15 +11282,69 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-008",
         "source_status": "current",
-        "source_updated_at": "2026-12-04T00:56:46.000Z"
+        "source_updated_at": "2026-12-08T03:58:26.000Z"
       },
       "content": {
-        "summary": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone.",
-        "objective": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone.",
+        "summary": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Every listed iPhone launch image is one flat page-colour panel at the device pixel size, with no icon and no words",
           "The installed app shows one continuous loading screen: plain dark first, then the icon and MAZER appear once and stay in place until the game loads",
           "Owner confirms on an installed iPhone, after re-adding the Home Screen icon if iOS kept the old launch image"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-pwa-009_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-PWA-009",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Update ready row and Menu badge when a new version is waiting",
+        "description": "An installed app opened after a deploy keeps the old build until it reloads. When a new version is waiting, the main menu shows a gold Update ready row above Sound and a gold ring badge with a soft pulse on the Menu button (a still ring with Reduced Motion). Tapping the row reloads once. Nothing shows during a run and the menu is not rebuilt mid-run; the row and badge wait for the main menu. A lab switch (lab=update-ready) forces the ready state for checks. Owner picks 2026-12-03: A1 gold row, B2 ring badge, C-B nothing during a run. Board update 2026-12-04: Follow-up PR 772 live: lab switch lasts one page load and is never stored; Guide has an Update row sharing the row's refresh painter; headless only, not device-checked PR #772 merged (a3a01a4d). Deployed: production build bahr04lj2. Checked only in headless Chromium, not on a real phone.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [
+          "MAZER-PWA-006"
+        ],
+        "board_version": 1,
+        "updated_at": "2026-12-04T08:24:31.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-009",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-009",
+        "source_status": "current",
+        "source_updated_at": "2026-12-04T08:24:31.000Z"
+      },
+      "content": {
+        "summary": "An installed app opened after a deploy keeps the old build until it reloads. When a new version is waiting, the main menu shows a gold Update ready row above Sound and a gold ring badge with a soft pulse on the Menu button (a still ring with Reduced Motion). Tapping the row reloads once. Nothing shows during a run and the menu is not rebuilt mid-run; the row and badge wait for the main menu. A lab switch (lab=update-ready) forces the ready state for checks. Owner picks 2026-12-03: A1 gold row, B2 ring badge, C-B nothing during a run. Board update 2026-12-04: Follow-up PR 772 live: lab switch lasts one page load and is never stored; Guide has an Update row sharing the row's refresh painter; headless only, not device-checked PR #772 merged (a3a01a4d). Deployed: production build bahr04lj2. Checked only in headless Chromium, not on a real phone.",
+        "objective": "An installed app opened after a deploy keeps the old build until it reloads. When a new version is waiting, the main menu shows a gold Update ready row above Sound and a gold ring badge with a soft pulse on the Menu button (a still ring with Reduced Motion). Tapping the row reloads once. Nothing shows during a run and the menu is not rebuilt mid-run; the row and badge wait for the main menu. A lab switch (lab=update-ready) forces the ready state for checks. Owner picks 2026-12-03: A1 gold row, B2 ring badge, C-B nothing during a run. Board update 2026-12-04: Follow-up PR 772 live: lab switch lasts one page load and is never stored; Guide has an Update row sharing the row's refresh painter; headless only, not device-checked PR #772 merged (a3a01a4d). Deployed: production build bahr04lj2. Checked only in headless Chromium, not on a real phone.",
+        "acceptance_criteria": [
+          "When a new version is waiting on an already installed app, the main menu dropdown shows a gold Update ready row first, above Sound, and tapping it reloads into the new version",
+          "The closed Menu button on the main menu shows a gold ring badge that pulses every 1.6 s, or a still ring with Reduced Motion; the badge hides while the menu is open",
+          "Nothing appears during a run or in the in-game menu; when no update is waiting every menu row, label and order is unchanged",
+          "Owner confirms on an installed iPhone, with the lab switch and after a real deploy, that the row and badge appear and the tap reloads"
         ],
         "discoveries": [],
         "next_actions": [],
@@ -18112,10 +18585,10 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 347,
-    "exported_public_card_count": 347,
-    "exported_open_card_count": 130,
-    "exported_completed_card_count": 85,
+    "stable_identity_count": 356,
+    "exported_public_card_count": 356,
+    "exported_open_card_count": 138,
+    "exported_completed_card_count": 86,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,
     "imported_research_candidate_count": 0,

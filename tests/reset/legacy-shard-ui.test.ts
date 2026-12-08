@@ -6,7 +6,6 @@ vi.mock('phaser', () => ({ default: { Renderer: { Canvas: { SetTransform: () => 
 import { COACH_MARK, resolveCoachMarkPill, resolveCoachMarkPulse } from '../../src/render/coachMarkView';
 import {
   resolveShardBreathScale,
-  resolveShardCageRotation,
   resolveShardCollectPop,
   resolveShardGatherEndMs,
   resolveShardGatherFlight,
@@ -16,7 +15,6 @@ import {
   resolveShardHudFade,
   resolveShardHudFadeEndMs,
   resolveShardHudModel,
-  resolveShardInwardPing,
   resolveShardPing,
   resolveShardRelativeLuminance,
   resolveShardTone,
@@ -69,21 +67,14 @@ describe('caged star timeline', () => {
     });
   });
 
-  test('the dotted ring turns while locked and holds still under reduced motion', () => {
-    expect(resolveShardCageRotation(0, false)).toBe(0);
-    expect(resolveShardCageRotation(SHARD_LOOK.cage.periodMs / 4, false)).toBeCloseTo(Math.PI / 2, 5);
-    expect(resolveShardCageRotation(SHARD_LOOK.cage.periodMs / 4, true)).toBe(0);
-  });
-
-  test('the ping comes inward: its radius shrinks across its run and it is gone between pings', () => {
-    const k = SHARD_LOOK.inwardPing;
-    const radii = [0.1, 0.3, 0.5, 0.7, 0.9].map((share) => resolveShardInwardPing(share * k.durationMs, 32, false)!.radius);
-    for (let i = 1; i < radii.length; i += 1) {
-      expect(radii[i]!).toBeLessThan(radii[i - 1]!);
-    }
-    expect(resolveShardInwardPing(k.durationMs + 1, 32, false)).toBeNull();
-    expect(resolveShardInwardPing(k.periodMs + (k.durationMs / 2), 32, false)).not.toBeNull();
-    expect(resolveShardInwardPing(k.durationMs / 2, 32, true)).toBeNull();
+  test('the locked star has no ring to turn and no inward ping (Zac 2026-12-07: B padlock, no ping, no rotating)', async () => {
+    const look = await import('../../src/render/shardLook');
+    expect(look).not.toHaveProperty('resolveShardCageRotation');
+    expect(look).not.toHaveProperty('resolveShardInwardPing');
+    expect(look).not.toHaveProperty('drawShardCageRing');
+    expect(SHARD_LOOK).not.toHaveProperty('inwardPing');
+    expect(SHARD_LOOK.cage.lockedStarOpacity).toBeGreaterThan(0);
+    expect(SHARD_LOOK.cage.lockedStarOpacity).toBeLessThan(1);
   });
 
   test('full motion unlock: gather, then burst, then open with the notice due and the spin clock at the burst', () => {

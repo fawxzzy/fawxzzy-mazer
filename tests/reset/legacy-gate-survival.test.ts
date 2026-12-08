@@ -44,7 +44,7 @@ const golden = JSON.parse(readFileSync(new URL('../fixtures/progression-ladder-g
 };
 
 describe('MAZER-GEN-031: the gate wrap floor', () => {
-  test('a gate level owns at least the vertical corridor from the fade start; no other level gains a rung', () => {
+  test('a gate level owns at least one wrap corridor from the fade start; no other level gains a rung', () => {
     expect(resolveGeometryBudgetGateWrapFloor(FROM - 1, true)).toBe(0);
     expect(resolveGeometryBudgetGateWrapFloor(FROM, true)).toBe(1);
     expect(resolveGeometryBudgetGateWrapFloor(TO + 50, true)).toBe(1);

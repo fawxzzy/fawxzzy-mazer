@@ -58,6 +58,8 @@ vi.mock('../../src/render/coachMarkView', () => ({
  * it arrives. The menu shows the board layer only: no HUD chip, no coach mark, no notice, no seen flag.
  */
 
+// These level-30 menu mazes carry no gate, so they pin the walled, Switch-free walk. Routes that touch the Switch are pinned in
+// legacy-menu-demo-switch-route.test.ts (2026-12-07).
 const LEVEL = Math.max(resolveShardFirstLevel() ?? 10, 30);
 
 interface Fixture { maze: LegacyMazeSnapshot; options: LegacyShardInstallOptions; shards: LegacyPoint[] }
