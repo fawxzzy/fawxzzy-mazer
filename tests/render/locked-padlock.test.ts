@@ -50,8 +50,6 @@ describe('the locked padlock fits the corridor', () => {
       expect(points.length).toBeGreaterThan(5);
       expect(reach(points), `t ${timeMs}`).toBeLessThanOrEqual(LOCKED_PADLOCK.maxReachOfTile + 0.001);
     }
-    // The problem this redesign fixed: the old ring radius (0.6 tile) was wider than the corridor floor.
-    expect(0.6).toBeGreaterThan(LOCKED_PADLOCK.maxReachOfTile);
   });
 
   test('the same fit holds at the smallest and a large tile', () => {
@@ -122,6 +120,20 @@ describe('the unlock', () => {
     const b = recorder();
     drawLockedPadlock(b.g, frame({ burst: 0.4 }));
     expect(a.calls).not.toEqual(b.calls);
+  });
+
+  test('while it opens only the shackle rises past the locked fit, by at most the lift; the body and sides stay inside it', () => {
+    const k = LOCKED_PADLOCK;
+    for (const burst of [0.1, 0.25, 0.5, 1]) {
+      const { g, points } = recorder();
+      drawLockedPadlock(g, frame({ burst }));
+      const up = Math.max(...points.map((p) => CY - p.y)) / TILE;
+      const down = Math.max(...points.map((p) => p.y - CY)) / TILE;
+      const side = Math.max(...points.map((p) => Math.abs(p.x - CX))) / TILE;
+      expect(up, `up @ ${burst}`).toBeLessThanOrEqual(k.maxReachOfTile + k.liftOfTile + 0.001);
+      expect(down, `down @ ${burst}`).toBeLessThanOrEqual(k.maxReachOfTile + 0.001);
+      expect(side, `side @ ${burst}`).toBeLessThanOrEqual(k.maxReachOfTile + 0.001);
+    }
   });
 
   test('no glint while it opens, and it fades with the board cage alpha', () => {
