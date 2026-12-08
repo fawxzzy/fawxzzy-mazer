@@ -119,12 +119,28 @@ describe('generated mazes: warp gates now come on both axes where a lone wrap is
 
   test('the fade tail keeps a lone wrap on either axis, not only the vertical column', () => {
     const tail = range(GEOMETRY_BUDGET_WRAP_FADE_FROM_LEVEL + 10, GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL - 1);
-    const lone = new Set<string>();
+    const picked: Record<'horizontal' | 'vertical', Array<[number, number]>> = { horizontal: [], vertical: [] };
     for (const level of tail) {
       for (const seed of SEEDS.slice(0, 60)) {
-        if (resolveGeometryBudgetWrapRungs(level, seed) === 1) { lone.add(resolveGeometryBudgetLoneWrapAxis(level, seed)); }
+        if (resolveGeometryBudgetWrapRungs(level, seed) !== 1) { continue; }
+        const axis = resolveGeometryBudgetLoneWrapAxis(level, seed);
+        if (picked[axis].length < 3) { picked[axis].push([level, seed]); }
       }
     }
-    expect([...lone].sort()).toEqual(['horizontal', 'vertical']);
-  });
+    expect(picked.horizontal).toHaveLength(3);
+    expect(picked.vertical).toHaveLength(3);
+    // Generated, not just rolled: the maze carries a wrap on the rolled axis and none on the other (a base that cannot
+    // land falls back to a plain maze, rarely, so at most one of the three may carry no wrap at all).
+    for (const axis of ['horizontal', 'vertical'] as const) {
+      const other = axis === 'horizontal' ? 'vertical' : 'horizontal';
+      let landed = 0;
+      for (const [level, seed] of picked[axis]) {
+        const maze = generateLadderMaze(level, LADDER_BOARDS[0], seed);
+        const axes = new Set(listBleedPaths(maze.grid).map((path) => path.axis));
+        expect(axes.has(other), `${axis} ${level} ${seed}`).toBe(false);
+        if (axes.has(axis)) { landed += 1; }
+      }
+      expect(landed, axis).toBeGreaterThanOrEqual(2);
+    }
+  }, 120_000);
 });
