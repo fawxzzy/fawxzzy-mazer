@@ -596,10 +596,12 @@ describe('Help rows (MAZER-ONB-001 family, only while the Help flag is on)', () 
       expect(r.text.length, r.id).toBeLessThanOrEqual(90);
       expect(r.text, r.id).not.toMatch(/close|rank|feedback|teleport|skill|\bexit\b|compass|\bgold\b/i);
     }
-    // The row says what the sheet really has: short answers and a form (helpState.ts copy).
+    // The row says what the sheet really has (redesign 1B, helpState.ts copy): topic tiles that open the form, and the
+    // short answers under "Quick fixes".
     expect(LEGACY_GUIDE_HELP_ROW.text).toMatch(/Menu/);
+    expect(LEGACY_GUIDE_HELP_ROW.text).toMatch(/topic/);
+    expect(LEGACY_GUIDE_HELP_ROW.text).toMatch(/Quick fixes/);
     expect(LEGACY_GUIDE_HELP_ROW.text).toMatch(/answers/);
-    expect(LEGACY_GUIDE_HELP_ROW.text).toMatch(/form/);
   });
 
   test('the Help icon is guide-local and draws the Menu row icon (lifebuoy) through guideHelpGlyph.ts', () => {

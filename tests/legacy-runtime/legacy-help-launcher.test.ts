@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createLegacyHelpLauncher } from '../../src/legacy-runtime/legacyHelpLauncher';
 import type { HelpMountHandle, HelpMountOptions } from '../../src/ui/help/helpMount';
-import type { HelpSubmitPayload } from '../../src/ui/help/helpState';
+import { createHelpDraft, type HelpDraft, type HelpSubmitPayload } from '../../src/ui/help/helpState';
 
 /**
  * Help launcher (MAZER-ONB-001 family): the scene-facing seam. A fake mount stands in for the DOM sheet (no jsdom);
@@ -12,6 +12,8 @@ import type { HelpSubmitPayload } from '../../src/ui/help/helpState';
 
 const ROOT = process.cwd();
 const read = (path: string): string => readFileSync(resolve(ROOT, path), 'utf8').replace(/\r\n?/g, '\n');
+const DEVICE = Object.freeze({ platform: 'ios' as const, standalone: false, viewport: '390x844' });
+const sendingDraft = (patch: Partial<HelpDraft>): HelpDraft => ({ ...createHelpDraft(), phase: 'sending', view: 'form', ...patch });
 const flush = async (): Promise<void> => { for (let i = 0; i < 5; i += 1) await Promise.resolve(); };
 
 const fakeMount = () => {
@@ -69,20 +71,75 @@ describe('help launcher', () => {
     expect(onClosed).toHaveBeenCalledTimes(1);
   });
 
-  it('submit sends the trimmed draft with the validated context (junk level becomes null)', async () => {
+  it('submit sends exactly the nine v2 fields: trimmed draft, topic, validated context and the device half', async () => {
     const mount = fakeMount();
-    const submit = vi.fn(async (_payload: HelpSubmitPayload) => ({ status: 'saved' as const }));
-    const launcher = createLegacyHelpLauncher({ isEnabled: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), submit });
-    launcher.open({ gameMode: 'play', level: '12' });
+    const submit = vi.fn(async (_payload: HelpSubmitPayload) => ({ ref: 'MZ-4K7P2X', status: 'saved' as const }));
+    const launcher = createLegacyHelpLauncher({ isEnabled: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), readDevice: () => DEVICE, submit });
+    launcher.open({ gameMode: 'endless', level: '12' });
     await flush();
-    await mount.mounted[0]!.submit({ email: ' a@b.co ', message: ' hi ', notice: null, phase: 'sending', view: 'form' });
-    expect(submit.mock.calls[0]![0]).toMatchObject({ p_email: 'a@b.co', p_game_mode: 'play', p_message: 'hi', p_player_level: 12 });
+    await mount.mounted[0]!.submit(sendingDraft({ category: 'bug', email: ' a@b.co ', message: ' hi ' }));
+    const payload = submit.mock.calls[0]![0];
+    expect(Object.keys(payload).sort()).toEqual([
+      'p_build_id', 'p_category', 'p_email', 'p_game_mode', 'p_message', 'p_platform', 'p_player_level', 'p_standalone', 'p_viewport'
+    ]);
+    expect(payload).toMatchObject({
+      p_category: 'bug',
+      p_email: 'a@b.co',
+      p_game_mode: 'endless',
+      p_message: 'hi',
+      p_platform: 'ios',
+      p_player_level: 12,
+      p_standalone: false,
+      p_viewport: '390x844'
+    });
+    // What the line above Send shows is read from the same context the payload uses.
+    expect(mount.mounted[0]!.context?.()).toMatchObject({ gameMode: 'endless', platform: 'ios', playerLevel: 12, standalone: false, viewport: '390x844' });
+    expect(JSON.stringify(payload)).not.toMatch(/user_?id|ip_?address|device_?id|userAgent/i);
 
-    const junk = createLegacyHelpLauncher({ isEnabled: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), submit });
+    const junk = createLegacyHelpLauncher({ isEnabled: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), readDevice: () => DEVICE, submit });
     junk.open({ gameMode: 'NOT A MODE!', level: 'abc' });
     await flush();
-    await mount.mounted[1]!.submit({ email: 'a@b.co', message: 'hi', notice: null, phase: 'sending', view: 'form' });
-    expect(submit.mock.calls[1]![0]).toMatchObject({ p_game_mode: null, p_player_level: null });
+    await mount.mounted[1]!.submit(sendingDraft({ email: 'a@b.co', message: 'hi' }));
+    expect(submit.mock.calls[1]![0]).toMatchObject({ p_category: null, p_game_mode: null, p_player_level: null });
+  });
+
+  it('"menu" and "play" are screen states, never sent (or shown) as the game mode', async () => {
+    const mount = fakeMount();
+    const submit = vi.fn(async (_payload: HelpSubmitPayload) => ({ ref: null, status: 'saved' as const }));
+    for (const gameMode of ['menu', 'play']) {
+      const launcher = createLegacyHelpLauncher({ isEnabled: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), readDevice: () => DEVICE, submit });
+      launcher.open({ gameMode, level: '3' });
+      await flush();
+      const options = mount.mounted.at(-1)!;
+      await options.submit(sendingDraft({ message: 'hi' }));
+      expect(submit.mock.calls.at(-1)![0].p_game_mode, gameMode).toBeNull();
+      expect(options.context?.().gameMode, gameMode).toBeNull();
+    }
+  });
+
+  it('signed in comes from the scene (isSignedIn), read at open; it is never a URL flag, and a throw reads as guest', async () => {
+    const mount = fakeMount();
+    const signedIn = createLegacyHelpLauncher({ isEnabled: () => true, isSignedIn: () => true, loadMount: mount.loadMount, onClosed: vi.fn() });
+    signedIn.open({ gameMode: 'endless', level: '1' });
+    await flush();
+    expect(mount.mounted[0]).toMatchObject({ signedIn: true });
+    const guest = createLegacyHelpLauncher({ isEnabled: () => true, isSignedIn: () => false, loadMount: mount.loadMount, onClosed: vi.fn() });
+    guest.open({ gameMode: 'endless', level: '1' });
+    await flush();
+    expect(mount.mounted[1]).toMatchObject({ signedIn: false });
+    const broken = createLegacyHelpLauncher({ isEnabled: () => true, isSignedIn: () => { throw new Error('x'); }, loadMount: mount.loadMount, onClosed: vi.fn() });
+    broken.open({ gameMode: 'endless', level: '1' });
+    await flush();
+    expect(mount.mounted[2]).toMatchObject({ signedIn: false });
+    // A signed-in send with nothing typed sends p_email null (the server uses the account email).
+    const submit = vi.fn(async (_payload: HelpSubmitPayload) => ({ ref: null, status: 'saved' as const }));
+    const withSubmit = createLegacyHelpLauncher({ isEnabled: () => true, isSignedIn: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), readDevice: () => DEVICE, submit });
+    withSubmit.open({ gameMode: 'endless', level: '1' });
+    await flush();
+    await mount.mounted[3]!.submit(sendingDraft({ askEmail: false, message: 'hi', signedIn: true }));
+    expect(submit.mock.calls[0]![0].p_email).toBeNull();
+    const launcherSource = read('src/legacy-runtime/legacyHelpLauncher.ts');
+    expect(launcherSource).not.toMatch(/location|URLSearchParams|authFixture|helpSignedIn/);
   });
 
   it('a failed chunk load (offline) closes cleanly and the game is untouched', async () => {
@@ -146,6 +203,11 @@ describe('help stays out of the boot bundle (source pins)', () => {
 
   it('Help is open to every player: no auth gate in the launcher', () => {
     expect(launcher).not.toMatch(/getAuthSnapshot|authenticated/);
+  });
+
+  it('the scene passes its real session state and its game mode id (never the menu/play screen state)', () => {
+    expect(menu).toMatch(/createLegacyHelpLauncher\(\{[\s\S]*?isSignedIn: \(\) => this\.authSnapshot\.status === 'authenticated',/);
+    expect(menu).toContain('this.helpLauncher.open({ gameMode: this.runGameModeId, level:');
   });
 
   it('Close and Escape never end a send in flight, and Escape never drops a typed draft (no duplicate rows)', () => {
