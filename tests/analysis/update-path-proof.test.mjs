@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   LAZY_CHUNK_BASENAMES,
+  STALE_CHUNK_FETCH_ERROR_PATTERNS,
+  isStaleChunkFetchMessage,
   classifyChunkFetch,
   diffLazyChunks,
   findServiceWorkerScriptHits,
@@ -60,5 +64,19 @@ describe('update path proof helpers (MAZER-PWA-010)', () => {
     expect(() => parseUpdateProofArgs(['--engines=firefox'])).toThrow(/engines/);
     expect(() => parseUpdateProofArgs(['--port=70000'])).toThrow(/port/);
     expect(() => parseUpdateProofArgs(['--nope'])).toThrow(/Unknown/);
+  });
+
+  test('the harness knows the same failed-fetch wordings as the app recovery', () => {
+    const source = readFileSync(resolve(__dirname, '../../src/boot/staleChunkRecovery.ts'), 'utf8');
+    const start = source.indexOf('export const MAZER_STALE_CHUNK_FETCH_ERROR_PATTERNS');
+    expect(start).toBeGreaterThan(-1);
+    const block = source.slice(start, source.indexOf('];', start));
+    const appPatterns = block.match(/\/[^\r\n,]+\/i/g) ?? [];
+    expect(appPatterns.length).toBeGreaterThan(0);
+    expect(STALE_CHUNK_FETCH_ERROR_PATTERNS.map(String)).toEqual(appPatterns);
+    expect(isStaleChunkFetchMessage('Importing a module script failed.')).toBe(true);
+    expect(isStaleChunkFetchMessage('Failed to fetch dynamically imported module: http://x/assets/helpMount-A.js')).toBe(true);
+    expect(isStaleChunkFetchMessage('foo is not defined')).toBe(false);
+    expect(isStaleChunkFetchMessage(undefined)).toBe(false);
   });
 });

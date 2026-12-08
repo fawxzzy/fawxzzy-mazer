@@ -16,12 +16,22 @@
  *   visible-at-menu  resume -> new app-sw.js fetched from B -> controllerchange -> gold row + Menu badge on the bare
  *                    main menu, page NOT reloaded; then STAGE 2: with B's worker in control the old page asks for its
  *                    old lazy chunks (what does the host answer, what does a Help tap do: before the stale-chunk
- *                    recovery it was a dead tap, now it reloads onto B); then Help opens on B
+ *                    recovery it was a dead tap, now it reloads onto B, and the engine's error text is one the
+ *                    recovery recognises as a failed fetch); then Help opens on B
  *   hidden-at-menu   same update while visible at the menu, then the app is hidden -> silent reload onto B (no tap)
  *   mid-run          update lands during a run -> no row, no reload (also not when hidden mid-run); the in-game pause's
  *                    Help keeps the run (no reload); back at the menu the row and badge appear; the tap loads B
  *   resume-throttle  a resume (and an `online` event) within 60 s of the boot check fetches no worker script; an
  *                    `online` event after the gap checks, and the update arrives with no app switch
+ *
+ * Waits are conditions (page state, server request log gone quiet, a frame), not fixed sleeps. The only fixed windows
+ * left prove an ABSENCE (no worker fetch within 60 s; no reload while hidden mid-run) and are named as such.
+ *
+ * NOT covered: a failed mode select or in-flow notice chunk. The harness waits for the mode select prefetch (about
+ * 1.2 s after the menu) to load under A before any claim, so the old page already holds it; a claim inside that 1.2 s
+ * makes it fail and the recovery reloads from the bare menu with no tap (seen once while this harness still raced it),
+ * but forcing that timing is a race, not a cheap deterministic check. The in-flow notice chunk has no cheap trigger. The recovery's rules for them are unit-tested
+ * (tests/reset/pwa-010-update-path.test.ts); only the Help chunk failure is proven here end to end.
  *
  * Usage:
  *   node scripts/analysis/verify-update-path.mjs [--json] [--port=0] [--out=report.json] [--shots=<dir>]
@@ -40,6 +50,7 @@ import {
   classifyChunkFetch,
   diffLazyChunks,
   findServiceWorkerScriptHits,
+  isStaleChunkFetchMessage,
   parseUpdateProofArgs
 } from './lib/update-path-proof.mjs';
 import {
@@ -90,7 +101,12 @@ const updateProofInitScript = () => {
     });
   }
   window.addEventListener('vite:preloadError', (event) => {
-    window.__proofPreloadErrors.push(String(event.payload?.message ?? event.payload ?? 'preload error').slice(0, 200));
+    const message = String(event.payload?.message ?? event.payload ?? 'preload error').slice(0, 200);
+    window.__proofPreloadErrors.push(message);
+    // Kept across a reload too, so the report can show what the old page saw just before the recovery reloaded it.
+    const kept = JSON.parse(sessionStorage.getItem('__proofPreloadErrorsKept') ?? '[]');
+    kept.push(message);
+    sessionStorage.setItem('__proofPreloadErrorsKept', JSON.stringify(kept.slice(-10)));
   });
   window.addEventListener('unhandledrejection', (event) => {
     window.__proofRejections.push(String(event.reason?.message ?? event.reason ?? 'rejection').slice(0, 200));
@@ -141,10 +157,55 @@ const openMenuPanel = async (page) => {
     await tapButton(page, 'Menu');
   }
   await pollPage(page, () => window.__MAZER_GAME__?.scene.getScene('MenuScene')?.menuDropdown?.isShown?.() === true, 'menu panel open', { timeoutMs: 5000 });
-  await sleep(500);
+  await waitForStableButtons(page);
 };
 
 const setVisibility = (page, visibility) => page.evaluate((next) => window.__proofSetVisibility(next), visibility);
+
+/** Node-side condition wait (for things the page cannot see, like its own reload). Resolves true, or false on timeout. */
+const waitFor = async (fn, { timeoutMs = 8000, everyMs = 100 } = {}) => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await fn()) {
+      return true;
+    }
+    await sleep(everyMs);
+  }
+  return false;
+};
+
+/** Waits until the page has painted `count` more frames (the scene has handled what just happened). */
+const nextFrames = (page, count = 2) => page.evaluate((frames) => new Promise((resolveFrames) => {
+  let left = frames;
+  const step = () => { left -= 1; if (left <= 0) { resolveFrames(true); } else { requestAnimationFrame(step); } };
+  requestAnimationFrame(step);
+}), count).catch(() => false);
+
+/** Waits until the server has seen no new request for `quietMs` (install, precache and boot checks done). */
+const waitForQuietServer = (server, { quietMs = 600, timeoutMs = 15_000 } = {}) => {
+  let lastCount = server.state.hits.length;
+  let lastChangeAt = Date.now();
+  return waitFor(() => {
+    if (server.state.hits.length !== lastCount) {
+      lastCount = server.state.hits.length;
+      lastChangeAt = Date.now();
+    }
+    return Date.now() - lastChangeAt >= quietMs;
+  }, { timeoutMs });
+};
+
+/** Waits until the on-screen buttons stop moving (panel slide-in done), so a tap lands where the button is. */
+const waitForStableButtons = async (page) => {
+  let previous = null;
+  await waitFor(async () => {
+    const current = await page.evaluate(() => JSON.stringify((window.__MAZER_GAME__?.scene.getScene('MenuScene')?.uiButtons ?? [])
+      .filter((button) => button?.label?.active !== false)
+      .map((button) => [button.text, Math.round(button.bounds?.centerX ?? 0), Math.round(button.bounds?.centerY ?? 0)]))).catch(() => null);
+    const stable = current !== null && current === previous;
+    previous = current;
+    return stable;
+  }, { timeoutMs: 5000, everyMs: 120 });
+};
 
 /** hidden -> visible, optionally moving the page clock first. */
 const resume = async (page, advanceMs) => {
@@ -152,7 +213,7 @@ const resume = async (page, advanceMs) => {
     await page.evaluate((ms) => window.__proofAdvanceClock(ms), advanceMs);
   }
   await setVisibility(page, 'hidden');
-  await sleep(300);
+  await nextFrames(page);
   await setVisibility(page, 'visible');
 };
 
@@ -172,8 +233,17 @@ const prepareInstalledA = async ({ browser, server, distA, label }) => {
   await page.goto(`${publicOrigin(server.port)}${MENU_PATH}`, { waitUntil: 'load' });
   await gameReady(page);
   await pollPage(page, () => navigator.serviceWorker.controller !== null, 'build A controlling the page');
-  // Let the first install finish (precache + boot-art warm-up) and the boot update() settle.
-  await sleep(3000);
+  // Let the first install finish (precache + boot-art warm-up) and the boot update() settle: the registration has an
+  // active worker and nothing installing or waiting, and the server log has gone quiet.
+  await pollPage(page, async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return Boolean(registration?.active && !registration.installing && !registration.waiting);
+  }, 'first install settled');
+  // The mode select prefetch (about 1.2 s after the menu) must have loaded under A: a claim before it makes that import
+  // fail and the recovery reloads from the bare menu with no tap (intended, but it would race these scenarios). The
+  // worker serves it from cache, so the server log cannot see it; the page's resource timing can.
+  await pollPage(page, () => performance.getEntriesByType('resource').some((entry) => /\/assets\/modeSelectMount-[^/]+\.js$/.test(entry.name)), 'mode select prefetch loaded under A');
+  await waitForQuietServer(server);
   await gameReady(page);
   const state = await readMenuState(page);
   return { context, page, log, navigations, startState: state };
@@ -190,7 +260,10 @@ const deployBAndResume = async ({ session, server, distB }) => {
   await resume(page, RESUME_CLOCK_STEP_MS);
   await pollPage(page, (count) => (window.__proofControllerChanges ?? 0) > count, 'controllerchange after the resume check', { arg: before, timeoutMs: UPDATE_TIMEOUT_MS });
   const claimedMs = Date.now() - startedAt;
-  await sleep(1200);
+  // The app handles the claim (row, or a reload when that is its rule): wait for the new worker's precache to finish
+  // downloading and the scene to paint.
+  await waitForQuietServer(server, { quietMs: 500 });
+  await nextFrames(page);
   return {
     claimedMs,
     swHits: findServiceWorkerScriptHits(server.state.hits, hitsBefore, distB),
@@ -222,6 +295,7 @@ const runResumeThrottleAndOnline = async ({ browser, server, distA, distB, engin
   server.setDist(distB);
   await resume(page, 0);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  // ABSENCE window (fixed on purpose): nothing may fetch the worker script within it.
   await sleep(3000);
   const hits = findServiceWorkerScriptHits(server.state.hits, hitsBefore, distB);
   const state = await readMenuState(page);
@@ -231,7 +305,7 @@ const runResumeThrottleAndOnline = async ({ browser, server, distA, distB, engin
   await page.evaluate((ms) => window.__proofAdvanceClock(ms), RESUME_CLOCK_STEP_MS);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   const claimed = await pollPage(page, (count) => (window.__proofControllerChanges ?? 0) > count, 'controllerchange after the online check', { arg: changesAtStart, timeoutMs: UPDATE_TIMEOUT_MS }).then(() => true, () => false);
-  await sleep(800);
+  await pollPage(page, () => window.__MAZER_GAME__?.scene.getScene('MenuScene')?.menuUpdateReadyShown === true, 'row shown after the online check', { timeoutMs: 5000 }).catch(() => undefined);
   const after = await readMenuState(page);
   checks.push(makeCheck(`${engine}:online-event-checks-for-update`, claimed && findServiceWorkerScriptHits(server.state.hits, hitsBefore, distB).length >= 1 && after.updateShown && after.marker === 'A',
     `controllerchange after the online event=${claimed}; row shown=${after.updateShown}; marker=${after.marker}`));
@@ -301,7 +375,13 @@ const runVisibleAtMenu = async ({ browser, server, distA, distB, engine, checks,
   let helpOutcome = { tapped: false };
   if (helpRowPresent) {
     await tapButton(page, 'Help');
-    await sleep(3000);
+    // Whichever comes first: the page reloads, or the sheet is in the DOM (the launcher reports open while its chunk is
+    // still loading, so it is not a signal); the timeout is the "dead tap" case.
+    await waitFor(async () => session.navigations.length > navigationsBeforeHelp
+      || await page.evaluate(() => document.querySelector('[class*="help" i], [data-mazer-help], [id*="help" i]') !== null).catch(() => false), { timeoutMs: 8000 });
+    if (session.navigations.length > navigationsBeforeHelp) {
+      await gameReady(page);
+    }
     helpOutcome = await page.evaluate(() => {
       const scene = window.__MAZER_GAME__?.scene.getScene('MenuScene');
       return {
@@ -310,6 +390,7 @@ const runVisibleAtMenu = async ({ browser, server, distA, distB, engine, checks,
         sheetInDom: document.querySelector('[class*="help" i], [data-mazer-help], [id*="help" i]') !== null,
         marker: window.__MAZER_OFFLINE_PROOF_BUILD__ ?? null,
         preloadErrors: window.__proofPreloadErrors.slice(),
+        preloadErrorsKept: JSON.parse(sessionStorage.getItem('__proofPreloadErrorsKept') ?? '[]'),
         rejections: window.__proofRejections.slice()
       };
     }).catch((error) => ({ tapped: true, evaluateError: String(error.message).slice(0, 160) }));
@@ -324,7 +405,11 @@ const runVisibleAtMenu = async ({ browser, server, distA, distB, engine, checks,
     `${classified.length} lazy chunks probed; renamed by the deploy: ${staleRenamed.length}; not loadable after the claim: ${staleBroken.map((entry) => `${entry.base}=${entry.outcome}(${entry.status})`).join(', ') || 'none'}`));
   const helpDead = helpOutcome.tapped && !helpOutcome.reloaded && helpOutcome.launcherOpen !== true && !helpOutcome.sheetInDom;
   checks.push(makeCheck(`${engine}:help-tap-after-claim-is-never-dead`, !helpDead,
-    `Help tap on the old page: sheet=${helpOutcome.sheetInDom} launcherOpen=${helpOutcome.launcherOpen} reloaded=${helpOutcome.reloaded} marker=${helpOutcome.marker} preloadErrors=${JSON.stringify(helpOutcome.preloadErrors ?? [])}`));
+    `Help tap on the old page: sheet=${helpOutcome.sheetInDom} launcherOpen=${helpOutcome.launcherOpen} reloaded=${helpOutcome.reloaded} marker=${helpOutcome.marker} preload errors seen (kept across the reload)=${JSON.stringify(helpOutcome.preloadErrorsKept ?? [])}`));
+  // The recovery only acts on a failed FETCH: the error this engine really raised must be one of the known wordings.
+  const keptErrors = helpOutcome.preloadErrorsKept ?? helpOutcome.preloadErrors ?? [];
+  checks.push(makeCheck(`${engine}:stale-help-error-is-a-recognised-fetch-failure`, keptErrors.length > 0 && keptErrors.every(isStaleChunkFetchMessage),
+    `preload errors on the old page: ${JSON.stringify(keptErrors)}`));
   findings.push(`${engine} stage 2: after B's worker claimed the old page, its old lazy chunk URLs answered ${classified.map((entry) => `${entry.base}:${entry.outcome}${entry.status === null ? '' : `/${entry.status}`}${entry.inCacheStorage ? ' (still cached)' : ''}`).join(', ')}. Help tap: ${helpDead ? 'nothing happened (dead tap)' : helpOutcome.reloaded ? 'the page reloaded onto the new build' : 'the sheet opened'}.`);
 
   // The row's tap loads B (if the Help tap already reloaded onto B, this part is already proven by that reload).
@@ -384,9 +469,10 @@ const runMidRun = async ({ browser, server, distA, distB, engine, checks, findin
   await shoot(page, shotsDir, `${engine}-5-midrun-after-claim`, shots);
   const navigationsBefore = session.navigations.length;
   await setVisibility(page, 'hidden');
+  // ABSENCE window (fixed on purpose): no reload may happen while hidden mid-run.
   await sleep(2500);
   await setVisibility(page, 'visible');
-  await sleep(500);
+  await nextFrames(page);
   const afterHide = await readMenuState(page);
   checks.push(makeCheck(`${engine}:mid-run-shows-nothing-and-keeps-the-run`, started?.accepted === true && update.state.mode === 'play' && !update.state.updateShown
     && !update.state.buttonTexts.includes('Update ready') && session.navigations.length === navigationsBefore && afterHide.marker === 'A' && afterHide.mode === 'play',
@@ -396,8 +482,13 @@ const runMidRun = async ({ browser, server, distA, distB, engine, checks, findin
   let pauseHelp = { tapped: false };
   if (afterHide.buttonTexts.includes('Help')) {
     const navigationsBeforeHelp = session.navigations.length;
+    const preloadErrorsBefore = await page.evaluate(() => window.__proofPreloadErrors.length);
     await tapButton(page, 'Help');
-    await sleep(2500);
+    // The import fails (preload error) or the sheet opens; then let any reload the recovery would start begin.
+    await pollPage(page, (count) => window.__proofPreloadErrors.length > count
+      || document.querySelector('[class*="help" i], [data-mazer-help], [id*="help" i]') !== null, 'pause Help settled', { arg: preloadErrorsBefore, timeoutMs: 8000 }).catch(() => undefined);
+    await waitForQuietServer(server, { quietMs: 500 });
+    await nextFrames(page);
     const state = await readMenuState(page);
     pauseHelp = {
       tapped: true,
@@ -415,7 +506,7 @@ const runMidRun = async ({ browser, server, distA, distB, engine, checks, findin
   const beforeHome = await readMenuState(page);
   if (beforeHome.buttonTexts.includes('Main menu')) {
     await tapButton(page, 'Main menu');
-    await sleep(1500);
+    await pollPage(page, () => window.__MAZER_GAME__?.scene.getScene('MenuScene')?.mode === 'menu', 'back at the menu', { timeoutMs: 5000 }).catch(() => undefined);
   }
   if ((await readMenuState(page)).mode !== 'menu') {
     await page.evaluate(() => window.__MAZER_GAME__.scene.getScene('MenuScene').enterMenuMode());
@@ -424,7 +515,7 @@ const runMidRun = async ({ browser, server, distA, distB, engine, checks, findin
     const scene = window.__MAZER_GAME__?.scene.getScene('MenuScene');
     return scene?.mode === 'menu' && scene.menuUpdateReadyShown === true;
   }, 'row ready back at the menu', { timeoutMs: 10_000 }).catch(() => undefined);
-  await sleep(800);
+  await waitForStableButtons(page);
   const atMenu = await readMenuState(page);
   await shoot(page, shotsDir, `${engine}-6-midrun-back-at-menu-badge`, shots);
   await openMenuPanel(page);
@@ -435,6 +526,8 @@ const runMidRun = async ({ browser, server, distA, distB, engine, checks, findin
   if (panel.buttonTexts.includes('Update ready')) {
     await tapButton(page, 'Update ready');
     await waitForMarker(page, 'B');
+    // The marker is set before the menu scene exists on the new page; read the state once B has booted.
+    await gameReady(page);
     const after = await readMenuState(page);
     checks.push(makeCheck(`${engine}:mid-run-row-tap-loads-b`, after.marker === 'B', `marker after tap=${after.marker}`));
   }

@@ -14,6 +14,21 @@
 export const LAZY_CHUNK_BASENAMES = Object.freeze(['helpMount', 'feedbackMount', 'modeSelectMount', 'inFlowNotice']);
 
 /** `assets/helpMount-AbC_12.js` -> { base: 'helpMount', hash: 'AbC_12' }; anything else -> null. */
+/**
+ * The failed-module-fetch wordings the app's stale chunk recovery acts on (src/boot/staleChunkRecovery.ts,
+ * MAZER_STALE_CHUNK_FETCH_ERROR_PATTERNS; a unit test keeps the two lists equal). The harness uses them to check that
+ * the error each engine really raised is one the recovery recognises.
+ */
+export const STALE_CHUNK_FETCH_ERROR_PATTERNS = Object.freeze([
+  /Failed to fetch dynamically imported module/i,
+  /error loading dynamically imported module/i,
+  /Importing a module script failed/i,
+  /Unable to preload CSS/i
+]);
+
+export const isStaleChunkFetchMessage = (message) => typeof message === 'string'
+  && STALE_CHUNK_FETCH_ERROR_PATTERNS.some((pattern) => pattern.test(message));
+
 export const parseHashedAssetName = (fileName) => {
   const match = /^(?:.*\/)?([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*?)-([A-Za-z0-9_-]{8})\.js$/.exec(fileName);
   return match ? { base: match[1], hash: match[2] } : null;
