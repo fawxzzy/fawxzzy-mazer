@@ -8,7 +8,7 @@ An update message is one JSON file in `content/updates/entries/`. It ships INSID
 
 1. `node scripts/release-messages/cli.mjs new` (scaffolds `content/updates/entries/<id>.json` with today's date and the next free letter; `--date YYYY-MM-DD` overrides).
 2. Edit the file. Replace every `TODO`.
-3. `node scripts/release-messages/cli.mjs check` (validates the whole catalog and compares with `origin/main`).
+3. `node scripts/release-messages/cli.mjs check` (validates the whole catalog and compares with `origin/main`). It compares against the local `origin/main` ref, so run `git fetch origin` first (a stale ref can give a wrong OK or WARN).
 4. Commit it in the same PR as the change, or in a small PR before the deploy.
 
 Two open PRs that both ran `new` get the same id (same file name). The second to merge hits a conflict on that one file; delete yours and run `new` again. If a merge conflict names your file, another PR took that id.
