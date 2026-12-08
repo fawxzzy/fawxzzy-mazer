@@ -1,14 +1,30 @@
 /*
- * Game-mode selector, look D "Depth and parallax" (owner pick 2026-11-25; the proposal is game-mode-options.html,
- * option D). Colours come only from the shared tokens (tokens.css, remapped by the dark neon theme) and from custom
- * properties modeSelectMount.ts fills from src/render/palette.ts, so this file holds no colour literal. Fonts are the
- * shipped ones: Space Grotesk for text, Oxanium for short uppercase labels.
+ * Game-mode selector. Look: the swipe rail from owner pick D (2026-11-25), redesigned 2026-12-08 from owner picks on the
+ * options page mode-select-redesign-options.html: background B (the game's real starfield + a glow in the centred mode's
+ * colour), chip-tile mode pictures (modeSelectEmblem.css), a small Back top right, a Play button in the TAP TO PLAY look
+ * at the bottom, and the Level chip in the live chip-glyph look. Colours come only from the shared tokens (tokens.css,
+ * remapped by the dark neon theme) and from custom properties modeSelectMount.ts fills from src/render/palette.ts, so
+ * this file holds no colour literal; canvas colours come from JS. Fonts are the shipped ones: Space Grotesk for text,
+ * Oxanium for short uppercase labels.
  *
- * The menu canvas behind already draws the overlay dim; this layer adds no backdrop of its own beyond the far star field.
+ * Canvas pieces (starfield, Play, Level chip) are drawn by modeSelectFx.ts as siblings; the Play button and the chips keep
+ * their text (transparent) so the accessible name, click and disabled state stay the button's own.
  */
 
+/* One live colour that follows the centred mode and crossfades: the glow behind the rail reads it. */
+@property --mms-hue {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 .mazer-mode-select {
-  --mms-item-w: min(58cqw, 260px);
+  --mms-c-endless: var(--mazer-token-color-semantic-energy);
+  --mms-c-hazards: var(--mms-gate);
+  --mms-c-sprint: var(--mazer-token-color-semantic-reward);
+  --mms-c-daily: var(--mms-accent-deep);
+  --mms-hue: var(--mms-c-endless);
+  --mms-item-w: min(62cqw, 250px, 34vh);
   box-sizing: border-box;
   color: var(--mazer-token-color-text-primary);
   container-type: inline-size;
@@ -24,6 +40,7 @@
   scrollbar-width: none;
   /* The page itself is touch-action: none; inside the selector a vertical pan may scroll a short (landscape) layout. */
   touch-action: pan-y;
+  transition: --mms-hue .6s ease;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   /* Above the game canvas and the accessibility surface (30), below the feedback popup (45) and the boot error screen (50). */
@@ -33,19 +50,31 @@
 .mazer-mode-select::-webkit-scrollbar { display: none; }
 .mazer-mode-select *, .mazer-mode-select *::before, .mazer-mode-select *::after { box-sizing: border-box; }
 
-/* Far layer: a star field that moves slower than the rail (the parallax). */
-.mms-far {
-  background-image:
-    radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--mazer-token-color-text-primary) 60%, transparent) 0 1px, transparent 2px),
-    radial-gradient(circle at 70% 60%, color-mix(in srgb, var(--mazer-token-color-text-primary) 45%, transparent) 0 1px, transparent 2px),
-    radial-gradient(circle at 45% 85%, color-mix(in srgb, var(--mms-accent-deep) 80%, transparent) 0 2px, transparent 3px);
-  background-position-x: calc(var(--mms-scroll, 0) * -0.35px);
-  background-size: 140px 120px, 190px 160px, 260px 220px;
+.mazer-mode-select:has(.mms-item.is-active[data-mode-id="endless"]) { --mms-hue: var(--mms-c-endless); }
+.mazer-mode-select:has(.mms-item.is-active[data-mode-id="hazards"]) { --mms-hue: var(--mms-c-hazards); }
+.mazer-mode-select:has(.mms-item.is-active[data-mode-id="sprint"]) { --mms-hue: var(--mms-c-sprint); }
+.mazer-mode-select:has(.mms-item.is-active[data-mode-id="daily"]) { --mms-hue: var(--mms-c-daily); }
+.mms-item[data-mode-id="endless"] { --mc: var(--mms-c-endless); }
+.mms-item[data-mode-id="hazards"] { --mc: var(--mms-c-hazards); }
+.mms-item[data-mode-id="sprint"] { --mc: var(--mms-c-sprint); }
+.mms-item[data-mode-id="daily"] { --mc: var(--mms-c-daily); }
+
+/* Background (modeSelectBackdrop.ts): a dark base, the glow in the centred mode's colour, the real starfield on top. */
+.mms-bgfx {
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--mazer-token-color-brand-mint) 5%, transparent), transparent 70%),
+    var(--mazer-token-color-bg-canvas);
   inset: 0;
-  opacity: .9;
+  overflow: hidden;
   pointer-events: none;
   position: fixed;
 }
+.mms-glow {
+  background: radial-gradient(75% 48% at 50% 44%, color-mix(in srgb, var(--mms-hue) 46%, transparent) 0%, color-mix(in srgb, var(--mms-hue) 18%, transparent) 50%, transparent 100%);
+  inset: 0;
+  position: absolute;
+}
+.mms-starfield { height: 100%; inset: 0; position: absolute; width: 100%; }
 
 .mms-stack {
   align-items: center;
@@ -80,17 +109,55 @@
   font-size: .875rem;
   padding: 4px 12px;
 }
+/* The Level chip is drawn by modeSelectFx.ts in the live chip-glyph look; the DOM chip keeps its box and its text. */
+.mazer-mode-select .mms-chip--fx { border-color: transparent; color: transparent; position: relative; }
+.mms-chip-fx { left: 50%; pointer-events: none; position: absolute; top: 50%; transform: translate(-50%, -50%); }
 
-.mms-actions { align-items: center; display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.mms-play, .mms-back { min-height: 48px; width: min(calc(100% - 48px), 320px); }
-/* Locked: a flat, clearly inactive button (the kit's disabled tint stays too saturated on the neon accent). */
-.mms-play:disabled {
-  background: var(--mazer-token-color-bg-elevated);
-  border: 1px solid var(--mazer-token-color-line-subtle);
-  color: var(--mazer-token-color-text-disabled);
-  cursor: default;
-  opacity: 1;
+/* The actions row keeps its old height in the flow so the rail, tagline and chip stay where they were; Play and Back
+   are pulled out to the screen edges (below). */
+.mms-actions { align-items: center; display: flex; flex-direction: column; gap: 10px; height: 106px; width: 100%; }
+
+/* Back: small, top right, with a 46 px touch area around the 34 px pill. */
+.mazer-mode-select .mms-back {
+  background-color: color-mix(in srgb, var(--mazer-token-color-bg-canvas) 86%, transparent);
+  border-radius: 999px;
+  font-size: .875rem;
+  height: 34px;
+  min-height: 34px;
+  min-width: 0;
+  padding: 0 14px;
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  top: max(12px, calc(env(safe-area-inset-top, 0px) + 4px));
+  width: auto;
+  z-index: 3;
 }
+.mazer-mode-select .mms-back::before { content: ""; inset: -6px; position: absolute; }
+
+/* Play: where the live TAP TO PLAY label sits (bottom centre). The button is transparent; the canvas sibling
+   (.mms-play-fx, modeSelectFx.ts) draws the rainbow border, glow, sweep, chip-glyph label and sparkles. */
+.mazer-mode-select .mms-play {
+  background: none;
+  border: 0;
+  border-radius: 18px;
+  bottom: max(28px, env(safe-area-inset-bottom, 0px));
+  box-shadow: none;
+  height: 56px;
+  left: 0;
+  margin-inline: auto;
+  min-height: 56px;
+  padding: 0;
+  position: fixed;
+  right: 0;
+  -webkit-tap-highlight-color: transparent;
+  width: min(calc(100% - 48px), 300px);
+  z-index: 2;
+}
+.mazer-mode-select .mms-play--fx,
+.mazer-mode-select .mms-play--fx:disabled { color: transparent; }
+/* Locked: a flat, clearly inactive label (the canvas draws it dim as SOON). */
+.mazer-mode-select .mms-play:disabled { background: none; border: 0; cursor: default; opacity: 1; }
+.mms-play-fx { pointer-events: none; position: absolute; z-index: 1; }
 
 /* Rail: native touch scroll and snap; mouse drag, wheel and keys in modeSelectRail.ts. */
 .mms-rail {
@@ -114,78 +181,71 @@
 .mms-track { display: flex; width: max-content; }
 .mms-track::before, .mms-track::after { content: ""; flex: 0 0 var(--mms-pad, 0px); }
 
+/* One mode: no card, one big Chip tile (modeSelectEmblem.css) with the name under it. Neighbours fade and turn. */
 .mms-item {
   align-items: center;
   appearance: none;
-  /* Solid, so the menu's demo corridor behind the dim never shows through the picture or the name; the neighbours fade
-     through their opacity instead. */
-  background: linear-gradient(180deg, var(--mazer-token-color-bg-elevated), var(--mazer-token-color-bg-panel));
-  border: 1px solid color-mix(in srgb, var(--mazer-token-color-line-normal) 60%, transparent);
-  border-radius: var(--mazer-token-radius-panel);
+  background: none;
+  border: 0;
   color: var(--mazer-token-color-text-primary);
   cursor: inherit;
   display: flex;
   flex: 0 0 var(--mms-item-w);
   flex-direction: column;
   font: inherit;
-  gap: 10px;
+  gap: 18px;
   margin: 0 8px;
   opacity: calc(1 - var(--ad, 0) * .4);
-  overflow: hidden;
-  padding: 18px 10px 16px;
+  padding: 6px 0;
+  position: relative;
   scroll-snap-align: center;
   scroll-snap-stop: always;
   text-align: center;
   transform: perspective(760px) translateZ(calc(var(--ad, 0) * -60px)) rotateY(calc(var(--d, 0) * -34deg));
   -webkit-tap-highlight-color: transparent;
 }
-.mms-item.is-active {
-  border-color: var(--mazer-token-color-brand-mint);
-  box-shadow: 0 18px 30px -18px var(--mms-accent-deep);
+/* Focus is drawn around the centred tile (the cards are not focus stops; the rail owns the keys). */
+.mms-item:focus-visible { outline: none; }
+.mms-rail:focus-visible .mms-item.is-active .mms-emblem {
+  outline: var(--mazer-token-stroke-focus) solid var(--mc);
+  outline-offset: 5px;
 }
-.mms-item:focus-visible, .mms-rail:focus-visible .mms-item.is-active {
-  outline: var(--mazer-token-stroke-focus) solid var(--mazer-token-color-semantic-info);
-  outline-offset: 2px;
-}
-.mms-name { font: 700 1.25rem/1.1 "Oxanium", var(--mazer-token-font-ui); letter-spacing: .08em; text-transform: uppercase; }
-.mms-sub { color: var(--mazer-token-color-text-muted); font-size: .875rem; line-height: 1.25; }
+.mms-name { font: 700 1.25rem/1.1 "Oxanium", var(--mazer-token-font-ui); letter-spacing: .08em; text-transform: uppercase; transform: translateX(calc(var(--d, 0) * 34px)); }
 .mms-item.is-locked .mms-name { color: var(--mazer-token-color-text-muted); }
-.mms-art { transform: translateX(calc(var(--d, 0) * -16px)) scale(1.06); }
-.mms-name, .mms-sub { transform: translateX(calc(var(--d, 0) * 34px)); }
-
-/* Maze picture: Chip tiles as DOM boxes (corridor fill, lit rim, rounded), never an image, SVG or canvas. */
-.mms-art { display: grid; gap: 3px; grid-template-columns: repeat(var(--mms-cols), 1fr); pointer-events: none; width: 100%; }
-.mms-tile { aspect-ratio: 1; border-radius: 26%; display: block; position: relative; }
-.mms-tile--wall { background: radial-gradient(circle, var(--mms-socket) 0 16%, transparent 19%); }
-.mms-tile--path, .mms-tile--start, .mms-tile--end, .mms-tile--trail, .mms-tile--gate, .mms-tile--hazard {
-  background: var(--mms-corridor);
-  border: 1px solid var(--mms-corridor-edge);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--mazer-token-color-text-primary) 12%, transparent);
+/* "Coming soon" stays in the option's accessible name for screen readers; the lock mark and the SOON button say it to eyes. */
+.mms-sub {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
-.mms-tile--trail {
-  background: color-mix(in srgb, var(--mms-trail) 34%, var(--mms-corridor));
-  border-color: color-mix(in srgb, var(--mms-trail) 70%, var(--mms-corridor-edge));
-  box-shadow: 0 0 6px color-mix(in srgb, var(--mms-trail-glow) 55%, transparent);
-}
-.mms-tile--start::after { background: radial-gradient(circle, var(--mms-start-core) 0 22%, var(--mms-start) 24% 48%, transparent 52%); content: ""; inset: 0; position: absolute; }
-.mms-tile--end::after { background: var(--mms-goal); clip-path: polygon(50% 6%, 62% 38%, 96% 38%, 68% 58%, 80% 92%, 50% 70%, 20% 92%, 32% 58%, 4% 38%, 38% 38%); content: ""; inset: 6%; position: absolute; }
-.mms-tile--gate { box-shadow: inset 0 0 0 2px var(--mms-gate), 0 0 8px color-mix(in srgb, var(--mms-gate) 60%, transparent); }
-.mms-tile--hazard::after { background: var(--mms-gate); content: ""; inset: 28%; position: absolute; transform: rotate(45deg); }
-.mms-item.is-locked .mms-art { filter: saturate(.55); opacity: .8; }
 
-/* Reduced motion (device setting or the in-game Settings switch): no turn, no depth, no parallax drift. */
+/* Reduced motion (device setting or the in-game Settings switch): no turn, no depth, no crossfade; the canvases follow
+   the same class in modeSelectFx.ts. */
+.mazer-mode-select.is-reduced-motion { transition: none; }
 .mazer-mode-select.is-reduced-motion .mms-item,
-.mazer-mode-select.is-reduced-motion .mms-art,
-.mazer-mode-select.is-reduced-motion .mms-name,
-.mazer-mode-select.is-reduced-motion .mms-sub { transform: none; }
-.mazer-mode-select.is-reduced-motion .mms-far { background-position-x: 0; }
+.mazer-mode-select.is-reduced-motion .mms-name { transform: none; }
 
-/* Short screens (a phone on its side): smaller cards, tighter spacing; the layer scrolls if it still does not fit. */
+/* Short screens (a phone on its side): smaller tiles, tighter spacing; the layer scrolls if it still does not fit. */
 @media (max-height: 560px) {
-  .mazer-mode-select { --mms-item-w: min(30cqw, 190px); padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+  .mazer-mode-select { --mms-item-w: min(26cqw, 160px, 38vh); padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
   .mms-kicker.mazer-sheet-title { font-size: 1.25rem; }
   .mms-stack { gap: 8px; }
-  .mms-item { gap: 6px; padding: 12px 8px 10px; }
-  .mms-actions { flex-direction: row; justify-content: center; }
-  .mms-play, .mms-back { width: min(calc(50% - 32px), 240px); }
+  .mms-item { gap: 10px; }
+  .mms-actions { height: 48px; }
+  /* Back becomes a 30 px pill (44 px touch area via ::before) and tucks higher so it clears the heading. */
+  .mazer-mode-select .mms-back {
+    height: 30px;
+    min-height: 30px;
+    top: max(8px, env(safe-area-inset-top, 0px));
+  }
+  .mazer-mode-select .mms-back::before { inset: -7px; }
+  .mazer-mode-select .mms-play {
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    height: 48px;
+    min-height: 48px;
+    width: min(calc(100% - 48px), 260px);
+  }
 }
