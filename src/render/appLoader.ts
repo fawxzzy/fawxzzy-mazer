@@ -53,6 +53,15 @@ export const LOADER_RING_PEAK_ALPHA = 0.5;
 /** Reduced motion: the ring is a still halo, slightly outside the icon. */
 export const LOADER_RING_REDUCED_SCALE = 1.08;
 export const LOADER_RING_REDUCED_ALPHA = 0.28;
+/**
+ * The soft teal glow behind the icon. The HTML splash draws it in CSS (index.html `.mazer-boot-splash-stage::before`:
+ * `inset: -70%` = a square 2.4 icons wide, `radial-gradient(circle, rgba(61,219,212,0.16), transparent 62%)`, where 62% of
+ * the farthest corner is 0.877 of the half-width). The canvas cover draws the same glow so the hand-off from splash to
+ * cover does not make it vanish; tests/render/app-loader-handoff-continuity.test.ts pins both sides to these numbers.
+ */
+export const LOADER_GLOW_SPAN_RATIO = 2.4;
+export const LOADER_GLOW_PEAK_ALPHA = 0.16;
+export const LOADER_GLOW_RADIUS_RATIO = 0.877;
 
 export const resolveLoaderIconSizePx = (viewportWidth: number, viewportHeight: number): number => {
   const shortSide = Math.min(viewportWidth, viewportHeight);

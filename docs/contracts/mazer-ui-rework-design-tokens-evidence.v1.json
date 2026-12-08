@@ -68,7 +68,7 @@
   ],
   "legacy/color/text.gate": [
    {
-    "file": "index.html"
+    "file": "src/theme/themes.ts"
    }
   ],
   "legacy/color/text.bright": [

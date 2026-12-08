@@ -75,6 +75,11 @@ export const setMazerBootSplashMessage = (message: string, documentRef?: BootSpl
   return true;
 };
 
+/** The label the static splash is showing right now, or null when the splash (or its label) is gone. The cover copies it at the hand-off. */
+export const readMazerBootSplashMessage = (documentRef?: BootSplashDocumentLike): string | null => (
+  resolveDocument(documentRef)?.getElementById(MAZER_BOOT_SPLASH_TEXT_ID)?.textContent ?? null
+);
+
 /** True while the static splash is still in the document (so an in-game cover can start opaque under it). */
 export const isMazerBootSplashPresent = (documentRef?: BootSplashDocumentLike): boolean => (
   resolveDocument(documentRef)?.getElementById(MAZER_BOOT_SPLASH_ID) != null
