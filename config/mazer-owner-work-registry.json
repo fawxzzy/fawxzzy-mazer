@@ -4,21 +4,21 @@
   "boardId": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "state": "active",
-  "updatedAt": "2026-12-08T04:51:11.000Z",
+  "updatedAt": "2026-12-08T07:54:21.000Z",
   "provenance": {
     "immutableParent": "182d86a062b74d720c521e7451153d6e51257b19",
     "immutableParentTree": "450915cc55f2949bbfe66bd9c53c0a63eff2783c",
-    "stableIdentityCount": 357,
+    "stableIdentityCount": 358,
     "researchCandidateImportCount": 0,
     "discordosRole": "provenance-and-board-identity-only",
-    "openCardCount": 139,
+    "openCardCount": 140,
     "completedCardCount": 86,
     "deferredCardCount": 24,
     "harvest": "2026-11-10 owner-requested backfill: cards harvested from the owner tracker, final audit ledger, the previous board reconciliation, merged and open pull requests, chat closeouts and project notes; internal-only and unevidenced items were left out.",
     "boardSync": {
-      "at": "2026-12-08T04:51:11.000Z",
-      "appliedEventCount": 613,
-      "lastEventId": "d05e347342d1"
+      "at": "2026-12-08T07:54:21.000Z",
+      "appliedEventCount": 617,
+      "lastEventId": "3fc253d43f3b"
     },
     "archivedCardCount": 108
   },
@@ -5993,11 +5993,11 @@
     {
       "id": "MAZER-MODE-002",
       "status": "review",
-      "updatedAt": "2026-11-24T15:22:31.000Z",
+      "updatedAt": "2026-12-08T07:47:23.000Z",
       "sourceId": "mazer-owner-work-registry",
       "sourceRef": "config/mazer-owner-work-registry.json#MAZER-MODE-002",
       "title": "Mode-select sheet after Play, Endless only",
-      "description": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant.",
+      "description": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone.",
       "cardType": "feature",
       "priority": "medium",
       "dependencies": [
@@ -6325,11 +6325,11 @@
     {
       "id": "MAZER-MSG-001",
       "status": "review",
-      "updatedAt": "2026-12-08T04:51:07.000Z",
+      "updatedAt": "2026-12-08T05:04:39.000Z",
       "sourceId": "mazer-owner-work-registry",
       "sourceRef": "config/mazer-owner-work-registry.json#MAZER-MSG-001",
       "title": "Mail: release update messages shipped in the build",
-      "description": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change. Board update 2026-12-08: Update message catalog, validator, build-time check and unread marker. Pull request open with checks green, not merged. No player-visible surface yet. PR #779 open. No device surface. Board update 2026-12-08: Update message catalog, validator and unread marker merged to main. Not deployed; no player-visible surface yet. PR #779 merged (4994830e). No runtime surface to deploy. No device surface. Board update 2026-12-08: Catalog, validator and shared unread marker are in the live build. No screen reads them yet, so nothing is shown to players. PR #779 merged (4994830e). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
+      "description": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change. Board update 2026-12-08: Update message catalog, validator and unread marker merged to main. Not deployed; no player-visible surface yet. PR #779 merged (4994830e). No runtime surface to deploy. No device surface. Board update 2026-12-08: Catalog, validator and shared unread marker are in the live build. No screen reads them yet, so nothing is shown to players. PR #779 merged (4994830e). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Update validator now rejects hidden characters and dot look-alikes. Merged, rides the next deploy; still nothing shown to players. PR #784 merged (dd17aec2).",
       "cardType": "feature",
       "priority": "high",
       "dependencies": [],
@@ -6467,6 +6467,23 @@
         "The locked end star of a shard level shows a padlock that fits inside the corridor floor, with no turning ring and no inward ping",
         "The Guide locked-star icon shows the same padlock",
         "Owner sees it on a real phone and says whether the short glint stays or goes"
+      ]
+    },
+    {
+      "id": "MAZER-PWA-010",
+      "status": "review",
+      "updatedAt": "2026-12-08T07:53:49.000Z",
+      "sourceId": "mazer-owner-work-registry",
+      "sourceRef": "config/mazer-owner-work-registry.json#MAZER-PWA-010",
+      "title": "Update ready path proven and hardened",
+      "description": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone.",
+      "cardType": "reliability",
+      "priority": "medium",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "An installed app left open on the main menu shows the Update ready row and badge after a new build ships, without closing the app",
+        "A lazy screen chunk missing after an update reloads into the new build from the bare menu or shows Update ready, and never reloads in a loop",
+        "Owner confirms both on a real phone with two builds in a row"
       ]
     }
   ]

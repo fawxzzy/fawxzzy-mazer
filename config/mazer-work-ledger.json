@@ -5583,11 +5583,16 @@
             "repo": "fawxzzy/mazer",
             "number": 695,
             "mergedSha": "b0a4dfcb0e67bb6f59fe0a272b89f09c2bac1b83"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 786,
+            "mergedSha": "6a447f66"
           }
         ],
         "headless": true,
         "deviceChecked": false,
-        "deployedBuild": "main-D4otmjLQ"
+        "deployedBuild": "8h35m1sxt"
       },
       "blocker": null,
       "verify": [],
@@ -6002,6 +6007,11 @@
             "repo": "fawxzzy/mazer",
             "number": 779,
             "mergedSha": "4994830e"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 784,
+            "mergedSha": "dd17aec2"
           }
         ],
         "headless": true,
@@ -6087,6 +6097,24 @@
         "headless": true,
         "deviceChecked": false,
         "deployedBuild": "41g8tpr0l"
+      },
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-PWA-010": {
+      "evidence": {
+        "prs": [
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 783,
+            "mergedSha": "17c36ebd85ae31243465e00181abae66ee3a90e9"
+          }
+        ],
+        "headless": true,
+        "deviceChecked": false,
+        "deployedBuild": "kxto8n1pl"
       },
       "blocker": null,
       "verify": [],

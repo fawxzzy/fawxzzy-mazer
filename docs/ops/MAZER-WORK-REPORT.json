@@ -3,21 +3,21 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-08T04:51:11.000Z",
+    "registryUpdatedAt": "2026-12-08T07:54:21.000Z",
     "boardSync": {
-      "at": "2026-12-08T04:51:11.000Z",
-      "appliedEventCount": 613,
-      "lastEventId": "d05e347342d1"
+      "at": "2026-12-08T07:54:21.000Z",
+      "appliedEventCount": 617,
+      "lastEventId": "3fc253d43f3b"
     }
   },
   "counters": {
-    "total": 357,
-    "open": 139,
+    "total": 358,
+    "open": 140,
     "completed": 194,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 83,
+      "in-review": 84,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
@@ -2951,7 +2951,7 @@
       "title": "Mail: release update messages shipped in the build",
       "status": "review",
       "priority": "high",
-      "prs": "#779",
+      "prs": "#779, #784",
       "note": ""
     },
     {
@@ -3231,7 +3231,7 @@
       "title": "Mode-select sheet after Play, Endless only",
       "status": "review",
       "priority": "medium",
-      "prs": "#695",
+      "prs": "#695, #786",
       "note": ""
     },
     {
@@ -3304,6 +3304,14 @@
       "status": "review",
       "priority": "medium",
       "prs": "#771, #772",
+      "note": ""
+    },
+    {
+      "id": "MAZER-PWA-010",
+      "title": "Update ready path proven and hardened",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#783",
       "note": ""
     },
     {
@@ -5388,6 +5396,10 @@
       "sub": null
     },
     "MAZER-VIS-069": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-PWA-010": {
       "bucket": "in-review",
       "sub": null
     }
