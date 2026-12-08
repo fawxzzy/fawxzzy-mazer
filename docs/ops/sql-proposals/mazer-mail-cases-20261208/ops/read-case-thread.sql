@@ -9,5 +9,5 @@ select
   m.body
 from mazer.mazer_mail_cases c
 join mazer.mazer_mail_messages m on m.case_id = c.id
-where c.case_no = 'H-000000'
+where c.case_no = 'EDIT-ME'
 order by m.created_at, m.id;

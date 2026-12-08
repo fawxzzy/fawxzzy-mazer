@@ -341,17 +341,22 @@ const GOOD_EMAIL = 'guest.person@example.com';
   check('inbox: a long thread returns the newest 20 messages, oldest first', bigThread.length === 20 && bigThread[0].body === 'm5' && bigThread[19].body === 'm24', bigThread.map((m) => m.body).join());
   await wipe();
 
-  // ---- 7b. player Clear (hide) and Clear all (MAZER-MSG-004 amendment 2026-12-08)
+  // ---- 7b. player Clear (hide) and Clear all (MAZER-MSG-004 amendment, round 2: per-case team_seq cursor, no timestamp guard)
   {
   await wipe();
   const CLR = 'mazer.mazer_mail_clear_case_v1';
   const CLRALL = 'mazer.mazer_mail_clear_all_v1';
-  const clearOne = (no, asOf) => call(`select ${CLR}($1::text, $2::timestamptz) as r`, [no, asOf ?? null]);
-  const clearAll = (asOf) => call(`select ${CLRALL}($1::timestamptz) as r`, [asOf ?? null]);
+  const clearOne = (no, seq) => call(`select ${CLR}($1::text, $2::bigint) as r`, [no, seq === undefined ? null : seq]);
+  const clearAll = (map) => call(`select ${CLRALL}($1::jsonb) as r`, [map === undefined ? null : JSON.stringify(map)]);
+  const clearAllRaw = (txt) => call(`select ${CLRALL}($1::jsonb) as r`, [txt]);
   const ownerR = async (...a) => { await su(); return ownerReply(...a); };
-  const teamMsg = async (id, secondsAgo = 0, body = 'Team reply.') => { await su(); await db.query(`insert into ${M} (case_id, sender, body, created_at) values ($1,'team',$2, now() - ($3 || ' seconds')::interval)`, [id, body, String(secondsAgo)]); };
-  const inboxNos = async (uid) => { await as('authenticated', uid); const r = await inbox(); return r.cases.map((c) => c.case_no).sort(); };
+  // direct insert + the same team_seq bump the owner reply makes (a back-dated team message for the visibility tests)
+  const teamMsg = async (id, secondsAgo = 0, body = 'Team reply.') => { await su(); await db.query(`insert into ${M} (case_id, sender, body, created_at) values ($1,'team',$2, now() - ($3 || ' seconds')::interval)`, [id, body, String(secondsAgo)]); await db.query(`update ${C} set team_seq = team_seq + 1 where id = $1`, [id]); };
+  const inboxNos = async (uid) => { await as('authenticated', uid); const r = await inbox(20); return r.cases.map((c) => c.case_no).sort(); };
+  const seqOf = async (uid, no) => { await as('authenticated', uid); const r = await inbox(20); const c = r.cases.find((x) => x.case_no === no); return c ? Number(c.team_seq) : null; };
+  const seenMap = async (uid) => { await as('authenticated', uid); const r = await inbox(20); return Object.fromEntries(r.cases.map((c) => [c.case_no, Number(c.team_seq)])); };
   const summary = async (uid) => { await as('authenticated', uid); return (await db.query('select mazer.mazer_mail_summary_v1() as r')).rows[0].r; };
+  const rowOf = async (id) => one(`select team_seq::int ts, player_hidden_at::text h, player_hidden_team_seq::int hs from ${C} where id = $1`, [id]);
 
   const ca = await mkCase(U(31), 'help', 'received', { body: 'A one' });
   const cb = await mkCase(U(31), 'feedback', 'replied', { body: 'A two' });
@@ -361,99 +366,118 @@ const GOOD_EMAIL = 'guest.person@example.com';
   await db.query(`update ${C} set team_updated_at = now() - interval '30 seconds' where id = $1`, [cb.id]);
   await as('authenticated', U(31));
   const inb0 = await inbox();
-  check('inbox returns as_of (server time) next to the cases', typeof inb0.as_of === 'string' && inb0.cases.length === 2, JSON.stringify(Object.keys(inb0)));
+  check('inbox returns team_seq per case (the Clear cursor) and no timestamp cursor', inb0.cases.length === 2 && inb0.as_of === undefined && inb0.cases.every((c) => typeof c.team_seq === 'number') && (await seqOf(U(31), ca.no)) === 0 && (await seqOf(U(31), cb.no)) === 1, JSON.stringify(inb0.cases.map((c) => [c.case_no, c.team_seq])));
   const sum0 = await summary(U(31));
   check('summary before any clear: 2 cases, 2 open, a latest team time', sum0.case_count === 2 && sum0.open_count === 2 && sum0.latest_team_at !== null, JSON.stringify(sum0));
   await as('authenticated', U(31));
   const beforeRow = await one(`select status, updated_at::text u, team_updated_at::text t, closed_at, contact_email from ${C} where id = $1`, [ca.id]);
   await as('authenticated', U(31));
-  const clr1 = await clearOne(ca.no);
+  const clr1 = await clearOne(ca.no, 0);
   check('clear one: own case answers cleared, still_visible false', clr1.ok?.[0]?.r?.status === 'cleared' && clr1.ok[0].r.case_no === ca.no && clr1.ok[0].r.still_visible === false, JSON.stringify(clr1));
   check('clear one: the case leaves the player inbox, the other stays', JSON.stringify(await inboxNos(U(31))) === JSON.stringify([cb.no]), JSON.stringify(await inboxNos(U(31))));
   const sum1 = await summary(U(31));
   check('clear one: summary counts only visible cases (1 case, 1 open)', sum1.case_count === 1 && sum1.open_count === 1, JSON.stringify(sum1));
-  const afterRow = await one(`select status, updated_at::text u, team_updated_at::text t, closed_at, contact_email, player_hidden_at from ${C} where id = $1`, [ca.id]);
-  check('clear is a hide: row, status, updated_at, thread all unchanged for the owner; hidden time recorded',
-    afterRow.player_hidden_at !== null && afterRow.status === beforeRow.status && afterRow.u === beforeRow.u && afterRow.t === beforeRow.t && (await count(M, `case_id='${ca.id}'`)) === 1 && (await count(C, `id='${ca.id}'`)) === 1);
-  const hidden1 = afterRow.player_hidden_at;
+  const afterRow = await one(`select status, updated_at::text u, team_updated_at::text t, closed_at, contact_email, player_hidden_at, player_hidden_team_seq::int hs from ${C} where id = $1`, [ca.id]);
+  check('clear is a hide: row, status, updated_at, thread all unchanged for the owner; hide time and covered team_seq recorded',
+    afterRow.player_hidden_at !== null && afterRow.hs === 0 && afterRow.status === beforeRow.status && afterRow.u === beforeRow.u && afterRow.t === beforeRow.t && (await count(M, `case_id='${ca.id}'`)) === 1 && (await count(C, `id='${ca.id}'`)) === 1);
+  const hidden1 = (await rowOf(ca.id)).h;
   await as('authenticated', U(31));
-  const clr1b = await clearOne(ca.no);
-  const hidden1b = (await one(`select player_hidden_at from ${C} where id = $1`, [ca.id])).player_hidden_at;
-  check('clear one is idempotent: same answer, hidden time never moves backwards', clr1b.ok?.[0]?.r?.status === 'cleared' && new Date(hidden1b) >= new Date(hidden1), JSON.stringify(clr1b));
+  const clr1b = await clearOne(ca.no, 0);
+  check('clear one is idempotent: same answer, hide time and covered seq do not move', clr1b.ok?.[0]?.r?.status === 'cleared' && (await rowOf(ca.id)).h === hidden1, JSON.stringify(clr1b));
   // owner views still see it
   await su();
   const ownerView = (await db.query(ops['read-open-cases'])).rows.find((r) => r.case_no === ca.no);
   check('owner read still lists the cleared open case (and marks it player_cleared)', ownerView && ownerView.player_cleared === true, JSON.stringify(ownerView ?? null));
   // cross-account
   await as('authenticated', U(32));
-  const x1 = await clearOne(ca.no);
-  const xUnknown = await clearOne('H-ZZZZZZ');
-  const xMalformed = await clearOne('not a case');
-  const xNull = await clearOne(null);
-  check('cross-account: B cannot clear A case; unknown, malformed and null answer the same bare MAZER_MAIL_CASE_NOT_FOUND (P0002)',
-    [x1, xUnknown, xMalformed, xNull].every((r) => r.code === 'P0002' && r.err === 'MAZER_MAIL_CASE_NOT_FOUND'), JSON.stringify([x1, xUnknown, xMalformed, xNull].map((r) => [r.code, r.err])));
+  const x1 = await clearOne(ca.no, 0);
+  const xUnknown = await clearOne('H-ZZZZZZ', 0);
+  const xMalformed = await clearOne('not a case', 0);
+  const xNull = await clearOne(null, 0);
+  const xZero = await clearOne('H-000000', 0);
+  check('cross-account: B cannot clear A case; unknown, malformed, null and all-zero ids answer the same bare MAZER_MAIL_CASE_NOT_FOUND (P0002)',
+    [x1, xUnknown, xMalformed, xNull, xZero].every((r) => r.code === 'P0002' && r.err === 'MAZER_MAIL_CASE_NOT_FOUND'), JSON.stringify([x1, xUnknown, xMalformed, xNull, xZero].map((r) => [r.code, r.err])));
+  const xBadSeqForeign = await clearOne(ca.no, 5);
+  check('cross-account with a different cursor value: still the same CASE_NOT_FOUND (the cursor reveals nothing about a case that is not yours)', xBadSeqForeign.code === 'P0002' && xBadSeqForeign.err === 'MAZER_MAIL_CASE_NOT_FOUND', JSON.stringify(xBadSeqForeign));
   await as('authenticated', U(32));
-  const xOther = await clearOne(cb.no);
-  check('cross-account: nothing of A was changed by B (cb still visible, no hidden time)', xOther.code === 'P0002' && (await count(C, `id='${cb.id}' and player_hidden_at is null`)) === 1);
+  const xOther = await clearOne(cb.no, 1);
+  check('cross-account: nothing of A was changed by B (cb still visible, no hidden time)', xOther.code === 'P0002' && (await count(C, `id='${cb.id}' and player_hidden_at is null and player_hidden_team_seq is null`)) === 1);
   await as('authenticated', U(31));
-  const xRev = await clearOne(cc.no);
+  const xRev = await clearOne(cc.no, 0);
   check('cross-account: A cannot clear B case either; B case untouched and still in B inbox', xRev.code === 'P0002' && JSON.stringify(await inboxNos(U(32))) === JSON.stringify([cc.no]));
   // anon and signed-out
   await as('anon');
-  const anonOne = await clearOne(ca.no), anonAll = await clearAll();
+  const anonOne = await clearOne(ca.no, 0), anonAll = await clearAll({});
   check('anon: no EXECUTE on either clear function (42501)', anonOne.code === '42501' && anonAll.code === '42501', JSON.stringify([anonOne.code, anonAll.code]));
   await as('authenticated', '');
-  const noUid1 = await clearOne(ca.no), noUid2 = await clearAll();
+  const noUid1 = await clearOne(ca.no, 0), noUid2 = await clearAll({});
   check('authenticated role with no user (expired token): SIGN_IN_REQUIRED (28000) for both, nothing changed', noUid1.code === '28000' && noUid2.code === '28000' && /SIGN_IN_REQUIRED/.test(noUid1.err + noUid2.err));
   await as('authenticated', U(31));
   const direct = await call(`update ${C} set player_hidden_at = null where id = $1`, [ca.id]);
-  const directSel = await call(`select player_hidden_at from ${C}`);
-  check('direct table access to the hide column is denied for authenticated (42501)', direct.code === '42501' && directSel.code === '42501');
+  const directSeq = await call(`update ${C} set team_seq = 0 where id = $1`, [ca.id]);
+  const directSel = await call(`select player_hidden_at, team_seq from ${C}`);
+  check('direct table access to the hide and team_seq columns is denied for authenticated (42501)', direct.code === '42501' && directSeq.code === '42501' && directSel.code === '42501');
   await su();
   const gst2 = await mkCase(null, 'help', 'received', { email: 'guest.hide@example.com' });
-  const guestHide = await call(`update ${C} set player_hidden_at = now() where id = $1`, [gst2.id]);
+  const guestHide = await call(`update ${C} set player_hidden_at = now(), player_hidden_team_seq = 0 where id = $1`, [gst2.id]);
   check('table CHECK: a guest case (no user) can never hold a hide time', guestHide.code === '23514' && /hidden_signed_in/.test(guestHide.err));
+  const halfHide = await call(`update ${C} set player_hidden_at = now() where id = $1`, [cb.id]);
+  const overHide = await call(`update ${C} set player_hidden_team_seq = 9 where id = $1`, [ca.id]);
+  check('table CHECK: hide time and covered seq come as a pair and the covered seq never exceeds team_seq', halfHide.code === '23514' && overHide.code === '23514' && /hidden_seq/.test(halfHide.err + overHide.err), JSON.stringify([halfHide.code, overHide.code]));
+  // cursor refusals: loud, never a silent default
+  await as('authenticated', U(31));
+  const cNull = await clearOne(ca.no), cNeg = await clearOne(ca.no, -1), cHigh = await clearOne(ca.no, 99);
+  check('Clear refuses a missing, negative or too-high cursor with MAZER_MAIL_BAD_CURSOR (22023) and hides nothing', [cNull, cNeg, cHigh].every((r) => r.code === '22023' && r.err === 'MAZER_MAIL_BAD_CURSOR') && (await count(C, `id='${cb.id}' and player_hidden_at is null`)) === 1, JSON.stringify([cNull, cNeg, cHigh].map((r) => [r.code, r.err])));
+  const noArg = await call(`select ${CLR}('${cb.no}') as r`);
+  check('the cursor has no default: calling Clear with the case id only does not resolve (42883)', noArg.code === '42883', JSON.stringify(noArg));
+  const noArgAll = await call(`select ${CLRALL}() as r`);
+  check('the Clear all cursor has no default either (42883)', noArgAll.code === '42883', JSON.stringify(noArgAll));
   // reappear on a new team message
   await teamMsg(ca.id, 0, 'Fixed in the next build.');
   check('a NEW team message after the hide brings the case back', JSON.stringify(await inboxNos(U(31))) === JSON.stringify([ca.no, cb.no].sort()), JSON.stringify(await inboxNos(U(31))));
   const sum2 = await summary(U(31));
   check('...and the summary counts it again', sum2.case_count === 2, JSON.stringify(sum2));
+  check('...with the next cursor value (team_seq 1)', (await seqOf(U(31), ca.no)) === 1);
   await as('authenticated', U(31));
-  const clr2 = await clearOne(ca.no);
-  check('a case that came back can be cleared again (hide time moves forward)', clr2.ok?.[0]?.r?.still_visible === false && JSON.stringify(await inboxNos(U(31))) === JSON.stringify([cb.no]));
-  // a team status change without a message does not resurface
+  const clr2 = await clearOne(ca.no, 1);
+  check('a case that came back can be cleared again with the new cursor (hide covers seq 1)', clr2.ok?.[0]?.r?.still_visible === false && JSON.stringify(await inboxNos(U(31))) === JSON.stringify([cb.no]) && (await rowOf(ca.id)).hs === 1);
+  // a team status change without a message does not resurface and does not move the cursor
   const r1 = await ownerR(ca.no, null, 'resolved');
-  check('owner closes a cleared case WITHOUT a message: stays hidden (a status change alone is not a reply)', r1.ok?.[0]?.r?.status === 'resolved' && JSON.stringify(await inboxNos(U(31))) === JSON.stringify([cb.no]), JSON.stringify(r1));
+  check('owner closes a cleared case WITHOUT a message: stays hidden, team_seq unchanged (a status change alone is not a reply)', r1.ok?.[0]?.r?.status === 'resolved' && JSON.stringify(await inboxNos(U(31))) === JSON.stringify([cb.no]) && (await rowOf(ca.id)).ts === 1, JSON.stringify(r1));
   const r2 = await ownerR(ca.no, 'Closing this one.', 'resolved');
-  check('owner replies WITH a message to the cleared, closed case: it comes back (resolved, closed_at set)', r2.ok?.[0]?.r?.message_saved === true && (await inboxNos(U(31))).includes(ca.no));
-  // as_of guard: the hide is never later than what the client had seen
+  check('owner replies WITH a message to the cleared, closed case: it comes back (team_seq 2)', r2.ok?.[0]?.r?.message_saved === true && (await inboxNos(U(31))).includes(ca.no) && (await rowOf(ca.id)).ts === 2);
+  // THE GUARD: a reply added after the player read must keep the case visible (cursor, not clock)
   await as('authenticated', U(31));
-  await clearOne(ca.no);
-  await teamMsg(ca.id, 0, 'Arrived while the player screen was open.');
-  await su();
-  const stale = (await one(`select (now() - interval '20 seconds')::text t`)).t;
+  const seen2 = await seqOf(U(31), ca.no);
+  await clearOne(ca.no, seen2);
+  await ownerR(ca.no, 'Arrived while the player screen was open.', 'replied');
+  const hBefore = (await rowOf(ca.id)).h;
   await as('authenticated', U(31));
-  const asOfStale = await clearOne(ca.no, stale);
-  check('as_of before a newer team message: still_visible true and the case stays in the inbox', asOfStale.ok?.[0]?.r?.still_visible === true && (await inboxNos(U(31))).includes(ca.no), JSON.stringify(asOfStale));
-  await su();
-  const fresh2 = (await one(`select now()::text t`)).t;
+  const stale = await clearOne(ca.no, seen2);
+  check('Clear with the older cursor after a newer team message: answers newer_message, still_visible true, NOTHING hidden or changed', stale.ok?.[0]?.r?.status === 'newer_message' && stale.ok[0].r.still_visible === true && (await inboxNos(U(31))).includes(ca.no) && (await rowOf(ca.id)).h === hBefore, JSON.stringify(stale));
+  const freshSeq = await seqOf(U(31), ca.no);
+  const fresh = await clearOne(ca.no, freshSeq);
+  check('Clear with the current cursor: cleared and hidden', fresh.ok?.[0]?.r?.status === 'cleared' && !(await inboxNos(U(31))).includes(ca.no) && (await rowOf(ca.id)).hs === freshSeq, JSON.stringify(fresh));
+  // the timestamp trap from the review: a team message whose created_at is OLDER than anything the player saw
+  // (its transaction started early) but which was added after the read is still caught by the cursor
   await as('authenticated', U(31));
-  const asOfFresh = await clearOne(ca.no, fresh2);
-  check('as_of after that message: cleared and hidden', asOfFresh.ok?.[0]?.r?.still_visible === false && !(await inboxNos(U(31))).includes(ca.no), JSON.stringify(asOfFresh));
+  const seen3 = await seqOf(U(31), cb.no);
+  await teamMsg(cb.id, 3600, 'Created long ago on the clock, committed after the read.');
   await as('authenticated', U(31));
-  await clearOne(ca.no, '2999-01-01T00:00:00Z');
-  const capped = await one(`select (player_hidden_at <= now()) ok from ${C} where id = $1`, [ca.id]);
-  check('a future as_of is capped at now (cannot pre-hide future replies)', capped.ok === true);
+  const trap = await clearOne(cb.no, seen3);
+  check('commit-order trap: a team message with a created_at far BEFORE the read, added after it, still keeps the case (cursor, not clock)', trap.ok?.[0]?.r?.status === 'newer_message' && (await inboxNos(U(31))).includes(cb.no) && (await count(C, `id='${cb.id}' and player_hidden_at is null`)) === 1, JSON.stringify(trap));
   // clear all
   await wipe();
   const k1 = await mkCase(U(33), 'help', 'received'), k2 = await mkCase(U(33), 'feedback', 'noted'), k3 = await mkCase(U(33), 'help', 'resolved');
   const kOther = await mkCase(U(34), 'help', 'received');
   await teamMsg(k3.id, 60);
+  const map33 = await seenMap(U(33));
+  check('seenMap: the inbox cursors are {k1:0, k2:0, k3:1}', map33[k1.no] === 0 && map33[k2.no] === 0 && map33[k3.no] === 1, JSON.stringify(map33));
   await as('authenticated', U(33));
-  const all1 = await clearAll();
-  check('clear all: hides all 3 of the caller cases, returns the count', all1.ok?.[0]?.r?.status === 'cleared' && all1.ok[0].r.cleared === 3 && (await inboxNos(U(33))).length === 0, JSON.stringify(all1));
-  const all2 = await clearAll();
-  check('clear all is idempotent: a second call clears 0 and changes nothing', all2.ok?.[0]?.r?.cleared === 0, JSON.stringify(all2));
+  const all1 = await clearAll(map33);
+  check('clear all: hides all 3 of the caller cases, returns the count', all1.ok?.[0]?.r?.status === 'cleared' && all1.ok[0].r.cleared === 3 && all1.ok[0].r.kept_newer === 0 && (await inboxNos(U(33))).length === 0, JSON.stringify(all1));
+  const all2 = await clearAll(map33);
+  check('clear all is idempotent: a second call clears 0 and changes nothing', all2.ok?.[0]?.r?.cleared === 0 && all2.ok[0].r.kept_newer === 0, JSON.stringify(all2));
   check('clear all never touches another account (B case still visible, no hide time)', JSON.stringify(await inboxNos(U(34))) === JSON.stringify([kOther.no]) && (await count(C, `id='${kOther.id}' and player_hidden_at is null`)) === 1);
   const sumAll = await summary(U(33));
   check('summary after clear all: zero cases, null latest team time', sumAll.case_count === 0 && sumAll.open_count === 0 && sumAll.latest_team_at === null, JSON.stringify(sumAll));
@@ -461,40 +485,68 @@ const GOOD_EMAIL = 'guest.person@example.com';
   await teamMsg(k2.id, 0, 'Thanks for the idea.');
   check('after clear all, a new team message brings back only that case', JSON.stringify(await inboxNos(U(33))) === JSON.stringify([k2.no]));
   await as('authenticated', U(33));
-  await clearOne(k2.no);
-  await su();
+  await clearOne(k2.no, 1);
   await teamMsg(k1.id, 0, 'Reply the client has not seen yet.');
-  await su();
-  const stale60 = (await one(`select (now() - interval '60 seconds')::text t`)).t;
   await as('authenticated', U(33));
-  const allStale = await clearAll(stale60);
-  check('clear all with a stale as_of skips cases whose team message is newer than what the client saw', allStale.ok?.[0]?.r?.cleared === 0 && (await inboxNos(U(33))).includes(k1.no), JSON.stringify(allStale));
+  const allStale = await clearAll({ [k1.no]: 0, [k2.no]: 1 });
+  check('clear all with a stale cursor keeps the case whose team message is newer than what the client saw (kept_newer 1)', allStale.ok?.[0]?.r?.cleared === 0 && allStale.ok[0].r.kept_newer === 1 && (await inboxNos(U(33))).includes(k1.no), JSON.stringify(allStale));
+  const allMixed = await mkCase(U(33), 'help', 'received');
+  await teamMsg(allMixed.id, 0, 'Another.');
+  await as('authenticated', U(33));
+  const mixed = await clearAll({ [k1.no]: 1, [allMixed.no]: 0 });
+  check('clear all mixed: the current cursor is hidden, the stale one is kept in the same call', mixed.ok?.[0]?.r?.cleared === 1 && mixed.ok[0].r.kept_newer === 1 && JSON.stringify(await inboxNos(U(33))) === JSON.stringify([allMixed.no]), JSON.stringify(mixed));
+  const notListed = await mkCase(U(33), 'help', 'received');
+  await as('authenticated', U(33));
+  const partial = await clearAll({ [allMixed.no]: 1 });
+  check('clear all leaves a case that is not in the map (created after the read) visible', partial.ok?.[0]?.r?.cleared === 1 && JSON.stringify(await inboxNos(U(33))) === JSON.stringify([notListed.no]), JSON.stringify(partial));
+  const foreignMap = await clearAll({ [kOther.no]: 0, 'H-ZZZZZZ': 0, 'not a case': 3 });
+  check('clear all with another account\'s, unknown and malformed ids: same quiet answer as nothing found, nothing of B changed', foreignMap.ok?.[0]?.r?.cleared === 0 && foreignMap.ok[0].r.kept_newer === 0 && (await count(C, `id='${kOther.id}' and player_hidden_at is null`)) === 1, JSON.stringify(foreignMap));
+  await as('authenticated', U(33));
+  const bads = [await clearAll(), await clearAll([]), await clearAllRaw('"x"'), await clearAllRaw('null'), await clearAllRaw('{"H-ABCDEF":"1"}'), await clearAllRaw('{"H-ABCDEF":1.5}'), await clearAllRaw('{"H-ABCDEF":-1}'), await clearAllRaw('{"H-ABCDEF":null}'), await clearAllRaw('{"H-ABCDEF":[1]}'), await clearAllRaw('{"H-ABCDEF":1,"h-abcdef":1}'), await clearAll(Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`H-A${String(i).padStart(5, '0')}`, 0])))];
+  check('clear all refuses a missing, non-object, non-integer, negative, nested, duplicate or over-50 map with MAZER_MAIL_BAD_CURSOR', bads.every((r) => r.code === '22023' && r.err === 'MAZER_MAIL_BAD_CURSOR'), JSON.stringify(bads.map((r) => [r.code, r.err])));
+  await as('authenticated', U(33));
+  const tooHigh = await clearAll({ [notListed.no]: 77 });
+  check('clear all with a cursor above the case team_seq is refused and hides nothing', tooHigh.code === '22023' && (await inboxNos(U(33))).includes(notListed.no), JSON.stringify(tooHigh));
+  await as('authenticated', U(33));
+  const emptyMap = await clearAll({});
+  check('clear all with an empty map does nothing (cleared 0)', emptyMap.ok?.[0]?.r?.cleared === 0 && (await inboxNos(U(33))).includes(notListed.no));
   // follow-up on a hidden case still works and brings it back
   await as('authenticated', U(34));
-  await clearOne(kOther.no);
+  await clearOne(kOther.no, 0);
   const fuHidden = await follow(kOther.no, 'Still need help with this.');
-  check('a player reply to a hidden case works, saves the message and brings the case back', fuHidden.ok?.[0]?.r?.status === 'saved' && (await inboxNos(U(34))).includes(kOther.no) && (await count(M, `case_id='${kOther.id}' and sender='player'`)) === 2, JSON.stringify(fuHidden));
+  check('a player reply to a hidden case works, saves the message and brings the case back (hide fields reset)', fuHidden.ok?.[0]?.r?.status === 'saved' && (await inboxNos(U(34))).includes(kOther.no) && (await count(M, `case_id='${kOther.id}' and sender='player'`)) === 2 && (await count(C, `id='${kOther.id}' and player_hidden_at is null and player_hidden_team_seq is null`)) === 1, JSON.stringify(fuHidden));
   await as('authenticated', U(33));
   const fuCross = await follow(kOther.no, 'Not my case.');
   check('a follow-up on a hidden case of ANOTHER account is refused (CASE_NOT_FOUND)', fuCross.code === 'P0002');
+  // all-zero placeholder id is never a case
+  await su();
+  const zeroIns = await call(`insert into ${C} (case_no, kind, contact_email, client_key) values ('H-000000','help','z@example.com','zerozerozerozerozero1')`);
+  check('table CHECK: the all-zero id H-000000 / F-000000 can never be a case id', zeroIns.code === '23514' && /not_zero/.test(zeroIns.err), JSON.stringify(zeroIns));
+  const zeroNorm = (await one(`select mazer.mazer_mail_norm_case_no_v1('H-000000') a, mazer.mazer_mail_norm_case_no_v1('f 0o0 000') b, mazer.mazer_mail_norm_case_no_v1('H-000001') c`));
+  check('the id normaliser refuses all-zero ids (also o-for-0) and still accepts H-000001', zeroNorm.a === null && zeroNorm.b === null && zeroNorm.c === 'H-000001', JSON.stringify(zeroNorm));
+  const zeroOwner = await ownerR('H-000000', 'x', 'replied');
+  check('owner reply to the all-zero id: MAZER_MAIL_BAD_CASE_NO (22023), so a template left unedited changes nothing', zeroOwner.code === '22023' && /BAD_CASE_NO/.test(zeroOwner.err), JSON.stringify(zeroOwner));
+  const editMe = await ownerR('EDIT-ME', 'x', 'replied');
+  check('owner reply to the template placeholder EDIT-ME: MAZER_MAIL_BAD_CASE_NO (22023)', editMe.code === '22023' && /BAD_CASE_NO/.test(editMe.err), JSON.stringify(editMe));
   await wipe();
 
-  // ---- 7c. fuzz: random clear / clear-all / team reply / status-only / follow-up against a model of who can see what
+  // ---- 7c. fuzz: random clear / clear-all / stale clear / team reply / status-only / follow-up against a model of who can see what
   {
     let seed = 20261208;
     const rnd = (n) => { seed = (seed * 1664525 + 1013904223) % 4294967296; return Math.floor((seed / 4294967296) * n); };
     const users = [U(35), U(36), U(37), U(38)];
     const model = [];
-    for (let i = 0; i < 12; i++) { const u = users[i % 4]; const c = await mkCase(u, i % 3 ? 'help' : 'feedback', 'received'); model.push({ ...c, u, hidden: false, closed: false }); }
+    for (let i = 0; i < 12; i++) { const u = users[i % 4]; const c = await mkCase(u, i % 3 ? 'help' : 'feedback', 'received'); model.push({ ...c, u, hidden: false, closed: false, seq: 0 }); }
     const fu = Object.fromEntries(users.map((u) => [u, 0]));
     let mismatches = 0, steps = 0, wrongAllow = 0;
     for (let s = 0; s < 400; s++) {
       const op = rnd(6); const c = model[rnd(model.length)]; const u = users[rnd(4)];
-      if (op === 0) { await as('authenticated', u); const r = await clearOne(c.no); if (u === c.u) { if (r.ok?.[0]?.r?.status !== 'cleared') mismatches++; c.hidden = true; } else if (r.code !== 'P0002') wrongAllow++; }
-      else if (op === 1) { await as('authenticated', u); const r = await clearAll(); if (r.ok?.[0]?.r?.status !== 'cleared') mismatches++; for (const m of model) if (m.u === u) m.hidden = true; }
-      else if (op === 2) { await ownerR(c.no, 'Team says hi.', 'replied'); c.hidden = false; c.closed = false; }
+      if (op === 0) { await as('authenticated', u); const r = await clearOne(c.no, c.seq); if (u === c.u) { if (r.ok?.[0]?.r?.status !== 'cleared') mismatches++; c.hidden = true; } else if (r.code !== 'P0002') wrongAllow++; }
+      else if (op === 1) { await as('authenticated', u); const mine = model.filter((m) => m.u === u); const r = await clearAll(Object.fromEntries(mine.map((m) => [m.no, m.seq]))); if (r.ok?.[0]?.r?.status !== 'cleared') mismatches++; for (const m of mine) m.hidden = true; }
+      else if (op === 2) { await ownerR(c.no, 'Team says hi.', 'replied'); c.hidden = false; c.closed = false; c.seq++; }
       else if (op === 3) { await ownerR(c.no, null, 'resolved'); c.closed = true; }
       else if (op === 4 && fu[c.u] < 8) { await as('authenticated', c.u); const r = await follow(c.no, 'More info.'); fu[c.u]++; if (r.ok?.[0]?.r?.status !== 'saved') mismatches++; c.hidden = false; c.closed = false; }
+      else if (op === 5 && c.seq > 0) { await as('authenticated', c.u); const r = await clearOne(c.no, c.seq - 1); if (r.ok?.[0]?.r?.status !== 'newer_message') mismatches++; }
       else if (u !== c.u) { await as('authenticated', u); const r = await follow(c.no, 'Not mine.'); if (r.code !== 'P0002') wrongAllow++; }
       steps++;
       for (const uu of users) {
@@ -503,10 +555,11 @@ const GOOD_EMAIL = 'guest.person@example.com';
         if (JSON.stringify(want) !== JSON.stringify(got)) { mismatches++; console.log('FUZZ DEBUG', s, op, c.no, c.u === u, JSON.stringify({ want, got })); break; }
         const sm = await summary(uu);
         if (sm.case_count !== want.length) { mismatches++; break; }
+        for (const m of model.filter((x) => x.u === uu && !x.hidden)) if ((await seqOf(uu, m.no)) !== m.seq) { mismatches++; break; }
       }
       if (mismatches) break;
     }
-    check(`fuzz: ${steps} random operations over 4 accounts and 12 cases: inbox and summary match the model every step, 0 cross-account successes`, mismatches === 0 && wrongAllow === 0 && steps === 400, JSON.stringify({ steps, mismatches, wrongAllow }));
+    check(`fuzz: ${steps} random operations over 4 accounts and 12 cases: inbox, summary and cursors match the model every step, 0 cross-account successes`, mismatches === 0 && wrongAllow === 0 && steps === 400, JSON.stringify({ steps, mismatches, wrongAllow }));
     await wipe();
   }
 
@@ -898,7 +951,7 @@ const GOOD_EMAIL = 'guest.person@example.com';
   const rows = (await db.query(ops['read-open-cases'])).rows;
   check('read-open-cases: 2 open cases, oldest first, signed-in row shows the username, guest row the one-time email, closed case excluded',
     rows.length === 2 && rows.find((r) => r.case_no === p1.no).username === 'player_one' && rows.find((r) => r.case_no === p1.no).signed_in === true && rows.find((r) => r.case_no === p1.no).contact_email === null && rows.find((r) => r.case_no === p2.no).contact_email === 'guest.ops@example.com' && Number(rows[0].open_total) === 2, JSON.stringify(rows.map((r) => [r.case_no, r.username, r.contact_email])));
-  const thr = (await db.query(ops['read-case-thread'].replace('H-000000', p1.no))).rows;
+  const thr = (await db.query(ops['read-case-thread'].replace('EDIT-ME', p1.no))).rows;
   check('read-case-thread: returns the thread of the edited case id', thr.length === 1 && thr[0].body === 'signed in message');
   const vol = (await db.query(ops['read-intake-last-hour'])).rows[0];
   check('read-intake-last-hour: counts, limits 30 / 90', Number(vol.guest_last_hour) === 2 && Number(vol.signed_in_last_hour) === 1 && Number(vol.total_last_hour) === 3 && vol.guest_hour_limit === 30 && vol.total_hour_limit === 90, JSON.stringify(vol));
@@ -908,13 +961,13 @@ const GOOD_EMAIL = 'guest.person@example.com';
   const lkClient = await call(`select email from auth.users where id = '${U(1)}'`);
   check('a client cannot read auth.users (the lookup is owner-only)', lkClient.code === '42501' || (okOf(lkClient) && lkClient.ok.length === 0), JSON.stringify(lkClient.code));
   await su();
-  const mr = (await db.query(ops['reply-to-case'].replace("'H-000000'", `'${p1.no}'`))).rows[0];
-  const mc = (await db.query(ops['close-case'].replace("'H-000000'", `'${p2.no}'`))).rows[0];
+  const mr = (await db.query(ops['reply-to-case'].replace("'EDIT-ME'", `'${p1.no}'`))).rows[0];
+  const mc = (await db.query(ops['close-case'].replace("'EDIT-ME'", `'${p2.no}'`))).rows[0];
   const ms = (await db.query(ops['scrub-retention'])).rows[0];
   check('write templates run when the id is edited (reply -> replied; close -> resolved and email cleared; scrub -> counts)',
     mr.update.status === 'replied' && mc.update.status === 'resolved' && mc.update.contact_email_cleared === true && ms.delete.batch === 500, JSON.stringify([mr, mc, ms]));
   const placeholder = await call(ops['reply-to-case']);
-  check('a write template with the placeholder id changes nothing (MAZER_MAIL_CASE_NOT_FOUND)', placeholder.code === 'P0002');
+  check('a write template with the EDIT-ME placeholder id changes nothing (MAZER_MAIL_BAD_CASE_NO)', placeholder.code === '22023' && /BAD_CASE_NO/.test(placeholder.err));
   const readFiles = ['read-open-cases', 'read-case-thread', 'read-intake-last-hour', 'read-retention-due', 'read-needs-reply', 'lookup-account-email'];
   const writeFiles = ['reply-to-case', 'close-case', 'scrub-retention'];
   check('the six read files pass the read-only wrapper screen and are ONE statement each', readFiles.every((n) => screen.screenReadOnly(ops[n]).length === 0 && screen.countStatements(ops[n]) === 1), readFiles.map((n) => n + ':' + screen.screenReadOnly(ops[n]).join('+') + ':' + screen.countStatements(ops[n])).join(' '));
@@ -963,7 +1016,7 @@ const GOOD_EMAIL = 'guest.person@example.com';
     check('...and a Help insert still fires only the Help trigger (Mail adds no trigger anywhere)', JSON.parse(end).trg.includes('mazer_help_notify_on_insert_v1') && (await v2.query(`select count(*)::int c from pg_trigger where not tgisinternal`)).rows[0].c === 1);
     await v2.exec(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'supabase_auth_admin') then create role supabase_auth_admin nologin; end if; end $$`);
     const pre = await v2.query(preimageFile).then((r) => JSON.parse(r.rows[0].preimage), (e) => ({ error: e.message }));
-    check('the refreshed preimage RUNS and reads the post-Help-v2 state (one notify trigger, v2 function, notify_status column, no hide column yet)', !pre.error && Array.isArray(pre.help_requests_triggers) && pre.help_requests_triggers.length === 1 && pre.help_v2_fn_exists === true && pre.help_requests_columns.some((c) => c.startsWith('notify_status')) && pre.mail_cases_player_hidden_at_any_schema === null && pre.mail_tables_any_schema === null, JSON.stringify(pre).slice(0, 300));
+    check('the refreshed preimage RUNS and reads the post-Help-v2 state (one notify trigger, v2 function, notify_status column, no hide column yet)', !pre.error && Array.isArray(pre.help_requests_triggers) && pre.help_requests_triggers.length === 1 && pre.help_v2_fn_exists === true && pre.help_requests_columns.some((c) => c.startsWith('notify_status')) && pre.mail_cases_hide_and_seq_columns_any_schema === null && pre.mail_tables_any_schema === null, JSON.stringify(pre).slice(0, 300));
     await v2.close();
   }
 

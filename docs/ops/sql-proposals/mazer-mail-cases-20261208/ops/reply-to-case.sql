@@ -6,4 +6,4 @@
 -- still has to be emailed by hand to the one-time contact address (read-open-cases.sql) before the case is closed.
 -- Wrong id = the function raises MAZER_MAIL_CASE_NOT_FOUND and nothing changes.
 -- The output column is deliberately named with a write word so the read-only wrapper REFUSES this file; it only runs with -Write.
-select mazer.mazer_mail_owner_reply_v1('H-000000', 'Thanks for telling us. Please try updating the app and tell us if it still happens.', 'replied') as "update";
+select mazer.mazer_mail_owner_reply_v1('EDIT-ME', 'Thanks for telling us. Please try updating the app and tell us if it still happens.', 'replied') as "update";

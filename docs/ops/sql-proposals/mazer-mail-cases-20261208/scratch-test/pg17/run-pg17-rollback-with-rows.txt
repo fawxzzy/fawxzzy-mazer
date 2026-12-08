@@ -1,7 +1,7 @@
-# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-08T19:20Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
-# apply.sql sha256 a91866ff600ea35c4700da1d80920bcf00cd8a840ce5a5a72d523a205ea9903e
-# rollback.sql sha256 e0a43c48e537641c0c72bd9be5471ff5cb7c968ee5cacfe80a143aad33021dec
-# scratch-test/pg17/check.sql sha256 02790a3595bd6aa3f27b754bc4683776313d9ad5907bf6cb6c421c38183636f0
+# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-08T19:56Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
+# apply.sql sha256 8cdeec3fa317ca71053058c95b4d43cb125ec1ed383ce0b10cb7bb63ce0aa934
+# rollback.sql sha256 c4a615f843f12e12f1332f2073aa103f32dd1896507b329f89245e33fa352343
+# scratch-test/pg17/check.sql sha256 12b61b848f037db940c8ef02b83817fcc9c2ed9e6c711cdff21d47c07d9c8f52
 # command: powershell -File scratch-test/pg17/rollback-with-rows.ps1 -Dir <scratch dir>
 DROP DATABASE
 NOTICE:  database "mail_rows" does not exist, skipping
@@ -73,17 +73,17 @@ GRANT
 GRANT
 DO
 COMMIT
-00000000-0000-0000-0000-0000000000b1|{"status": "saved", "case_no": "H-2WTRCY"}
-|{"status": "saved", "case_no": "F-RQPP6P"}
+00000000-0000-0000-0000-0000000000b1|{"status": "saved", "case_no": "H-N4KRE2"}
+|{"status": "saved", "case_no": "F-K0MFTS"}
 --- owner read file (expect 2 open rows: the signed-in one with username player_b1, the guest with email, open_total=2)
 H-<id> | help | received | <ts> | <ts> | f | t | player_b1 |  |  |  |  |  | 1 | keep me | 2
 F-<id> | feedback | received | <ts> | <ts> | f | f |  | guest.keep@example.com |  |  |  |  | 1 | guest keep | 2
 --- owner intake-volume file (expect guests 1, guest limit 30, signed-in 1, total 2, total limit 90)
-1 | 30 | 1 | 2026-12-08 14:20:58.938505-05 | 1 | 2 | 90
+1 | 30 | 1 | 2026-12-08 14:57:18.353803-05 | 1 | 2 | 90
 --- owner retention-due file (expect nothing due: 0 | 0 | 0 | open guest contacts | open cases)
 0 | 0 | 0 | 1 | 2
 --- write templates with the placeholder id (expect ERROR MAZER_MAIL_CASE_NOT_FOUND), then with the real ids (close -> resolved with the guest email cleared; reply -> replied)
-ERROR:  MAZER_MAIL_CASE_NOT_FOUND
+ERROR:  MAZER_MAIL_BAD_CASE_NO
 {"status": "resolved", "case_no": "<case>", "message_saved": false, "contact_email_cleared": true}
 {"status": "replied", "case_no": "<case>", "message_saved": true, "contact_email_cleared": false}
 --- rollback with rows present (expect NOTICE MAZER_MAIL_ROLLBACK_KEPT_TABLES cases=2 messages=3: the reply template added a team message)

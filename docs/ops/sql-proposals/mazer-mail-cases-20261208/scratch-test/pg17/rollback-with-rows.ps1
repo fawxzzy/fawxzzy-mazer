@@ -26,8 +26,8 @@ $closeSrc = Resolve-Path "$t\ops\close-case.sql"
 $replySrc = Resolve-Path "$t\ops\reply-to-case.sql"
 $editedClose = Join-Path $Dir 'close-edited.sql'
 $editedReply = Join-Path $Dir 'reply-edited.sql'
-(Get-Content -Raw $closeSrc).Replace('H-000000', $guest) | Set-Content -NoNewline -Encoding ascii $editedClose
-(Get-Content -Raw $replySrc).Replace('H-000000', $signed) | Set-Content -NoNewline -Encoding ascii $editedReply
+(Get-Content -Raw $closeSrc).Replace('EDIT-ME', $guest) | Set-Content -NoNewline -Encoding ascii $editedClose
+(Get-Content -Raw $replySrc).Replace('EDIT-ME', $signed) | Set-Content -NoNewline -Encoding ascii $editedReply
 Psql 'mail_rows' 'postgres' @('-At', '-v', 'ON_ERROR_STOP=1', '-f', $editedClose) | ForEach-Object { $_ -replace '[HF]-[0-9A-Z]{6}', '<case>' }
 Psql 'mail_rows' 'postgres' @('-At', '-v', 'ON_ERROR_STOP=1', '-f', $editedReply) | ForEach-Object { $_ -replace '[HF]-[0-9A-Z]{6}', '<case>' }
 Remove-Item $editedClose, $editedReply -ErrorAction SilentlyContinue

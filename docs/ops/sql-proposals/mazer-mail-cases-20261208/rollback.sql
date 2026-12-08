@@ -2,7 +2,7 @@
 --
 -- Stops intake first: drops all eleven mazer_mail_* functions (including the two player Clear functions), so nobody can send, read or reply through the API.
 -- The tables are dropped ONLY when the cases table holds no rows (messages cannot exist without a case): saved
--- cases are data (guest rows hold a contact email) and are never deleted by a rollback (this includes the player_hidden_at column: it stays with the kept table). If rows exist both
+-- cases are data (guest rows hold a contact email) and are never deleted by a rollback (this includes the player_hidden_at, team_seq and player_hidden_team_seq columns: they stay with the kept table). If rows exist both
 -- tables stay in place (clients still have no privilege, RLS stays on) and notice MAZER_MAIL_ROLLBACK_KEPT_TABLES
 -- is raised; the owner answers or exports the cases and removes them with a separate, deliberate statement.
 -- Dropping the cases table drops its foreign key to auth.users, which takes a lock on auth.users: the timeouts
@@ -18,8 +18,8 @@ drop function if exists mazer.mazer_mail_submit_case_v1(text, text, text, intege
 drop function if exists mazer.mazer_mail_inbox_v1(integer);
 drop function if exists mazer.mazer_mail_summary_v1();
 drop function if exists mazer.mazer_mail_follow_up_v1(text, text, text);
-drop function if exists mazer.mazer_mail_clear_case_v1(text, timestamptz);
-drop function if exists mazer.mazer_mail_clear_all_v1(timestamptz);
+drop function if exists mazer.mazer_mail_clear_case_v1(text, bigint);
+drop function if exists mazer.mazer_mail_clear_all_v1(jsonb);
 drop function if exists mazer.mazer_mail_owner_reply_v1(text, text, text);
 drop function if exists mazer.mazer_mail_owner_scrub_v1(integer);
 drop function if exists mazer.mazer_mail_new_case_no_v1(text);
