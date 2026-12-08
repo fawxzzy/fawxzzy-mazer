@@ -503,11 +503,12 @@ describe('the scene paints exactly what the guide data declares', () => {
     expect(icon).toContain('drawBleedGatePlan(graphics, resolveBleedGateDrawPlan({');
     // levels: the dot-matrix wordmark chip renderer, same as the level announcer.
     expect(icon).toContain('this.drawLegacyGlyphWordTileBlock(graphics, layout, 0, 1, 1, false)');
-    // online (Zac 2026-12-03): the Guide icon is the presence dot the last "<n> online" Menu row draws, from the one
-    // shared helper; the header counter it used to sample is gone.
+    // online (Zac 2026-12-08): the Guide icon is the presence dot the Leaderboard sheet header's "<n> online" counter
+    // draws, from the one shared helper (the Menu row that drew it before is gone).
     expect(icon).toContain('drawPresenceDot(graphics, LEGACY_PRESENCE_CHIP_FILL,');
     expect(read('src/render/presenceCounterView.ts')).toContain('export const drawPresenceDot = (');
-    expect(read('src/render/menuDropdownButtons.ts')).toContain('drawPresenceDot(dotGraphics,');
+    expect(read('src/render/leaderboardSheetHeaderView.ts')).toContain('drawPresenceDot(this.dot, this.dotColor,');
+    expect(read('src/scenes/MenuScene.ts')).toContain('dot: LEGACY_PRESENCE_CHIP_FILL');
     expect(read('src/scenes/MenuScene.ts')).not.toContain('drawLegacyMenuPresenceCounter');
     // you: the board's own Spark draw (src/render/sparkPlayerSkin.ts: ping, keyline, four facets), frozen for the icon,
     // the same function fillLegacyPlayerMarkerTile calls for the human player and for the menu demo's AI.

@@ -106,7 +106,7 @@ export interface MenuDropdownHost<TId extends string = LegacyMenuDropdownItemId>
   dismissed?(): void;
   /** Rows whose pick leaves the panel open (in-game Sound toggle, the first press of a two-tap row). */
   keepOpenOnSelect?(id: TId): boolean;
-  /** Colour of the live dot on the "<n> online" info row (default: the panel accent). */
+  /** Colour of the live dot on an info row (default: the panel accent). */
   readonly presenceDotColor?: number;
 }
 
@@ -424,8 +424,8 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     const row = layout.rows[index]!;
     const rect = row.rect;
     const disabled = row.item.disabled === true;
-    // An info row (the "<n> online" status line) is full brightness but never interactive; it shows the live dot in
-    // the icon slot instead of an icon.
+    // An info row (a status line; none today, the "<n> online" row moved to the Leaderboard header 2026-12-08) is full
+    // brightness but never interactive; it shows the live dot in the icon slot instead of an icon.
     const info = row.item.info === true;
     const inert = disabled || info;
     const dotGraphics = info ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
@@ -504,7 +504,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       }
       drawnKey = key;
       label.setPosition(row.labelLeft, row.centerY + offset)
-        // An info row (the online count) is a status line, not a button: the same teal as a state word like "On".
+        // An info row is a status line, not a button: the same teal as a state word like "On".
         // The update notice keeps its gold words lit or not (its tint already marks it).
         .setColor(toCyberArcadeCssHex(notice ? UPDATE_READY_ACCENT : (lit || info ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND)))
         .setAlpha(alpha)

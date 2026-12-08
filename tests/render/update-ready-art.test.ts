@@ -172,7 +172,7 @@ describe('main-menu dropdown controller with the update row and badge', () => {
     const build = (updateReady: boolean) => {
       created.length = 0;
       return controller.buildButtons({
-        items: buildLegacyMenuRows('main', { helpAvailable: true, onlineText: '2', profileAvailable: true, soundEnabled: true, updateReady }),
+        items: buildLegacyMenuRows('main', { helpAvailable: true, profileAvailable: true, soundEnabled: true, updateReady }),
         toggle: { updateBadge: updateReady },
         toggleFrame: { height: 36, left: 342, top: 22, width: 36 },
         toggleHit: { bottom: 62, centerX: 360, centerY: 40, height: 44, left: 338, right: 382, top: 18, width: 44 },
@@ -221,7 +221,7 @@ describe('main-menu dropdown controller with the update row and badge', () => {
     const buttons = build(true);
     const rows = buttons.slice(2);
     expect(rows.map((row) => row.semanticAction)).toEqual([
-      'Update ready', 'Sound', 'Account', 'Leaderboard', 'Guide', 'Help', 'Settings', 'Online now'
+      'Update ready', 'Sound', 'Account', 'Leaderboard', 'Guide', 'Help', 'Settings'
     ]);
     // The host never paints the notice row's icon (it paints its own gold refresh glyph).
     expect((host.drawIcon as ReturnType<typeof vi.fn>).mock.calls.some((call) => call[1] === 'update')).toBe(false);

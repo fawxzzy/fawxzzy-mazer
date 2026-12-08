@@ -14,13 +14,14 @@ import {
   fetchLegacyLeaderboardSelfRank
 } from '../../src/legacy-runtime/legacyLeaderboard';
 import {
-  LEGACY_LEADERBOARD_MODE_TAB_SIZES,
   buildLegacyLeaderboardModeTabs,
   layoutLegacyLeaderboardModeTabs
 } from '../../src/legacy-runtime/legacyLeaderboardModeTabs';
 import { buildLegacyLeaderboardOverlayPlan } from '../../src/legacy-runtime/legacyLeaderboardOverlayPlan';
 import {
+  LEGACY_LEADERBOARD_MODE_CAPTIONS,
   buildLegacyLeaderboardViewModel,
+  resolveLegacyLeaderboardModeHeader,
   resolveLegacyLeaderboardRequest,
   type LegacyLeaderboardViewState
 } from '../../src/legacy-runtime/legacyLeaderboardView';
@@ -91,23 +92,41 @@ describe('leaderboard mode tab shell', () => {
     expect(buildLegacyLeaderboardViewModel(viewState({ usernameGate: 'needs-username' })).modeTabs).toBeNull();
   });
 
-  test('the strip sits between the exit row and the column header, centred, inside the card', () => {
+  test('Zac 2026-12-08: the sheet draws the selected tab as a header block (eyebrow + meaning line), not a chip strip', () => {
+    const view = buildLegacyLeaderboardViewModel(viewState());
+    expect(view.modeHeader).toEqual({
+      accessibilityLabel: 'Endless leaderboard: highest level reached',
+      caption: 'Highest level reached',
+      eyebrow: 'ENDLESS'
+    });
+    // The header follows the selected tab of the (unchanged) tab model.
+    expect(resolveLegacyLeaderboardModeHeader(view.modeTabs)!.eyebrow).toBe(view.modeTabs!.tabs.find((tab) => tab.selected)!.label.toUpperCase());
+    expect(LEGACY_LEADERBOARD_MODE_CAPTIONS.endless).toBe('Highest level reached');
+    expect(resolveLegacyLeaderboardModeHeader(null)).toBeNull();
+    // No chip strip in the plan any more.
+    const plan = buildLegacyLeaderboardOverlayPlan(view, 390, 844);
+    expect('modeTabs' in plan).toBe(false);
+  });
+
+  test('the header block sits between the exit row and the column header, inside the card, on whole px', () => {
     for (const [width, height] of [[320, 568], [390, 844], [1280, 720]] as const) {
       const plan = buildLegacyLeaderboardOverlayPlan(buildLegacyLeaderboardViewModel(viewState()), width, height);
-      const tab = plan.modeTabs![0]!;
-      expect(plan.modeTabs).toHaveLength(1);
-      expect(tab.top).toBeGreaterThanOrEqual(plan.exit.top + plan.exit.height);
-      expect(tab.top + tab.height).toBeLessThanOrEqual(plan.columnHeader!.rect.top);
-      expect(tab.left).toBeGreaterThanOrEqual(plan.card.left);
-      expect(tab.left + tab.width).toBeLessThanOrEqual(plan.card.left + plan.card.width);
-      expect(Math.abs((tab.left + (tab.width / 2)) - (plan.card.left + (plan.card.width / 2)))).toBeLessThanOrEqual(1);
-      expect(tab.height).toBe(LEGACY_LEADERBOARD_MODE_TAB_SIZES.height);
+      const header = plan.modeHeader!;
+      expect(header.rect.top).toBeGreaterThanOrEqual(plan.exit.top + plan.exit.height);
+      expect(header.rect.top + header.rect.height).toBeLessThanOrEqual(plan.columnHeader!.rect.top);
+      expect(header.eyebrow.left).toBeGreaterThanOrEqual(plan.card.left);
+      expect(header.eyebrow.left).toBe(header.caption.left);
+      expect(header.caption.centerY).toBeGreaterThan(header.eyebrow.centerY);
+      for (const value of [header.eyebrow.left, header.eyebrow.centerY, header.caption.centerY]) {
+        expect(Number.isInteger(value), `${width}x${height}`).toBe(true);
+      }
     }
   });
 
-  test('no tab strip is planned for the signed-out body', () => {
+  test('no header block is planned for the signed-out body', () => {
     const plan = buildLegacyLeaderboardOverlayPlan(buildLegacyLeaderboardViewModel(viewState({ signedIn: false })), 390, 844);
-    expect(plan.modeTabs).toBeNull();
+    expect(plan.modeHeader).toBeNull();
+    expect(plan.online).toBeNull();
   });
 
   test('layout puts several tabs side by side without overlap (ready for a second mode)', () => {
