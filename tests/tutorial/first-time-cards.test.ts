@@ -119,7 +119,7 @@ describe('first-time card registry', () => {
     expect(sw.guideRowId).toBe('bleed-gate');
 
     const wrap = resolveFirstTimeCard('mechanic.wrap');
-    expect(wrap.notice).toMatchObject({ heading: 'Wrap', body: 'Open edges wrap: walk off one to come back on the far side. Edge stars fill as beams hit.' });
+    expect(wrap.notice).toMatchObject({ heading: 'Wrap', body: 'Open edges wrap: walk off one to come back on the far side.' });
     // Slice 2: the body IS the Guide Wrap row (R2), and the ring stays on the edge walked off (Zac 2026-11-27), no label.
     expect(wrap.notice!.body).toBe(LEGACY_GUIDE_ROWS.find((row) => row.id === 'wrap')!.text);
     expect(wrap.coach).toEqual({ target: 'wrapped-edge-cell', label: '', ring: 'dotted' });

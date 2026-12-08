@@ -91,7 +91,7 @@ const sceneGuideIcon = (scene: Record<string, unknown>) => (MenuScene.prototype 
 }).drawLegacyGuideIcon.bind(scene);
 
 describe('Guide rows routed through the registry are the scene draw, call for call', () => {
-  const pinned = ['goal-star', 'start-marker', 'player-block', 'trail-swatch', 'edge-marker', 'bleed-gate', 'locked-star'] as const;
+  const pinned = ['goal-star', 'start-marker', 'player-block', 'trail-swatch', 'wrap-dock', 'bleed-gate', 'locked-star'] as const;
   const envs: MechanicIconEnv[] = BOARD_TILE_STYLE_IDS.flatMap((boardTileStyle) => [1, 2, 3].map((devicePixelRatio) => ({ boardTileStyle, devicePixelRatio })));
 
   for (const glyph of pinned) {

@@ -29,7 +29,7 @@ export type LegacyGuideGlyph =
   | 'player-block'
   | 'touch-stick'
   | 'trail-swatch'
-  | 'edge-marker'
+  | 'wrap-dock'
   | 'bleed-gate'
   | 'locked-star'
   | 'level-numeral'
@@ -178,16 +178,16 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
     heading: 'Wrap',
     icon: {
       badge: 'circle',
-      boardDraw: { module: 'src/render/edgeMarkers.ts', symbol: 'drawEdgeMarker' },
+      boardDraw: { module: 'src/render/chipTileGraphics.ts', symbol: 'drawChipCell' },
       chipDraw: null,
-      glyph: 'edge-marker',
+      glyph: 'wrap-dock',
       lane: null,
-      reasonId: 'wrap-legend-calls-edge-marker-draw',
+      reasonId: 'wrap-legend-draws-the-board-dock',
       status: 'shared-with-board'
     },
     id: 'wrap',
     // First-time cards (spec R2): this row is also the wrap card's body, so it reads right just after a wrap.
-    text: 'Open edges wrap: walk off one to come back on the far side. Edge stars fill as beams hit.'
+    text: 'Open edges wrap: walk off one to come back on the far side.'
   },
   {
     // MAZER-L10: the bleed gate (Gate D "Pulse ring"). MAZER-VIS-067: the icon is the board's own SLEEPING gate: the pale plate and the ink ring, still.

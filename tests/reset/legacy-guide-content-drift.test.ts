@@ -44,6 +44,7 @@ import {
 } from '../../src/legacy-runtime/legacySettingsSheetPlan';
 import * as boardTileBake from '../../src/render/boardTileBake';
 import * as edgeMarkers from '../../src/render/edgeMarkers';
+import * as chipTileGraphics from '../../src/render/chipTileGraphics';
 import * as menuDropdownArt from '../../src/render/menuDropdownArt';
 import { LEGACY_MENU_DROPDOWN_ITEMS } from '../../src/legacy-runtime/legacyMenuDropdown';
 import { LEGACY_MENU_ROW_LABELS, buildLegacyMenuRows, resolveLegacyMenuRowIds } from '../../src/legacy-runtime/legacyMenuRows';
@@ -74,6 +75,7 @@ const sceneMethod = (signature: string): string => {
 };
 const exportsOf = (module: string): Record<string, unknown> | null => {
   if (module === 'src/render/boardTileBake.ts') return boardTileBake as Record<string, unknown>;
+  if (module === 'src/render/chipTileGraphics.ts') return chipTileGraphics as Record<string, unknown>;
   if (module === 'src/render/edgeMarkers.ts') return edgeMarkers as Record<string, unknown>;
   if (module === 'src/render/sparkPlayerSkin.ts') return sparkPlayerSkin as Record<string, unknown>;
   if (module === 'src/render/menuDropdownArt.ts') return menuDropdownArt as Record<string, unknown>;
@@ -291,7 +293,7 @@ describe('guide copy only names things that exist', () => {
   test('Wrap: the perimeter diamond exists and generation still plans wraps for some levels, none for the tutorial band', () => {
     expect(edgeMarkers.EDGE_STATION_COUNT).toBe(8);
     expect(edgeMarkers.drawEdgeMarker).toBeTypeOf('function');
-    // The guide icon is the REST kite (drawEdgeMarker); the intro/outro orbit moves the ring, never the meaning.
+    // The guide icon is NOT the edge stars (Zac 2026-12-08): it is the board's dock; the intro/outro orbit moves the ring, never the meaning.
     expect(edgeMarkers.resolveOrbitingEdgeStations({ width: 390, height: 844 }, 0)).toEqual(edgeMarkers.resolveEdgeStations({ width: 390, height: 844 }));
     const tutorial = resolveLegacyProgressionDifficultyProfile(1);
     expect(tutorial.band).toBe('tutorial');
@@ -300,7 +302,8 @@ describe('guide copy only names things that exist', () => {
     expect(late.expectedEdgeWraps.horizontal + late.expectedEdgeWraps.vertical).toBeGreaterThan(0);
     // First-time cards (spec section 7): the row is the wrap card's body, so it describes the step just taken.
     expect(row('wrap').text).toMatch(/^Open edges wrap: walk off one to come back on the far side\./);
-    expect(row('wrap').text).toMatch(/Edge stars fill as beams hit/);
+    expect(row('wrap').text).not.toMatch(/Edge stars/);
+    expect(row('wrap').icon.glyph).toBe('wrap-dock');
   });
 
   test('Switch (MAZER-L10 bleed gate, first-time cards D1): later mazes hide a wrap behind a ring you walk over; the board draw is the icon', () => {
@@ -520,8 +523,8 @@ describe('the scene paints exactly what the guide data declares', () => {
     expect(method('private drawLegacyOptionsGuideTrailGlyph(')).toContain('drawStarDustToGraphics(graphics, segments, {');
     expect(method('private drawLegacyGuideChipCells(')).toContain('resolveChipGridGeometry(');
     expect(read('src/render/chipTileGraphics.ts')).toContain('computeChipGeometry(');
-    // wrap: the perimeter diamond itself.
-    expect(icon).toContain('drawEdgeMarker(');
+    // wrap: the board's dock (a chip tile and the fading chips), drawn by the registry.
+    expect(icon).toContain("drawMechanicIconGlyph(graphics as unknown as IconGraphics, 'wrap',");
     // wrap gate: the board's own bleed gate draw (MAZER-L10).
     expect(icon).toContain('drawBleedGatePlan(graphics, resolveBleedGateDrawPlan({');
     // levels: the dot-matrix wordmark chip renderer, same as the level announcer.
