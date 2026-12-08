@@ -684,6 +684,12 @@ describe('mode-select redesign wiring', () => {
     expect(mount).toContain('fx.stop();\n      rail.destroy();\n      layer.remove();');
   });
 
+  it('a drawn label hides its text on every card, locked ones included (no double image under the glyph word)', () => {
+    // `.mms-item.is-locked .mms-name` (3 classes) sets the muted colour; the transparent rule must outrank it.
+    expect(css).toContain('.mms-item.is-locked .mms-name { color: var(--mazer-token-color-text-muted); }');
+    expect(css).toMatch(/\.mazer-mode-select \.mms-fxlabel,\n\.mazer-mode-select \.mms-item\.is-locked \.mms-name\.mms-fxlabel \{ color: transparent; text-shadow: none; \}/);
+  });
+
   it('the old tiled-dot far layer and its parallax hook are gone from the mount and the css', () => {
     expect(mount).not.toContain('mms-far');
     expect(mount).not.toContain('--mms-scroll');

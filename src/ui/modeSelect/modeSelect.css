@@ -119,7 +119,8 @@
 /* Selector polish (owner picks 2026-12-08): the title, the mode names and Back are drawn by modeSelectFx.ts as rainbow
    chip-glyph words on a canvas inside the element (Back as BACK in a thin rainbow border; a locked name flat and dim).
    The element keeps its text, transparent, as the accessible name; text with no glyph keeps the plain look. */
-.mazer-mode-select .mms-fxlabel { color: transparent; text-shadow: none; }
+.mazer-mode-select .mms-fxlabel,
+.mazer-mode-select .mms-item.is-locked .mms-name.mms-fxlabel { color: transparent; text-shadow: none; } /* outranks the locked muted colour */
 .mazer-mode-select .mms-kicker.mms-fxlabel,
 .mazer-mode-select .mms-name.mms-fxlabel { position: relative; }
 .mazer-mode-select .mms-name.mms-fxlabel { display: block; min-width: 120px; }
