@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_87efd4bdae7a",
+  "export_id": "pbe_mazer_owner_registry_1ca11df00548",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:87efd4bdae7a9df90226677af8e37ab44f473b6732315647990751cc4010954e",
-  "generated_at": "2026-12-08T03:58:26.000Z",
+  "source_revision": "sha256:1ca11df005480ae0ab518c8f6b039ed6a21115e1ab109a5aad9427d39e7a01ff",
+  "generated_at": "2026-12-08T04:10:34.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:e806bd269990c9de7eeaf7eef8a14b838b1c2f3a78b4175ad2ee6299dc38afaa",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "revision": "sha256:441cab455ce820c0abbb99544b79345338744f52076c477c90a9017be6947720",
+      "observed_at": "2026-12-08T04:10:34.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:adab2e47c259cb9551d2ce14d6290d7c57ebee8c79635f898cff26af1ea2bceb",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "observed_at": "2026-12-08T04:10:34.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "observed_at": "2026-12-08T04:10:34.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "observed_at": "2026-12-08T04:10:34.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "observed_at": "2026-12-08T04:10:34.000Z"
     }
   ],
   "cards": [
@@ -5845,14 +5845,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Keep bleed gates alive past level 140",
-        "description": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design.",
+        "description": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design. Board update 2026-12-08: Warp corridors and warp gates now come on both axes: a maze with one wrap rung rolls horizontal or vertical from a seeded 50/50 draw (before: always the vertical column), so levels 10-29, the end of the fade and gate levels past 140 get horizontal wraps and gates. Merged and live on production; checked headless only, not on a device. PR #773 merged (295ba53c). Deployed: production build dqj7wf1ly. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-11-24T06:07:44.000Z",
+        "updated_at": "2026-12-08T04:10:34.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-031",
         "extensions": {
           "owner_status": "review",
@@ -5863,11 +5863,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-031",
         "source_status": "current",
-        "source_updated_at": "2026-11-24T06:07:44.000Z"
+        "source_updated_at": "2026-12-08T04:10:34.000Z"
       },
       "content": {
-        "summary": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design.",
-        "objective": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design.",
+        "summary": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design. Board update 2026-12-08: Warp corridors and warp gates now come on both axes: a maze with one wrap rung rolls horizontal or vertical from a seeded 50/50 draw (before: always the vertical column), so levels 10-29, the end of the fade and gate levels past 140 get horizontal wraps and gates. Merged and live on production; checked headless only, not on a device. PR #773 merged (295ba53c). Deployed: production build dqj7wf1ly. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design. Board update 2026-12-08: Warp corridors and warp gates now come on both axes: a maze with one wrap rung rolls horizontal or vertical from a seeded 50/50 draw (before: always the vertical column), so levels 10-29, the end of the fade and gate levels past 140 get horizontal wraps and gates. Merged and live on production; checked headless only, not on a device. PR #773 merged (295ba53c). Deployed: production build dqj7wf1ly. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Gate levels keep a wrap or loop route a gate can guard from level 100 to 282 with cadence unchanged",
           "Short dead ends on gate levels drop to 3 or fewer while the gate keeps its recorded saving",
@@ -18530,6 +18530,57 @@
       }
     },
     {
+      "idempotency_key": "pbk_mazer_mazer-vis-069_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-VIS-069",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Locked end tile is a padlock, no ring, no ping, no turning",
+        "description": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "low",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-08T04:00:32.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-069",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-069",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T04:00:32.000Z"
+      },
+      "content": {
+        "summary": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
+        "acceptance_criteria": [
+          "The locked end star of a shard level shows a padlock that fits inside the corridor floor, with no turning ring and no inward ping",
+          "The Guide locked-star icon shows the same padlock",
+          "Owner sees it on a real phone and says whether the short glint stays or goes"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
       "idempotency_key": "pbk_mazer_mazer-world-001_v1",
       "record_kind": "project-work",
       "record_status": "active",
@@ -18585,9 +18636,9 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 356,
-    "exported_public_card_count": 356,
-    "exported_open_card_count": 138,
+    "stable_identity_count": 357,
+    "exported_public_card_count": 357,
+    "exported_open_card_count": 139,
     "exported_completed_card_count": 86,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,
