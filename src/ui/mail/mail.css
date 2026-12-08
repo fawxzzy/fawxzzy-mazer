@@ -1,0 +1,348 @@
+/*
+ * Mail sheet (MAZER-MSG-003). Same recipe as Help: shared tokens and the kit primitives only (src/ui/dom/primitives.css),
+ * the neon edge text skin for the panel and the cards (opaque void fill, accent rim, outer glow, inner wash, Oxanium
+ * kicker and heading), the rating popup's scrim (.mazer-feedback-scrim). Font sizes are on the type scale. Never red: a
+ * problem is the kit's calm in-flow banner. Reduced motion removes every transition.
+ */
+.mazer-mail,
+.mazer-mail * {
+  box-sizing: border-box;
+}
+
+.mazer-mail:focus {
+  outline: none;
+}
+
+.mazer-mail[hidden],
+.mazer-mail [hidden] {
+  display: none !important;
+}
+
+.mazer-mail {
+  --mazer-neon-accent: var(--mazer-token-color-semantic-info);
+  --mazer-control-notch-background: var(--mazer-token-color-bg-canvas);
+  background: var(--mazer-token-color-bg-canvas);
+  border: 0;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1.5px var(--mazer-neon-accent),
+    0 0 22px color-mix(in srgb, var(--mazer-neon-accent) 30%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--mazer-neon-accent) 12%, transparent),
+    0 10px 24px color-mix(in srgb, var(--mazer-token-color-bg-canvas) 60%, transparent);
+  color: var(--mazer-token-color-text-primary);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mazer-token-font-ui, "Space Grotesk", ui-sans-serif, system-ui, sans-serif);
+  gap: var(--mazer-token-spacing-12, 12px);
+  max-height: 100%;
+  max-width: 380px;
+  padding: var(--mazer-token-spacing-16, 16px);
+  width: 100%;
+}
+
+.mazer-mail > * {
+  flex: none;
+  min-width: 0;
+}
+
+.mazer-mail__head {
+  align-items: start;
+  display: flex;
+  gap: var(--mazer-token-spacing-12, 12px);
+  justify-content: space-between;
+}
+
+.mazer-mail__heading {
+  display: grid;
+  gap: var(--mazer-token-spacing-4, 4px);
+  min-width: 0;
+}
+
+.mazer-mail__kicker {
+  color: color-mix(in srgb, var(--mazer-neon-accent) 70%, var(--mazer-token-color-text-muted));
+  font: 600 0.75rem/1.1 "Oxanium", var(--mazer-token-font-ui);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.mazer-mail__title {
+  margin: 0;
+  min-width: 0;
+}
+
+.mazer-mail__close {
+  flex: none;
+}
+
+/* The body scrolls on a short screen; the head, the actions and the notice stay put. */
+.mazer-mail > .mazer-mail__body {
+  align-content: start;
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--mazer-token-spacing-12, 12px);
+  margin: -3px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 3px;
+}
+
+.mazer-mail__body > * {
+  min-width: 0;
+}
+
+.mazer-mail__footer {
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+  position: relative;
+}
+
+.mazer-mail__footer[hidden] {
+  display: none;
+}
+
+/* A faint edge above the fixed action row while more content is below the fold. */
+.mazer-mail__footer::before {
+  background: linear-gradient(to bottom, transparent, var(--mazer-token-color-bg-canvas));
+  content: "";
+  height: 18px;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: -22px;
+  transition: opacity 160ms ease;
+}
+
+.mazer-mail[data-more="1"] .mazer-mail__footer::before {
+  opacity: 1;
+}
+
+.mazer-mail__notice-slot {
+  display: grid;
+}
+
+.mazer-mail__notice-slot:empty {
+  display: none;
+}
+
+.mazer-mail__list {
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+}
+
+.mazer-mail__empty,
+.mazer-mail__confirm-text,
+.mazer-mail__preview {
+  color: var(--mazer-token-color-text-muted);
+  font: 400 0.875rem/1.36 var(--mazer-token-font-ui);
+  margin: 0;
+}
+
+/* ---- inbox cards: the two-line neon card + dotted ring round an unread dot. */
+.mazer-mail__item {
+  appearance: none;
+  background: var(--mazer-token-color-bg-canvas);
+  border: 0;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--mazer-neon-accent) 55%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--mazer-neon-accent) 10%, transparent);
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  font: inherit;
+  gap: 2px 10px;
+  grid-template-columns: 22px minmax(0, 1fr);
+  min-height: var(--mazer-token-touch-target-min, 44px);
+  padding: 10px 12px;
+  position: relative;
+  text-align: left;
+  width: 100%;
+}
+
+.mazer-mail__item[data-unread="true"] {
+  box-shadow:
+    0 0 0 1.5px var(--mazer-neon-accent),
+    0 0 14px color-mix(in srgb, var(--mazer-neon-accent) 24%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--mazer-neon-accent) 12%, transparent);
+}
+
+.mazer-mail__item:focus-visible {
+  outline: var(--mazer-token-stroke-focus, 3px) solid var(--mazer-token-color-semantic-info);
+  outline-offset: 2px;
+}
+
+.mazer-mail__mark {
+  border: 2px dotted color-mix(in srgb, var(--mazer-neon-accent) 55%, transparent);
+  border-radius: 50%;
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  height: 22px;
+  place-self: center;
+  position: relative;
+  width: 22px;
+}
+
+.mazer-mail__item[data-unread="true"] .mazer-mail__mark {
+  border-color: var(--mazer-neon-accent);
+}
+
+.mazer-mail__item[data-unread="true"] .mazer-mail__mark::after {
+  background: var(--mazer-neon-accent);
+  border-radius: 50%;
+  content: "";
+  height: 8px;
+  left: 5px;
+  position: absolute;
+  top: 5px;
+  width: 8px;
+}
+
+.mazer-mail__item-top {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.mazer-mail__chip,
+.mazer-mail__news-kicker {
+  color: var(--mazer-neon-accent);
+  font: 600 0.75rem/1 "Oxanium", var(--mazer-token-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mazer-mail__day {
+  color: var(--mazer-token-color-text-muted);
+  font: 400 0.75rem/1 var(--mazer-token-font-ui);
+}
+
+.mazer-mail__new {
+  background: var(--mazer-neon-accent);
+  border-radius: 999px;
+  color: var(--mazer-token-color-bg-canvas);
+  font: 700 0.75rem/1 var(--mazer-token-font-ui);
+  padding: 3px 7px;
+}
+
+.mazer-mail__item-heading {
+  color: var(--mazer-token-color-text-primary);
+  font: 700 1rem/1.15 "Oxanium", var(--mazer-token-font-ui);
+  grid-column: 2;
+  grid-row: 2;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.mazer-mail__item[data-unread="true"] .mazer-mail__item-heading {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--mazer-neon-accent) 65%, transparent);
+}
+
+.mazer-mail__item[data-unread="false"] .mazer-mail__item-heading {
+  color: var(--mazer-token-color-text-muted);
+}
+
+.mazer-mail__preview {
+  display: -webkit-box;
+  grid-column: 2;
+  grid-row: 3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* ---- the themed "What's new" card */
+.mazer-mail__news {
+  background: var(--mazer-token-color-bg-canvas);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1.5px var(--mazer-neon-accent),
+    0 0 14px color-mix(in srgb, var(--mazer-neon-accent) 24%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--mazer-neon-accent) 12%, transparent);
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+  padding: var(--mazer-token-spacing-16, 16px);
+}
+
+.mazer-mail__news-title {
+  font: 700 1.25rem/1.1 "Oxanium", var(--mazer-token-font-ui);
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--mazer-neon-accent) 65%, transparent);
+}
+
+.mazer-mail__news-lines {
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mazer-mail__news-line {
+  color: var(--mazer-token-color-text-primary);
+  font: 400 0.875rem/1.36 var(--mazer-token-font-ui);
+  padding-left: 18px;
+  position: relative;
+}
+
+.mazer-mail__news-line::before {
+  background: var(--mazer-neon-accent);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  content: "";
+  height: 10px;
+  left: 1px;
+  position: absolute;
+  top: 0.32em;
+  width: 10px;
+}
+
+/* ---- actions and the in-flow clear-all confirm (calm, never red) */
+.mazer-mail__actions {
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+}
+
+.mazer-mail__actions--row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.mazer-mail__confirm {
+  background: color-mix(in srgb, var(--mazer-neon-accent) 8%, var(--mazer-token-color-bg-canvas));
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mazer-neon-accent) 55%, transparent);
+  display: grid;
+  gap: var(--mazer-token-spacing-8, 8px);
+  padding: var(--mazer-token-spacing-12, 12px);
+}
+
+.mazer-mail__tabs {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.mazer-mail__banner {
+  margin: 0;
+}
+
+/* Short frames: inbox rows keep one preview line so more of them fit whole. */
+@media (max-height: 560px) {
+  .mazer-mail .mazer-mail__preview {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mazer-mail__footer::before {
+    transition: none;
+  }
+}

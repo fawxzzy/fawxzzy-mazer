@@ -94,8 +94,8 @@ describe('silent reason, env and args', () => {
     expect(validateSilentReason(undefined)).not.toBeNull();
     expect(validateSilentReason('fixes a typo in a log line')).toBeNull();
   });
-  it('enforce comes from the env var, off by default', () => {
-    expect(enforceFromEnv({})).toBe(false);
+  it('enforce comes from the env var, on by default since the Mail UI', () => {
+    expect(enforceFromEnv({})).toBe(true);
     expect(enforceFromEnv({ MAZER_RELEASE_MESSAGE_ENFORCE: '1' })).toBe(true);
     expect(enforceFromEnv({ MAZER_RELEASE_MESSAGE_ENFORCE: '0' })).toBe(false);
   });

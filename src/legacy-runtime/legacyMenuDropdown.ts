@@ -42,6 +42,8 @@ export interface LegacyMenuDropdownItem<TId extends string = LegacyMenuDropdownI
    * gold words, refresh glyph, hairline under it) instead of the normal row ink (src/render/updateReadyArt.ts).
    */
   readonly notice?: boolean;
+  /** MAZER-MSG-003: the Mail row. Lit (cyan tint + bar, cyan words and envelope) while unread, an ordinary row once read (src/render/mailArt.ts). */
+  readonly mail?: { readonly unread: boolean };
 }
 
 /** The main menu's rows with Sound on (the scene rebuilds them with the live Sound state and Profile availability). */

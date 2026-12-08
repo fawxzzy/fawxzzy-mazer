@@ -5,8 +5,9 @@ export const ENTRIES_DIR = 'content/updates/entries';
 export const SILENT_LOG_PATH = 'content/updates/silent.log.jsonl';
 export const RELEASE_JSON_NAME = 'release.json';
 
-// The Mail UI PR (MAZER-MSG-003) flips this to true: one line. MAZER_RELEASE_MESSAGE_ENFORCE=1 / =0 overrides per run.
-export const ENFORCE_DEFAULT = false;
+// ENFORCE since the Mail UI (MAZER-MSG-003): the Mail screen can show entries, so a release with player-visible changes and
+// no entry fails the check. MAZER_RELEASE_MESSAGE_ENFORCE=1 / =0 overrides per run.
+export const ENFORCE_DEFAULT = true;
 
 export const ENTRY_FILE_PATTERN = /^(\d{4}-\d{2}-\d{2}-[a-z])\.json$/;
 const ID_PATTERN = /^(\d{4}-\d{2}-\d{2})-([a-z])$/;

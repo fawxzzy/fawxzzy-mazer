@@ -165,6 +165,7 @@ import { isLegacyDesktopPointerDevice, isLegacyPlayLabel, resolveLegacyDesktopPl
 import { drawGuidePauseGlyph } from '../render/guidePauseGlyph';
 import { drawGuideHelpGlyph } from '../render/guideHelpGlyph';
 import { UPDATE_READY_ACCENT, paintUpdateReadyRefreshGlyph } from '../render/updateReadyArt';
+import { MAIL_ACCENT, paintMailEnvelopeGlyph } from '../render/mailArt'; // MAIL HOOK
 import { drawGuideSoundGlyph } from '../render/guideSoundGlyph';
 import { paintGuideGlossarySheet, resetGuideGlossarySelection } from '../legacy-runtime/legacyGuideGlossaryPainter';
 import {
@@ -378,6 +379,7 @@ import {
 } from '../legacy-runtime/legacyMenuRows';
 import { createLegacyFeedbackLauncher } from '../legacy-runtime/legacyFeedbackLauncher';
 import { createLegacyHelpLauncher } from '../legacy-runtime/legacyHelpLauncher';
+import { createMenuMailHook } from '../legacy-runtime/legacyMailHook'; // MAIL HOOK
 import {
   mazerUpdateReady,
   resolveMenuUpdateReadyShown,
@@ -2027,6 +2029,13 @@ export class MenuScene extends Phaser.Scene {
     isSignedIn: () => this.authSnapshot.status === 'authenticated',
     onClosed: () => { this.uiDirty = true; }
   });
+  // MAIL HOOK (MAZER-MSG-003): the Mail row, the Menu-button envelope and the inbox sheet live in legacyMailHook.ts.
+  private readonly mailHook = createMenuMailHook({
+    getScope: () => (this.authSnapshot.status === 'authenticated' ? this.authSnapshot.userId : null),
+    isDarkTheme: () => this.darkModeEnabled,
+    onChanged: () => { this.uiDirty = true; },
+    prefersReducedMotion: () => this.prefersLegacyReducedMotion()
+  });
   // MAZER-MODE-002 look D: the game-mode selector is a DOM layer over the dimmed menu canvas (loaded on demand).
   private readonly modeSelectLayer = createLegacyModeSelectLayer({ onUnavailable: () => this.startModeSelectFallback() });
   private readonly ratingPromptGate = createLegacyRatingPromptGate({ storage: () => this.resolveBrowserLocalStorage() });
@@ -2661,7 +2670,9 @@ export class MenuScene extends Phaser.Scene {
     this.feedbackLauncher.activate();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.feedbackLauncher.destroy());
     this.helpLauncher.activate();
+    this.mailHook.activate(); // MAIL HOOK
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.helpLauncher.destroy());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.mailHook.destroy()); // MAIL HOOK
     // MAZER-PWA-009: a new version starts waiting -> rebuild, so the main menu shows the row and badge. Only on the bare
     // main menu: a run, the pause or an open overlay is never rebuilt mid-gesture; closeOverlay() and enterMenuMode()
     // rebuild later and pick the ready state up then.
@@ -12554,6 +12565,7 @@ export class MenuScene extends Phaser.Scene {
       case 'menu-pause': return MENU_DROPDOWN_ACCENT;
       case 'help-lifebuoy': return MENU_DROPDOWN_ACCENT;
       case 'update-refresh': return UPDATE_READY_ACCENT;
+      case 'mail-envelope': return MAIL_ACCENT;
       case 'sound-speaker': return cyberArcadeMaterial.rail.cyan;
       case 'hazard-gate':
       case 'hazard-sentry':
@@ -12726,6 +12738,10 @@ export class MenuScene extends Phaser.Scene {
       case 'update-refresh':
         // The Menu's "Update ready" row icon (its own refresh painter), so the Guide and the row cannot drift.
         paintUpdateReadyRefreshGlyph(graphics, centerX, centerY, badgeRadius * 1.8);
+        return;
+      case 'mail-envelope':
+        // The Menu's Mail row icon (its own envelope painter), so the Guide, the row and the symbol cannot drift.
+        paintMailEnvelopeGlyph(graphics, centerX, centerY, badgeRadius * 1.8, MAIL_ACCENT, MAIL_ACCENT);
         return;
       case 'sound-speaker':
         drawGuideSoundGlyph(graphics, centerX, centerY, badgeRadius * 0.9, accentColor);
@@ -14433,6 +14449,9 @@ export class MenuScene extends Phaser.Scene {
       case 'update':
         mazerUpdateReady.applyUpdate();
         return;
+      case 'mail': // MAIL HOOK
+        this.mailHook.open();
+        return;
       case 'sound':
         this.applyOverlayToggleFieldChange('soundEnabled');
         this.uiDirty = true;
@@ -14633,6 +14652,7 @@ export class MenuScene extends Phaser.Scene {
     });
     const items = buildLegacyMenuRows('main', {
       helpAvailable: this.helpLauncher.isEnabled(),
+      mailRow: this.mailHook.row(), // MAIL HOOK
       onlineText: this.onlineRowText,
       profileAvailable: this.authSnapshot.status !== 'unavailable',
       soundEnabled: this.settings.soundEnabled,
@@ -14640,7 +14660,7 @@ export class MenuScene extends Phaser.Scene {
     });
     return this.menuDropdown.buildButtons({
       items,
-      toggle: { updateBadge: this.menuUpdateReadyShown },
+      toggle: { mailPulseStart: (timeMs) => this.mailHook.pulseStart(timeMs), mailSymbol: this.mailHook.symbol(), updateBadge: this.menuUpdateReadyShown }, // MAIL HOOK
       safeArea: this.layout.headerSafeInset,
       toggleFrame: frame,
       toggleHit: createVisualRect(hit.left, hit.top, hit.width, hit.height),

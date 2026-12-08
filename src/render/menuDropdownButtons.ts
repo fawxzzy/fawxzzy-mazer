@@ -39,6 +39,13 @@ import {
   resolveUpdateReadyBadgePlan
 } from './updateReadyArt';
 import {
+  MAIL_ACCENT,
+  drawMailRowIcon,
+  drawMailRowTone,
+  drawMailSymbol,
+  resolveMailSymbolPlan
+} from './mailArt';
+import {
   LEGACY_PRESENCE_DOT_DIAMETER_PX,
   resolveLegacyPresenceDotAlpha
 } from '../legacy-runtime/legacyPresenceCounterLayout';
@@ -119,6 +126,13 @@ export interface MenuDropdownToggleOptions {
   readonly openLabel?: string | null;
   /** MAZER-PWA-009: the gold ring-pulse "!" at the closed toggle's top-right corner (main menu, update waiting). */
   readonly updateBadge?: boolean;
+  /**
+   * MAZER-MSG-003: the unread envelope at the closed toggle's top-right corner (top LEFT while the update badge holds the right).
+   * `mailPulseStart` is asked (with the frame time) only while the symbol is visible; it returns when the one-time pulse of a
+   * notable update began, or null for none (always null under Reduced Motion).
+   */
+  readonly mailSymbol?: boolean;
+  readonly mailPulseStart?: (timeMs: number) => number | null;
 }
 
 export interface MenuDropdownBuildInput<TId extends string = LegacyMenuDropdownItemId> {
@@ -286,12 +300,14 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     const graphics = scene.add.graphics({ x: centerX, y: centerY }).setDepth(MENU_DROPDOWN_TOGGLE_DEPTH);
     // MAZER-PWA-009: its own Graphics (world coordinates, never scaled by the blink) so the badge keeps full strength.
     const badgeGraphics = input.toggle?.updateBadge === true ? scene.add.graphics().setDepth(MENU_DROPDOWN_TOGGLE_DEPTH) : null;
+    const mailGraphics = input.toggle?.mailSymbol === true ? scene.add.graphics().setDepth(MENU_DROPDOWN_TOGGLE_DEPTH) : null;
     const label = scene.add.text(centerX, centerY, '', { fontFamily: this.host.fontFamily, fontSize: '1px' })
       .setOrigin(0.5)
       .setVisible(false);
     let active = false;
     let drawnKey = '';
     let drawnBadgeKey = '';
+    let drawnMailKey = '';
     // MAZER-UI-097: C's pressed look (soft cyan ring) shows while the pointer is on the toggle and for a beat after a tap.
     let pressedUntil = 0;
     background.on('pointerover', () => { active = true; });
@@ -338,6 +354,25 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
           drawUpdateReadyBadge(badgeGraphics, plan);
         }
       }
+      if (mailGraphics !== null) {
+        const base = {
+          centerX,
+          centerY,
+          openProgress: progress,
+          panelOpen: this.state.open,
+          side: input.toggle?.updateBadge === true ? 'left' as const : 'right' as const,
+          size
+        };
+        const visible = resolveMailSymbolPlan(base).visible;
+        const pulseStart = visible ? (input.toggle?.mailPulseStart?.(time) ?? null) : null;
+        const mailPlan = resolveMailSymbolPlan({ ...base, pulseElapsedMs: pulseStart === null ? null : time - pulseStart });
+        const mailKey = mailPlan.visible ? `${mailPlan.alpha.toFixed(3)}|${mailPlan.pulse === null ? '-' : mailPlan.pulse.toFixed(2)}` : 'hidden';
+        if (mailKey !== drawnMailKey) {
+          drawnMailKey = mailKey;
+          mailGraphics.clear();
+          drawMailSymbol(mailGraphics, mailPlan);
+        }
+      }
       if (this.closeRebuildPending && !this.isShown(time)) {
         this.closeRebuildPending = false;
         this.host.requestRebuild();
@@ -357,6 +392,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       destroy: () => {
         graphics.destroy();
         badgeGraphics?.destroy();
+        mailGraphics?.destroy();
         background.destroy();
         label.destroy();
         openLabel?.destroy();
@@ -432,8 +468,11 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     // MAZER-PWA-009: the "Update ready" notice row (A1 gold look). Its tint is created first so it sits under the glyph
     // and words at the same depth; it paints its own gold refresh glyph instead of the host's row icon.
     const notice = row.item.notice === true;
-    const toneGraphics = notice ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
-    const noticeIconGraphics = notice ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
+    // MAZER-MSG-003: the Mail row paints its own tone and envelope the same way.
+    const mailMark = row.item.mail ?? null;
+    const ownArt = notice || mailMark !== null;
+    const toneGraphics = ownArt ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
+    const noticeIconGraphics = ownArt ? scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH) : null;
     const background = scene.add.rectangle(
       rect.left + (rect.width / 2),
       rect.top + (rect.height / 2),
@@ -446,7 +485,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     if (this.state.open && !inert) {
       background.setInteractive({ useHandCursor: true });
     }
-    const iconKey = notice ? null : this.host.textureKey(row.item.id);
+    const iconKey = ownArt ? null : this.host.textureKey(row.item.id);
     const iconFrame = this.host.textureFrame?.(row.item.id);
     // MAZER-UI-097: the lit row shows the icon's pressed bake (C: cyan ink), when one exists (whole textures only).
     const litIconKey = iconKey === null || iconFrame !== undefined ? null : resolveButtonIconPressedTextureKey(iconKey);
@@ -456,7 +495,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         .setOrigin(0.5, 0.5)
         .setDepth(MENU_DROPDOWN_ROW_DEPTH)
         .setVisible(false);
-    const iconGraphics = this.host.drawIcon === undefined || notice ? null : scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH);
+    const iconGraphics = this.host.drawIcon === undefined || ownArt ? null : scene.add.graphics().setDepth(MENU_DROPDOWN_ROW_DEPTH);
     const label = scene.add.text(row.labelLeft, row.centerY, row.item.label, {
       color: toCyberArcadeCssHex(MENU_DROPDOWN_FOREGROUND),
       fontFamily: this.host.fontFamily,
@@ -506,7 +545,9 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       label.setPosition(row.labelLeft, row.centerY + offset)
         // An info row (the online count) is a status line, not a button: the same teal as a state word like "On".
         // The update notice keeps its gold words lit or not (its tint already marks it).
-        .setColor(toCyberArcadeCssHex(notice ? UPDATE_READY_ACCENT : (lit || info ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND)))
+        .setColor(toCyberArcadeCssHex(notice
+          ? UPDATE_READY_ACCENT
+          : (lit || info || mailMark?.unread === true ? MENU_DROPDOWN_ACCENT : MENU_DROPDOWN_FOREGROUND)))
         .setAlpha(alpha)
         .setVisible(alpha > 0.01);
       state?.setPosition(row.stateRight, row.centerY + offset).setAlpha(alpha).setVisible(alpha > 0.01);
@@ -524,11 +565,20 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         }
       }
       if (toneGraphics !== null) {
-        drawUpdateReadyRowTone(toneGraphics, rect, offset, alpha);
+        if (mailMark !== null) {
+          drawMailRowTone(toneGraphics, rect, offset, mailMark.unread ? alpha : 0);
+        } else {
+          drawUpdateReadyRowTone(toneGraphics, rect, offset, alpha);
+        }
       }
       if (noticeIconGraphics !== null) {
         noticeIconGraphics.clear();
-        drawUpdateReadyRefreshIcon(noticeIconGraphics, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha);
+        if (mailMark !== null) {
+          const ink = (lit || mailMark.unread) ? MAIL_ACCENT : MENU_DROPDOWN_FOREGROUND;
+          drawMailRowIcon(noticeIconGraphics, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha, themeIconColor(ink), themeIconColor(ink));
+        } else {
+          drawUpdateReadyRefreshIcon(noticeIconGraphics, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha);
+        }
       }
       if (dotGraphics !== null) {
         dotGraphics.clear();

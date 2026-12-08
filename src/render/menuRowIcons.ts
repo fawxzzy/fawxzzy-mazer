@@ -38,6 +38,8 @@ export const MENU_ROW_ICON_SOURCES: Readonly<Record<LegacyMenuRowId, MenuRowIcon
   guide: { iconId: 'guide', kind: 'vector' },
   help: { iconId: 'lifebuoy', kind: 'vector' },
   leaderboard: { hudIcon: 'leaderboard', kind: 'hud' },
+  // The Mail row paints its own envelope (menuDropdownButtons.ts, from mailArt.ts); this entry only satisfies the Record.
+  mail: { iconId: 'guide', kind: 'vector' },
   'main-menu': { iconId: 'home', kind: 'vector' },
   // The online status row paints its own live dot in the icon slot (menuDropdownButtons.ts, an `info` row); this entry
   // only satisfies the Record and is never drawn.

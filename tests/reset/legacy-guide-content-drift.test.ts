@@ -48,6 +48,7 @@ import { HELP_SCREEN_BUILD_DEFAULT } from '../../src/legacy-runtime/legacyHelpFl
 import { LEGACY_PLAY_MENU_LABELS, LEGACY_PLAY_MENU_ROW_IDS } from '../../src/legacy-runtime/legacyPlayMenu';
 import * as presenceCounterView from '../../src/render/presenceCounterView';
 import * as updateReadyArt from '../../src/render/updateReadyArt';
+import * as mailArt from '../../src/render/mailArt';
 import * as sparkPlayerSkin from '../../src/render/sparkPlayerSkin';
 import { TRAIL_LIMIT } from '../../src/render/trailLengthLimit';
 
@@ -76,12 +77,13 @@ const exportsOf = (module: string): Record<string, unknown> | null => {
   if (module === 'src/render/presenceCounterView.ts') return presenceCounterView as Record<string, unknown>;
   if (module === 'src/render/bleedGateRenderer.ts') return bleedGateRenderer as Record<string, unknown>;
   if (module === 'src/render/updateReadyArt.ts') return updateReadyArt as Record<string, unknown>;
+  if (module === 'src/render/mailArt.ts') return mailArt as Record<string, unknown>;
   return null;
 };
 
 describe('guide structure', () => {
   test('rows are unique, ordered and short enough to wrap in two lines at 14px on 320 wide', () => {
-    expect(LEGACY_GUIDE_ROWS.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update', 'menu-play', 'sound']);
+    expect(LEGACY_GUIDE_ROWS.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update', 'mail', 'menu-play', 'sound']);
     expect(new Set(LEGACY_GUIDE_ROWS.map((r) => r.id)).size).toBe(LEGACY_GUIDE_ROWS.length);
     for (const r of LEGACY_GUIDE_ROWS) {
       expect(r.heading.length, r.id).toBeLessThanOrEqual(12);
@@ -458,7 +460,7 @@ describe('guide icons are tied to the draw functions the board uses', () => {
 
   test('Chip wiring closed every chip-wiring todo: goal, start, you, trail, wrap, bleed-gate, modes, online, menu and update share a board draw; move and sound are guide-local', () => {
     const byStatus = (status: string): string[] => LEGACY_GUIDE_ROWS.filter((r) => r.icon.status === status).map((r) => r.id);
-    expect(byStatus('shared-with-board')).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update']);
+    expect(byStatus('shared-with-board')).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update', 'mail']);
     expect(byStatus('guide-local')).toEqual(['move', 'menu-play', 'sound']);
     expect(byStatus('todo-wiring')).toEqual([]);
     expect(LEGACY_GUIDE_ROWS.filter((r) => r.icon.lane === 'chip-wiring').map((r) => r.id)).toEqual([]);
@@ -485,7 +487,7 @@ describe('the scene paints exactly what the guide data declares', () => {
   test('icons declared shared-with-board call the board draw function itself, not a copy', () => {
     const icon = method('\n  drawLegacyGuideIcon(');
     const shared = LEGACY_GUIDE_ROWS.filter((r) => r.icon.status === 'shared-with-board');
-    expect(shared.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update']);
+    expect(shared.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update', 'mail']);
     // goal and start: one helper that paints a chip tile and then calls drawBoardMarkers itself.
     expect(icon).toContain("this.drawLegacyGuideBoardMarker(graphics, 'goal',");
     expect(icon).toContain("this.drawLegacyGuideBoardMarker(graphics, 'start',");
@@ -565,7 +567,7 @@ describe('Help rows (MAZER-ONB-001 family, only while the Help flag is on)', () 
   });
 
   test('flag on: the Menu row names Help and a Help row follows "In a maze"; nothing else moves', () => {
-    expect(withHelp.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update', 'menu-play', 'help', 'sound']);
+    expect(withHelp.map((r) => r.id)).toEqual(['goal', 'start', 'you', 'move', 'trail', 'wrap', 'bleed-gate', 'modes', 'online', 'menu', 'update', 'mail', 'menu-play', 'help', 'sound']);
     expect(withHelp.find((r) => r.id === 'menu')).toBe(LEGACY_GUIDE_HELP_MENU_ROW);
     expect(withHelp.find((r) => r.id === 'help')).toBe(LEGACY_GUIDE_HELP_ROW);
     expect(buildLegacyGuideSheetModel('pause', { help: true }).rows).toBe(withHelp);
@@ -643,6 +645,28 @@ describe('guide glossary copy (Guide option C, 2026-11-23)', () => {
     const line = painter.GUIDE_GLOSSARY_TILE_HEIGHT + painter.GUIDE_GLOSSARY_TILE_GAP;
     expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(4 * line);
     expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length + LEGACY_GUIDE_HAZARD_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(5 * line);
+  });
+});
+
+describe('Mail row (MAZER-MSG-003): the Guide names the real Menu row and draws the in-game envelope', () => {
+  test('the Guide row is pinned to the real main-menu row id "mail": near the top, main dropdown only, never in a maze', () => {
+    const mail = row('mail');
+    expect(mail.heading).toBe('Mail');
+    expect(mail.text).toContain(LEGACY_MENU_ROW_LABELS.mail);
+    expect(resolveLegacyMenuRowIds('main', { mailRow: { unread: false }, soundEnabled: true })).toContain('mail');
+    expect(resolveLegacyMenuRowIds('main', { soundEnabled: true })).not.toContain('mail');
+    expect(resolveLegacyMenuRowIds('play', { mailRow: { unread: true }, soundEnabled: true })).not.toContain('mail');
+    expect(sceneMethod('private selectLegacyMainMenuRow(')).toMatch(/case 'mail':[^\n]*\n\s+this\.mailHook\.open\(\);/);
+  });
+
+  test('the icon is the in-game envelope painter itself: the Guide case, the Menu row and the symbol share paintMailEnvelopeGlyph', () => {
+    const mail = row('mail');
+    expect(mail.icon).toMatchObject({ glyph: 'mail-envelope', status: 'shared-with-board' });
+    expect(mail.icon.boardDraw).toEqual({ module: 'src/render/mailArt.ts', symbol: 'paintMailEnvelopeGlyph' });
+    expect(read('src/render/mailArt.ts')).toContain('export const paintMailEnvelopeGlyph');
+    expect(read('src/render/mailArt.ts')).toMatch(/drawMailRowIcon[\s\S]*paintMailEnvelopeGlyph\(graphics/);
+    expect(MENU_SCENE).toMatch(/case 'mail-envelope':\n\s+\/\/[^\n]*\n\s+paintMailEnvelopeGlyph\(graphics, centerX, centerY,/);
+    expect(MENU_SCENE).toContain("case 'mail-envelope': return MAIL_ACCENT;");
   });
 });
 

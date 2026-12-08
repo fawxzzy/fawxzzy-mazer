@@ -55,11 +55,16 @@ export type LegacyOnlineMenuRowId = typeof LEGACY_ONLINE_MENU_ROW_ID;
 export const LEGACY_UPDATE_MENU_ROW_ID = 'update' as const;
 export type LegacyUpdateMenuRowId = typeof LEGACY_UPDATE_MENU_ROW_ID;
 
+/** MAZER-MSG-003: the Mail row. Main menu only (never during a run), first of the shared rows, just below Update ready. */
+export const LEGACY_MAIL_MENU_ROW_ID = 'mail' as const;
+export type LegacyMailMenuRowId = typeof LEGACY_MAIL_MENU_ROW_ID;
+
 export type LegacyMainMenuRowId =
   | (typeof LEGACY_MAIN_MENU_ROW_IDS)[number]
   | LegacyHelpMenuRowId
   | LegacyOnlineMenuRowId
-  | LegacyUpdateMenuRowId;
+  | LegacyUpdateMenuRowId
+  | LegacyMailMenuRowId;
 export type LegacyPlayMenuRowId = (typeof LEGACY_PLAY_MENU_ROW_IDS)[number] | LegacyHelpMenuRowId;
 export type LegacyMenuRowId = LegacyMainMenuRowId | LegacyPlayMenuRowId;
 
@@ -67,6 +72,7 @@ export const LEGACY_MENU_ROW_LABELS: Readonly<Record<LegacyMenuRowId, string>> =
   guide: 'Guide',
   help: 'Help',
   leaderboard: 'Leaderboard',
+  mail: 'Mail',
   'main-menu': 'Main menu',
   online: 'Online',
   profile: 'Profile',
@@ -84,6 +90,7 @@ export const LEGACY_MENU_ROW_SEMANTIC_ACTIONS: Readonly<Record<LegacyMenuRowId, 
   guide: 'Guide',
   help: 'Help',
   leaderboard: 'Leaderboard',
+  mail: 'Mail',
   'main-menu': 'Main menu',
   online: 'Online now',
   profile: 'Account',
@@ -119,9 +126,11 @@ export interface LegacyMenuRowsState {
   readonly onlineText?: string | null;
   /** Main menu only: a new version is waiting, so the gold "Update ready" row leads the list. Default false. */
   readonly updateReady?: boolean;
+  /** Main menu only: shows the Mail row, lit while `unread`. Absent/null = no Mail row (the play dropdown never has one). */
+  readonly mailRow?: { readonly unread: boolean } | null;
 }
 
-type LegacyRowAvailability = Pick<LegacyMenuRowsState, 'profileAvailable' | 'helpAvailable' | 'onlineText' | 'updateReady'>;
+type LegacyRowAvailability = Pick<LegacyMenuRowsState, 'profileAvailable' | 'helpAvailable' | 'onlineText' | 'updateReady' | 'mailRow'>;
 export function resolveLegacyMenuRowIds(screen: 'main', state?: LegacyRowAvailability): readonly LegacyMainMenuRowId[];
 export function resolveLegacyMenuRowIds(screen: 'play', state?: LegacyRowAvailability): readonly LegacyPlayMenuRowId[];
 export function resolveLegacyMenuRowIds(
@@ -133,9 +142,11 @@ export function resolveLegacyMenuRowIds(
   const withHelp = state.helpAvailable !== true
     ? shown
     : shown.flatMap((id): LegacyMenuRowId[] => (id === 'guide' ? [id, LEGACY_HELP_MENU_ROW_ID] : [id]));
+  // MAZER-MSG-003: the Mail row leads the shared rows (Update ready, when shown, still sits above it). Main menu only.
+  const withMail = screen === 'main' && state.mailRow ? [LEGACY_MAIL_MENU_ROW_ID as LegacyMenuRowId, ...withHelp] : withHelp;
   // The online status row: main menu only, always last, only while a count is known.
   const showOnlineRow = screen === 'main' && typeof state.onlineText === 'string' && state.onlineText.length > 0;
-  const withOnline = showOnlineRow ? [...withHelp, LEGACY_ONLINE_MENU_ROW_ID] : withHelp;
+  const withOnline = showOnlineRow ? [...withMail, LEGACY_ONLINE_MENU_ROW_ID] : withMail;
   // The update notice: main menu only, always first, only while a new version is waiting.
   return screen === 'main' && state.updateReady === true ? [LEGACY_UPDATE_MENU_ROW_ID, ...withOnline] : withOnline;
 }
@@ -164,6 +175,9 @@ const buildRow = <TId extends LegacyMenuRowId>(id: TId, state: LegacyMenuRowsSta
   // byte-for-byte today's row.
   if (info) {
     return Object.freeze({ ...item, info });
+  }
+  if (id === LEGACY_MAIL_MENU_ROW_ID && state.mailRow) {
+    return Object.freeze({ ...item, mail: { unread: state.mailRow.unread } });
   }
   return Object.freeze(id === LEGACY_UPDATE_MENU_ROW_ID ? { ...item, notice: true } : item);
 };

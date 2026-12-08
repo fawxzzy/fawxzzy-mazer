@@ -38,6 +38,7 @@ export type LegacyGuideGlyph =
   | 'sound-speaker'
   | 'help-lifebuoy'
   | 'update-refresh'
+  | 'mail-envelope'
   | 'hazard-gate'
   | 'hazard-sentry'
   | 'hazard-hunter'
@@ -72,7 +73,7 @@ export interface LegacyGuideIconSpec {
 }
 
 export interface LegacyGuideRow {
-  id: 'goal' | 'start' | 'you' | 'move' | 'trail' | 'wrap' | 'bleed-gate' | 'modes' | 'online' | 'menu' | 'update' | 'menu-play' | 'sound' | 'help' | LegacyGuideHazardRowId;
+  id: 'goal' | 'start' | 'you' | 'move' | 'trail' | 'wrap' | 'bleed-gate' | 'modes' | 'online' | 'menu' | 'update' | 'mail' | 'menu-play' | 'sound' | 'help' | LegacyGuideHazardRowId;
   heading: string;
   text: string;
   icon: LegacyGuideIconSpec;
@@ -262,6 +263,23 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
     },
     id: 'update',
     text: 'New version? Update ready tops the Menu and a ! marks it. Tap to restart. Never mid-run.'
+  },
+  {
+    // MAZER-MSG-003: the main menu's Mail row (legacyMenuRows.ts row id 'mail') and the envelope on the Menu button while
+    // something is unread. The icon is the in-game envelope painter (src/render/mailArt.ts), so the Guide, the row and the
+    // symbol cannot drift.
+    heading: 'Mail',
+    icon: {
+      badge: 'circle',
+      boardDraw: { module: 'src/render/mailArt.ts', symbol: 'paintMailEnvelopeGlyph' },
+      chipDraw: null,
+      glyph: 'mail-envelope',
+      lane: null,
+      reasonId: 'mail-legend-calls-menu-row-envelope-draw',
+      status: 'shared-with-board'
+    },
+    id: 'mail',
+    text: 'News from us lands in Mail, near the top of the Menu. An envelope marks it.'
   },
   {
     heading: 'In a maze',

@@ -113,7 +113,7 @@ describe('Guide rows routed through the registry are the scene draw, call for ca
 
   test('glyphs with no board thing still go to the scene draw (Move, Levels, Online, Menu, Update, In a maze, Sound, Sentry, Hunter)', () => {
     const local = allGuideRows().filter((r) => resolveLegacyGuideMechanicIcon(r.icon.glyph) === null).map((r) => r.icon.glyph);
-    expect(local).toEqual(['touch-stick', 'level-numeral', 'online-count', 'menu-burger', 'update-refresh', 'menu-pause', 'sound-speaker', 'hazard-sentry', 'hazard-hunter']);
+    expect(local).toEqual(['touch-stick', 'level-numeral', 'online-count', 'menu-burger', 'update-refresh', 'mail-envelope', 'menu-pause', 'sound-speaker', 'hazard-sentry', 'hazard-hunter']);
     const calls: string[] = [];
     const host = { drawLegacyGuideIcon: (icon: { glyph: string }) => { calls.push(icon.glyph); } };
     for (const glyph of local) drawLegacyGuideRowIcon(host as never, guideRow(glyph).icon, 0, 0, 0xffffff, createRecorder().g);
