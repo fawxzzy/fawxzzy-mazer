@@ -77,6 +77,12 @@ export const mountMailSheet = (options: MailMountOptions): MailMountHandle => {
     const first = items[0]!;
     const last = items[items.length - 1]!;
     const active = doc.activeElement;
+    if (active === null || !sheet.root.contains(active)) {
+      // Focus somehow left the sheet: pull it back instead of letting Tab walk into the game page.
+      event.preventDefault();
+      first.focus();
+      return;
+    }
     if (event.shiftKey && (active === first || active === sheet.root)) {
       event.preventDefault();
       last.focus();
@@ -91,7 +97,6 @@ export const mountMailSheet = (options: MailMountOptions): MailMountHandle => {
 
   scrim.append(sheet.root);
   host.append(scrim);
-  sheet.root.tabIndex = -1;
   sheet.root.focus({ preventScroll: true });
 
   return { close, isClosed: () => closed, scrim, sheet };

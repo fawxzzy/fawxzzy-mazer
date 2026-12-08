@@ -67,6 +67,8 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', `${prefix}-title`);
+  // Focusable by script only: it is where focus lands whenever a view swap removes the control that had it.
+  root.tabIndex = -1;
 
   const head = el(doc, 'header', 'mazer-mail__head');
   const heading = el(doc, 'div', 'mazer-mail__heading');
@@ -200,6 +202,19 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     body.scrollTop = 0;
     renderNotice();
     updateMore();
+    keepFocusInside();
+  }
+
+  /**
+   * Swapping the view removes the button that was focused, and the browser then parks focus on <body>: Escape and the
+   * Tab trap (both live on the scrim) would stop working and keys would reach the game. So when focus is not inside the
+   * sheet any more, the sheet itself takes it. A sheet not on the page yet (first paint) is left alone; the mount focuses it.
+   */
+  function keepFocusInside(): void {
+    if (!root.isConnected) return;
+    const active = doc.activeElement;
+    if (active !== null && root.contains(active)) return;
+    root.focus({ preventScroll: true });
   }
 
   function goInbox(): void {
@@ -209,11 +224,23 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     render();
   }
 
+  /**
+   * A fresh device has no marker and shows only the newest entry as unread (flood guard). Opening an OLDER card first
+   * must not move the marker back to that card, or the entries between it and the newest would light up again: pin the
+   * marker at the flood-guard boundary (the second newest) first, then mark the opened one.
+   */
+  function withFloodBaseline(current: MailSeenState): MailSeenState {
+    if (current.updatesSeenThrough !== null) return current;
+    const ids = catalog.map((entry) => entry.id).sort().reverse();
+    const boundary = ids[1];
+    return boundary === undefined ? current : markUpdateSeen(current, boundary);
+  }
+
   function openUpdate(id: string): void {
     view = 'update';
     openUpdateId = id;
     notice = null;
-    const next = markUpdateSeen(seen, id);
+    const next = markUpdateSeen(withFloodBaseline(seen), id);
     if (next !== seen) {
       seen = source.saveSeen(next);
       changed();

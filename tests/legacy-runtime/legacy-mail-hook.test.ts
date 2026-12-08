@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMenuMailHook } from '../../src/legacy-runtime/legacyMailHook';
 import { buildLegacyMenuRows, resolveLegacyMenuRowIds } from '../../src/legacy-runtime/legacyMenuRows';
 import { resetMailClearedMemory, addMailCleared } from '../../src/ui/mail/mailClearedStorage';
-import { readMailSeen, resetMailSeenMemory } from '../../src/ui/mail/mailSeenStorage';
+import { readMailSeen, resetMailSeenMemory, writeMailSeen } from '../../src/ui/mail/mailSeenStorage';
 import type { MailUpdateEntry } from '../../src/ui/mail/mailTypes';
 
 const upd = (id: string, notable = false): MailUpdateEntry => ({ id, releasedOn: id.slice(0, 10), headline: 'h', lines: ['l'], ...(notable ? { notable: true } : {}) });
@@ -88,5 +88,33 @@ describe('Mail row in the main dropdown', () => {
   it('carries the unread flag on the built row', () => {
     const rows = buildLegacyMenuRows('main', { ...base, mailRow: { unread: true } });
     expect(rows.find((r) => r.id === 'mail')).toMatchObject({ label: 'Mail', mail: { unread: true } });
+  });
+});
+
+describe('menu mail hook: a sign-in or sign-out after create', () => {
+  it('recomputes the envelope and Mail row when getScope changes, with no scene create and no sheet close, and back', async () => {
+    // Guest has read it; the signed-in account has not.
+    writeMailSeen(null, { updatesSeenThrough: '2026-12-08-a' });
+    let scope: string | null = null;
+    const onChanged = vi.fn();
+    const hook = createMenuMailHook({ getScope: () => scope, loadCatalog: async () => [upd('2026-12-08-a')], onChanged });
+    hook.activate();
+    await flush();
+    expect(hook.symbol()).toBe(false);
+    expect(hook.row()).toEqual({ unread: false });
+
+    scope = 'acct-1';
+    hook.row(); // the Menu asks again on its next frame; this is what notices the new account
+    await flush();
+    expect(hook.symbol()).toBe(true);
+    expect(hook.row()).toEqual({ unread: true });
+    expect(onChanged).toHaveBeenCalled();
+    expect(hook.isOpen()).toBe(false);
+
+    scope = null;
+    hook.symbol();
+    await flush();
+    expect(hook.symbol()).toBe(false);
+    expect(hook.row()).toEqual({ unread: false });
   });
 });

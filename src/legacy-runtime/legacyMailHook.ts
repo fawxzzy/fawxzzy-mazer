@@ -55,8 +55,26 @@ export const createMenuMailHook = (deps: MenuMailHookDeps): MenuMailHook => {
   let destroyed = false;
   let pulseStartMs: number | null = null;
   let pulseDecided = false;
+  // Whose marker the cached `unread` was computed from (undefined = not computed yet). Sign in/out changes getScope().
+  let computedScope: string | null | undefined;
+  const currentScope = (): string | null => {
+    try {
+      return deps.getScope();
+    } catch {
+      return null;
+    }
+  };
+  // The scope can change after the scene is created (the auth snapshot resolves late): recompute for the new account.
+  const syncScope = (): void => {
+    if (computedScope !== undefined && computedScope !== currentScope() && !destroyed) {
+      pulseDecided = false;
+      pulseStartMs = null;
+      void recompute();
+    }
+  };
 
   const recompute = async (): Promise<void> => {
+    computedScope = currentScope();
     try {
       const [updates, caseMessages] = await Promise.all([source.listUpdates(), source.listCaseMessages()]);
       if (destroyed) return;
@@ -137,7 +155,7 @@ export const createMenuMailHook = (deps: MenuMailHookDeps): MenuMailHook => {
       }
       return pulseStartMs;
     },
-    row: () => ({ unread }),
-    symbol: () => unread
+    row: () => { syncScope(); return { unread }; },
+    symbol: () => { syncScope(); return unread; }
   };
 };

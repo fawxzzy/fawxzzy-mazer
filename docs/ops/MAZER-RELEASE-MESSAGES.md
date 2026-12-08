@@ -49,7 +49,13 @@ Run it from a checkout of the exact main sha that is about to deploy, after `git
 | SILENT | `--silent "<reason>"` | 0 |
 | FAIL | invalid catalog, a `TODO` left in an entry, or a trivial `--silent` reason | 1 |
 
-Without `--live`, `--base <git ref>` (default `origin/main`) is the comparison. The first deploy that carries `release.json` will report UNKNOWN on the live side; that is expected.
+Without `--live`, `--base <git ref>` (default `origin/main`) is the comparison.
+
+`release.json` is live now (read 2026-12-08: `{"buildSha":"ba8e13f1889d","newestEntryId":"2026-12-08-c",...}` at https://mazer.fawxzzy.com/release.json), so the live side reports a real sha and newest entry; UNKNOWN now only means the url is unreachable or the live sha is not in the clone.
+
+ENFORCE is a manual deploy-step check (project-release step 2b: run `cli.mjs check --live https://mazer.fawxzzy.com` from the exact deploy sha), not a CI job: no workflow runs it, so it blocks only whoever runs it. Do not read a green CI as "the release message check passed".
+
+Known limit: on a fresh device (no marker) only the newest entry is unread. Opening an older card first pins the marker at the second newest first, so the entries in between stay read.
 
 ## Silent releases
 
