@@ -196,7 +196,7 @@ export const startModeSelectFx = (layer: HTMLElement, starfield: ModeSelectStarf
 
     // The label: the same chip-glyph word as TAP TO PLAY.
     const cell = Math.max(3, Math.min(6, Math.floor((boxH - 20) / 7)));
-    const word = cachedWord(locked ? 'SOON' : 'PLAY', cx, cy, cell, dpr);
+    const word = cachedWord(locked ? 'SOON' : 'ENTER', cx, cy, cell, dpr);
     paintGlyphWord(ctx, word, now, locked ? 0.7 : 1, attention.sweepCenter, locked ? mixLegacyIridescentColor(boardMaterial.void, boardMaterial.white, 0.5) : null);
 
     if (!locked && !reduced) {

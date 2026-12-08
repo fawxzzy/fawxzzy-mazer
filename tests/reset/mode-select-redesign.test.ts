@@ -258,7 +258,7 @@ describe('mode-select emblems (round 1, option C "Chip tile icon")', () => {
 
 describe('chip-glyph words the selector draws', () => {
   it('PLAY, SOON and LEVEL n are all renderable (V was added to the alphabet for LEVEL)', () => {
-    for (const word of ['PLAY', 'SOON', 'LEVEL 1', 'LEVEL 250', 'LEVEL 7']) expect(isLegacyGlyphWordRenderable(word), word).toBe(true);
+    for (const word of ['ENTER', 'SOON', 'LEVEL 1', 'LEVEL 250', 'LEVEL 7']) expect(isLegacyGlyphWordRenderable(word), word).toBe(true);
     // punctuation has no glyph, so such a chip falls back to its DOM text
     expect(isLegacyGlyphWordRenderable('LV. 3')).toBe(false);
   });

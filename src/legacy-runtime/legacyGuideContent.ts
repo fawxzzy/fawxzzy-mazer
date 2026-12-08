@@ -214,9 +214,9 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
       reasonId: 'level-numeral-calls-wordmark-chip-draw',
       status: 'shared-with-board'
     },
-    // The mode picker (Play opens it). Only what is true today: Endless is the one playable mode, the rest are locked; no dates.
+    // The maze picker (Play opens it). Only what is true today: Endless is the one playable mode, the rest are locked; no dates.
     id: 'modes',
-    text: 'Play opens a mode picker. Endless is ready; the rest are coming soon.'
+    text: 'Play opens the maze picker. Endless is ready to enter; the rest are coming soon.'
   },
   {
     heading: 'Online',
