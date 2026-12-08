@@ -5,7 +5,8 @@
 //        patch from across the maze;
 //   - C: four corner brackets mark the cell: #F2FBFA while the gate sleeps; once it is lit they turn the gate's
 //        lit cyan and breathe on the ring's own pulse clock.
-// The ring (dashes, chevrons, spin, slide, pulse rings, halo, colours) is not touched here.
+// The chevrons, slide, pulse rings, halo and colours are not touched here (the dashed ring itself was removed
+// 2026-12-08, bleedGateRenderer.ts).
 //
 // MAZER-VIS-067 "Lit cap" (Zac's pick, 2026-11-23) changes the SLEEPING gate only, so it is easy to spot from
 // across the maze while it still reads as a gate: the tile is a pale mint plate (#DFF7F1) over the whole tile,
