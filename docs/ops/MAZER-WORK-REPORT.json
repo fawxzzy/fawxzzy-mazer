@@ -3,27 +3,27 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-04T01:56:58.000Z",
+    "registryUpdatedAt": "2026-12-08T03:58:26.000Z",
     "boardSync": {
-      "at": "2026-12-04T01:56:58.000Z",
-      "appliedEventCount": 591,
-      "lastEventId": "6d562783f747"
+      "at": "2026-12-08T03:58:26.000Z",
+      "appliedEventCount": 603,
+      "lastEventId": "0592326b19a5"
     }
   },
   "counters": {
-    "total": 347,
-    "open": 130,
-    "completed": 193,
+    "total": 356,
+    "open": 138,
+    "completed": 194,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 78,
+      "in-review": 79,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
-      "unclassified": 10,
+      "unclassified": 17,
       "deferred": 24,
-      "completed": 193
+      "completed": 194
     },
     "needsYou": {
       "decisions": 5,
@@ -31,7 +31,7 @@
     },
     "completedByTier": {
       "device": 3,
-      "headless": 101,
+      "headless": 102,
       "source-only": 35,
       "no-device-surface": 54,
       "unrecorded": 0
@@ -789,6 +789,17 @@
       }
     ],
     "headless": [
+      {
+        "id": "MAZER-AI-003",
+        "title": "Menu demo AI prices the Switch and touches it at the cheapest moment",
+        "status": "completed",
+        "priority": "low",
+        "date": "2026-12-08",
+        "tier": "headless",
+        "prs": "#775",
+        "deployedBuild": "752fl28ou",
+        "updatedAt": "2026-12-08T03:42:11.000Z"
+      },
       {
         "id": "MAZER-HAZ-002",
         "title": "Sign or reject the endless hazard product contract",
@@ -3260,7 +3271,15 @@
       "title": "iOS launch image is a flat dark panel: no icon-only screen, no flicker",
       "status": "review",
       "priority": "medium",
-      "prs": "#764",
+      "prs": "#764, #774",
+      "note": ""
+    },
+    {
+      "id": "MAZER-PWA-009",
+      "title": "Update ready row and Menu badge when a new version is waiting",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#771, #772",
       "note": ""
     },
     {
@@ -3813,8 +3832,57 @@
   ],
   "unclassified": [
     {
+      "id": "MAZER-MSG-001",
+      "title": "Mail: release update messages shipped in the build",
+      "status": "planning",
+      "priority": "high",
+      "lane": null
+    },
+    {
+      "id": "MAZER-MSG-003",
+      "title": "Mail row, Menu notification symbol and inbox screen",
+      "status": "planning",
+      "priority": "high",
+      "lane": null
+    },
+    {
+      "id": "MAZER-MSG-004",
+      "title": "Mail: case tables and send/read functions (database proposal)",
+      "status": "planning",
+      "priority": "high",
+      "lane": null
+    },
+    {
+      "id": "MAZER-MSG-005",
+      "title": "Mail: send help or feedback, case receipt and case thread",
+      "status": "planning",
+      "priority": "high",
+      "lane": null
+    },
+    {
       "id": "MAZER-GOV-013",
       "title": "Dispatch the Board sync workflow once on GitHub and record the run",
+      "status": "planning",
+      "priority": "medium",
+      "lane": null
+    },
+    {
+      "id": "MAZER-MSG-002",
+      "title": "Mail: release check so every deploy carries a message",
+      "status": "planning",
+      "priority": "medium",
+      "lane": null
+    },
+    {
+      "id": "MAZER-MSG-006",
+      "title": "Mail: suggested answers before a help message is sent",
+      "status": "planning",
+      "priority": "medium",
+      "lane": null
+    },
+    {
+      "id": "MAZER-MSG-007",
+      "title": "Mail: owner reply tooling and case retention clean-up",
       "status": "planning",
       "priority": "medium",
       "lane": null
@@ -5270,6 +5338,42 @@
     },
     "MAZER-PERF-018": {
       "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-PWA-009": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-AI-003": {
+      "bucket": "completed",
+      "sub": "headless"
+    },
+    "MAZER-MSG-001": {
+      "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-MSG-002": {
+      "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-MSG-003": {
+      "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-MSG-004": {
+      "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-MSG-005": {
+      "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-MSG-006": {
+      "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-MSG-007": {
+      "bucket": "unclassified",
       "sub": null
     }
   }
