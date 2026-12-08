@@ -1,11 +1,12 @@
 /**
- * Help screen: what the Help form sends WITH the message (pick 4B, 2026-12-07), read and worded in one pure place.
+ * Help screen: what the Help form sends WITH the message (pick 4B, 2026-12-07), read in one pure place. Since 2026-12-08
+ * (Zac picked D) the form no longer lists these facts above Send; the Privacy page does (FawxzzyWeb src/config/legal.ts).
  *
  * The fields and their allowed values are the v2 RPC's (docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql,
  * mazer.mazer_submit_help_request_v2): level 0..1000000, game mode `^[a-z][a-z0-9_]{0,31}$`, platform one of
  * ios / android / desktop / other, standalone a boolean (installed app vs browser tab), viewport `^[0-9]{2,5}x[0-9]{2,5}$`,
  * build `^[A-Za-z0-9._+-]{1,64}$`. The server turns an unusable value into NULL, never an error; this module drops the
- * same values first, so the line above Send names exactly what is sent.
+ * same values first, so what leaves the device is exactly what is kept.
  *
  * Never sent: an IP address, a device id, the full user agent, or anything stored on the device. The user agent is read
  * here only to pick one of the four platform words.
@@ -99,33 +100,4 @@ export const normalizeHelpSendContext = (context: Partial<HelpSendContext>): Hel
     standalone: typeof context.standalone === 'boolean' ? context.standalone : null,
     viewport: typeof viewport === 'string' && VIEWPORT_PATTERN.test(viewport) ? viewport : null
   };
-};
-
-const PLATFORM_WORDS: Readonly<Record<HelpPlatform, string>> = Object.freeze({
-  ios: 'iPhone or iPad',
-  android: 'Android',
-  desktop: 'computer',
-  other: 'other device'
-});
-
-const GAME_MODE_WORDS: Readonly<Record<string, string>> = Object.freeze({ endless: 'Endless' });
-
-const gameModeWord = (mode: string): string => (
-  GAME_MODE_WORDS[mode] ?? `${mode.charAt(0).toUpperCase()}${mode.slice(1).replace(/_/g, ' ')}`
-);
-
-/**
- * The plain-words parts of the "Sent with your message" line, in send order. One part per field that is not null, so the
- * line never names a field that is not sent and never hides one that is. A signed-in send also carries the account.
- */
-export const resolveHelpAttachedParts = (context: HelpSendContext, options: { signedIn?: boolean } = {}): string[] => {
-  const parts: string[] = [];
-  if (options.signedIn === true) parts.push('your account');
-  if (context.playerLevel !== null) parts.push(`Level ${context.playerLevel}`);
-  if (context.gameMode !== null) parts.push(gameModeWord(context.gameMode));
-  if (context.platform !== null) parts.push(PLATFORM_WORDS[context.platform]);
-  if (context.standalone !== null) parts.push(context.standalone ? 'installed app' : 'browser tab');
-  if (context.viewport !== null) parts.push(`screen ${context.viewport.replace('x', '×')}`);
-  if (context.buildId !== null) parts.push(`version ${context.buildId}`);
-  return parts;
 };

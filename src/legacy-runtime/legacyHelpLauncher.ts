@@ -3,8 +3,8 @@
  * scene hands in what it knows (level, mode, whether "All tips" has anything to show) and callbacks.
  *
  * Help is for every player, signed in or not (the RPC takes the anon key too), so there is no auth gate here; the scene
- * only says whether a player is signed in (isSignedIn, from its real session state), which decides whether the form asks
- * for an email (a signed-in reply goes to the account email, which the server reads). The row
+ * only says whether a player is signed in (isSignedIn, from its real session state). The form has no email box: the reply
+ * goes to the account email, which the server reads (2026-12-08). The row
  * only exists while the Help flag is on (legacyHelpFlag.ts: `?lab=help`, build default on in browsers); isEnabled() answers that
  * once per scene life. The sheet, its CSS and the kit load on demand (a dynamic import): nothing joins the boot bundle.
  */
@@ -35,7 +35,7 @@ export interface LegacyHelpLauncherDeps {
   /** Called after the sheet is gone (the scene marks its UI dirty so what it hid comes back). */
   onClosed: () => void;
   isDarkTheme?: () => boolean;
-  /** The scene's real session state, read when the sheet opens (a signed-in player gets no email box). */
+  /** The scene's real session state, read when the sheet opens. */
   isSignedIn?: () => boolean;
   /** Test seam: the device half of the context (defaults to the live window, read at send time). */
   readDevice?: () => Pick<HelpSendContext, 'platform' | 'standalone' | 'viewport'>;
@@ -112,7 +112,7 @@ export const createLegacyHelpLauncher = (deps: LegacyHelpLauncherDeps): LegacyHe
       open = true;
       // Same validated context as the rating popup (raw ordinal level, mode shape, build id): junk becomes null.
       const resolved = resolveLegacyFeedbackContext({ gameMode: context.gameMode, level: context.level, source: 'menu' });
-      // The line above Send and the payload read the same context, so the line names exactly what is sent.
+      // Device and level facts are read at send time, so a rotated phone sends its current screen size.
       const readContext = (): HelpSendContext => normalizeHelpSendContext({
         buildId: resolved.buildId,
         gameMode: resolved.gameMode,
@@ -124,7 +124,6 @@ export const createLegacyHelpLauncher = (deps: LegacyHelpLauncherDeps): LegacyHe
         if (!open || destroyed) return;
         handle = mountHelpPopup({
           allTipsLabel: hooks.allTipsLabel ?? null,
-          context: readContext,
           includeShards: hooks.includeShards === true,
           onAllTips: hooks.onAllTips,
           onClose: finish,

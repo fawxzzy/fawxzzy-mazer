@@ -77,14 +77,14 @@ describe('help launcher', () => {
     const launcher = createLegacyHelpLauncher({ isEnabled: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), readDevice: () => DEVICE, submit });
     launcher.open({ gameMode: 'endless', level: '12' });
     await flush();
-    await mount.mounted[0]!.submit(sendingDraft({ category: 'bug', email: ' a@b.co ', message: ' hi ' }));
+    await mount.mounted[0]!.submit(sendingDraft({ category: 'bug', message: ' hi ' }));
     const payload = submit.mock.calls[0]![0];
     expect(Object.keys(payload).sort()).toEqual([
       'p_build_id', 'p_category', 'p_email', 'p_game_mode', 'p_message', 'p_platform', 'p_player_level', 'p_standalone', 'p_viewport'
     ]);
     expect(payload).toMatchObject({
       p_category: 'bug',
-      p_email: 'a@b.co',
+      p_email: null,
       p_game_mode: 'endless',
       p_message: 'hi',
       p_platform: 'ios',
@@ -92,14 +92,14 @@ describe('help launcher', () => {
       p_standalone: false,
       p_viewport: '390x844'
     });
-    // What the line above Send shows is read from the same context the payload uses.
-    expect(mount.mounted[0]!.context?.()).toMatchObject({ gameMode: 'endless', platform: 'ios', playerLevel: 12, standalone: false, viewport: '390x844' });
+    // The form no longer lists these facts (2026-12-08): the sheet is handed no context hook, only the payload carries them.
+    expect(mount.mounted[0]).not.toHaveProperty('context');
     expect(JSON.stringify(payload)).not.toMatch(/user_?id|ip_?address|device_?id|userAgent/i);
 
     const junk = createLegacyHelpLauncher({ isEnabled: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), readDevice: () => DEVICE, submit });
     junk.open({ gameMode: 'NOT A MODE!', level: 'abc' });
     await flush();
-    await mount.mounted[1]!.submit(sendingDraft({ email: 'a@b.co', message: 'hi' }));
+    await mount.mounted[1]!.submit(sendingDraft({ message: 'hi' }));
     expect(submit.mock.calls[1]![0]).toMatchObject({ p_category: null, p_game_mode: null, p_player_level: null });
   });
 
@@ -113,7 +113,6 @@ describe('help launcher', () => {
       const options = mount.mounted.at(-1)!;
       await options.submit(sendingDraft({ message: 'hi' }));
       expect(submit.mock.calls.at(-1)![0].p_game_mode, gameMode).toBeNull();
-      expect(options.context?.().gameMode, gameMode).toBeNull();
     }
   });
 
@@ -131,12 +130,12 @@ describe('help launcher', () => {
     broken.open({ gameMode: 'endless', level: '1' });
     await flush();
     expect(mount.mounted[2]).toMatchObject({ signedIn: false });
-    // A signed-in send with nothing typed sends p_email null (the server uses the account email).
+    // Every send has p_email null: the server uses the account email (a signed-out caller is refused there).
     const submit = vi.fn(async (_payload: HelpSubmitPayload) => ({ ref: null, status: 'saved' as const }));
     const withSubmit = createLegacyHelpLauncher({ isEnabled: () => true, isSignedIn: () => true, loadMount: mount.loadMount, onClosed: vi.fn(), readDevice: () => DEVICE, submit });
     withSubmit.open({ gameMode: 'endless', level: '1' });
     await flush();
-    await mount.mounted[3]!.submit(sendingDraft({ askEmail: false, message: 'hi', signedIn: true }));
+    await mount.mounted[3]!.submit(sendingDraft({ message: 'hi', signedIn: true }));
     expect(submit.mock.calls[0]![0].p_email).toBeNull();
     const launcherSource = read('src/legacy-runtime/legacyHelpLauncher.ts');
     expect(launcherSource).not.toMatch(/location|URLSearchParams|authFixture|helpSignedIn/);
@@ -213,6 +212,8 @@ describe('help stays out of the boot bundle (source pins)', () => {
   it('Close and Escape never end a send in flight, and Escape never drops a typed draft (no duplicate rows)', () => {
     const mount = read('src/ui/help/helpMount.ts');
     expect(mount).toContain("if (popup.getDraft().phase !== 'sending') close();");
-    expect(mount).toMatch(/onEscape: \(\) => \{[\s\S]*?draft\.phase !== 'sending' && !typed\) close\(\);/);
+    // Only the message can be typed now (no email box), so a draft counts as typed when the message has text.
+    expect(mount).toMatch(/onEscape: \(\) => \{[\s\S]*?draft\.phase !== 'sending' && draft\.message\.trim\(\)\.length === 0\) close\(\);/);
+    expect(mount).toMatch(/scrim\.addEventListener\('click'[\s\S]*?draft\.phase !== 'sending' && draft\.message\.trim\(\)\.length === 0\) close\(\);/);
   });
 });

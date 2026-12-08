@@ -5,11 +5,12 @@
  * plus a contact form. Redesign picks (2026-12-07, option B on all four):
  *  1. Help home = four topic tiles (bug / question / idea / something else); a tile opens the form pre-tagged with that
  *     topic, and the short answers move under a "Quick fixes" list below the tiles.
- *  2. Form = message first with topic chips on top. A signed-in player gets no email box (one line says the reply goes to
- *     the account email; the server reads it from the account); a guest types an email under the message.
+ *  2. Form = message first with topic chips on top. There is no email box (2026-12-08, Zac: "u cant have an account without
+ *     one anyway"): one line says the reply goes to the account email, which the server reads from the account.
  *  3. After send = a receipt: "Sent to the Mazer team", the reference code from the server's answer (never made up here)
  *     with Copy, who we reply to, and Done (closes the sheet). No second "sent" banner.
- *  4. One line above Send names what rides along (src/ui/help/helpContext.ts).
+ *  4. Nothing above Send (2026-12-08, Zac picked D): the device facts still ride along (src/ui/help/helpContext.ts) and
+ *     the Privacy page lists them, but the form does not repeat them.
  *
  * The send path is mazer.mazer_submit_help_request_v2 (docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql);
  * src/legacy-runtime/legacyHelpSubmit.ts maps its answers onto HelpSubmitResult.
@@ -18,18 +19,14 @@
  *  - every notice is ONE calm in-flow banner (tone info or success), never red text under a field;
  *  - a rate-limited answer ALWAYS shows the "Contact us" fallback (the address outside the form);
  *  - Send is disabled until the message has text; the message is capped at the server cap (2000 characters);
- *  - the typed email is never pre-filled, stored or logged: it lives only in the open form's draft;
+ *  - the form never asks for an email: the account email is read server-side, and when it cannot be used the notice
+ *    points to the "Contact us" address instead of a text box;
  *  - a failed send keeps every field, so a retry loses nothing.
  */
 import type { HelpSendContext } from './helpContext';
 
 /** Server cap on the message (characters, after trimming). */
 export const HELP_MESSAGE_MAX = 2000;
-/** Server cap on the email (characters, after trimming). */
-export const HELP_EMAIL_MAX = 254;
-export const HELP_EMAIL_MIN = 3;
-/** The same shape check the server runs (`local@domain.tld`, no spaces, one `@`). */
-const HELP_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** The server's reference code: "MZ-" and six characters from an alphabet with no 0/O, 1/I/L. */
 export const HELP_REF_PATTERN = /^MZ-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 
@@ -68,13 +65,9 @@ export const HELP_COPY = Object.freeze({
   topicLabel: 'Topic',
   back: 'Back',
   done: 'Done',
-  emailLabel: 'Your email',
-  emailHint: 'We reply here.',
-  emailPlaceholder: 'you@example.com',
   replyingToAccount: "We'll reply to your account email.",
   messageLabel: 'Message',
   messagePlaceholder: 'Tell us what happened',
-  attachedLede: 'Sent with your message:',
   send: 'Send',
   sending: 'Sending',
   tryAgain: 'Try again',
@@ -85,12 +78,13 @@ export const HELP_COPY = Object.freeze({
   copyButton: 'Copy',
   copiedButton: 'Copied',
   copyRefLabel: 'Copy the reference',
-  receiptReplyAccount: 'your account email',
-  receiptReply: (to: string, hasRef: boolean): string => (
-    hasRef ? `We reply to ${to}. Quote the reference if you write again.` : `We reply to ${to}.`
+  receiptReply: (hasRef: boolean): string => (
+    hasRef
+      ? 'We reply to your account email. Quote the reference if you write again.'
+      : 'We reply to your account email.'
   ),
-  badEmail: 'Check your email address and try again.',
-  accountEmailUnusable: 'We cannot reply to your account email. Type an email for this message.',
+  // The server could not use the account email (no usable address): the notice carries the Contact us address.
+  accountEmailUnusable: 'We could not use your account email. Your message is still here.',
   messageEmpty: 'Write a message first.',
   messageTooLong: 'Your message is too long. Keep it under 2000 characters.',
   failed: 'Could not send. Check your connection and try again.',
@@ -139,12 +133,6 @@ export const formatHelpRetryWait = (retryAfterSeconds: number): string => {
   return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 };
 
-/** The server's email rule, client side, so an obvious typo never costs a round trip. */
-export const isHelpEmailValid = (email: string): boolean => {
-  const trimmed = email.trim();
-  return trimmed.length >= HELP_EMAIL_MIN && trimmed.length <= HELP_EMAIL_MAX && HELP_EMAIL_PATTERN.test(trimmed);
-};
-
 /** A reference code exactly as the server makes it, or null. Never invented client side. */
 export const normalizeHelpRef = (value: unknown): string | null => (
   typeof value === 'string' && HELP_REF_PATTERN.test(value) ? value : null
@@ -176,46 +164,31 @@ export interface HelpDraft {
   readonly phase: 'editing' | 'sending' | 'sent';
   /** From the scene's real auth state when the sheet opened (never a URL flag). */
   readonly signedIn: boolean;
-  /**
-   * The email box shows. Always for a guest; for a signed-in player only after the server could not use the account
-   * email (MAZER_HELP_BAD_EMAIL with no typed address), so that player can still be answered.
-   */
-  readonly askEmail: boolean;
   readonly category: HelpCategory | null;
-  readonly email: string;
   readonly message: string;
   readonly notice: HelpNotice | null;
   /** The server's reference code, set only by a saved answer. */
   readonly ref: string | null;
-  /** Who the receipt says we reply to: the typed address, or null for the account email. */
-  readonly replyTo: string | null;
 }
 
 export type HelpEvent =
   | { type: 'open-form'; category?: HelpCategory | null }
   | { type: 'category'; category: HelpCategory }
   | { type: 'back' }
-  | { type: 'email'; email: string }
   | { type: 'message'; message: string }
   | { type: 'submit' }
   | { type: 'result'; result: HelpSubmitResult };
 
-/** Always starts on the Help home with empty fields: nothing is pre-filled (never the account email either). */
-export const createHelpDraft = (options: { signedIn?: boolean } = {}): HelpDraft => {
-  const signedIn = options.signedIn === true;
-  return {
-    view: 'answers',
-    phase: 'editing',
-    signedIn,
-    askEmail: !signedIn,
-    category: null,
-    email: '',
-    message: '',
-    notice: null,
-    ref: null,
-    replyTo: null
-  };
-};
+/** Always starts on the Help home with empty fields: nothing is pre-filled. */
+export const createHelpDraft = (options: { signedIn?: boolean } = {}): HelpDraft => ({
+  view: 'answers',
+  phase: 'editing',
+  signedIn: options.signedIn === true,
+  category: null,
+  message: '',
+  notice: null,
+  ref: null
+});
 
 const clampHelpMessage = (value: string): string => (
   Array.from(value).length > HELP_MESSAGE_MAX ? Array.from(value).slice(0, HELP_MESSAGE_MAX).join('') : value
@@ -241,7 +214,7 @@ export const resolveHelpResultNotice = (result: HelpSubmitResult): HelpNotice =>
   switch (result.status) {
     case 'saved': return notice(HELP_COPY.receiptTitle, { tone: 'success' });
     case 'rate_limited': return notice(HELP_COPY.rateLimited(result.retryAfterSeconds), { contact: true });
-    case 'bad_email': return notice(HELP_COPY.badEmail);
+    case 'bad_email': return notice(HELP_COPY.accountEmailUnusable, { contact: true });
     case 'message_empty': return notice(HELP_COPY.messageEmpty);
     case 'message_too_long': return notice(HELP_COPY.messageTooLong);
     case 'offline': return notice(HELP_COPY.failed, { retry: true });
@@ -267,40 +240,28 @@ export const reduceHelpDraft = (draft: HelpDraft, event: HelpEvent): HelpDraft =
       return draft.phase === 'sent'
         ? createHelpDraft({ signedIn: draft.signedIn })
         : { ...draft, view: 'answers', notice: null };
-    case 'email':
-      if (draft.phase !== 'editing') return draft;
-      return { ...draft, email: event.email.slice(0, HELP_EMAIL_MAX + 64), notice: null };
     case 'message':
       if (draft.phase !== 'editing') return draft;
       return { ...draft, message: clampHelpMessage(event.message), notice: null };
     case 'submit': {
+      // The reply goes to the account email, which the server reads: nothing to check here but the message.
       if (!canSendHelp(draft)) return draft;
-      // A guest must give an address; a signed-in player's reply goes to the account email (the server reads it).
-      if (draft.askEmail && !isHelpEmailValid(draft.email)) {
-        return { ...draft, notice: resolveHelpResultNotice({ status: 'bad_email' }) };
-      }
       return { ...draft, phase: 'sending', notice: null };
     }
     case 'result': {
       if (draft.phase !== 'sending') return draft;
       const result = event.result;
       if (result.status === 'saved') {
-        const typed = draft.email.trim();
         return {
           ...draft,
           phase: 'sent',
-          email: '',
           message: '',
           // The receipt replaces the old green "sent" banner: no notice while it shows.
           notice: null,
-          ref: normalizeHelpRef(result.ref),
-          replyTo: typed.length > 0 ? typed : null
+          ref: normalizeHelpRef(result.ref)
         };
       }
-      if (result.status === 'bad_email' && draft.signedIn && !draft.askEmail) {
-        // The account email failed the server's shape check: ask for one, keep the message.
-        return { ...draft, phase: 'editing', askEmail: true, notice: notice(HELP_COPY.accountEmailUnusable) };
-      }
+      // bad_email (the account email cannot be used) keeps the message and points to the Contact us address.
       return { ...draft, phase: 'editing', notice: resolveHelpResultNotice(result) };
     }
   }
@@ -308,11 +269,11 @@ export const reduceHelpDraft = (draft: HelpDraft, event: HelpEvent): HelpDraft =
 
 /**
  * What the client sends to mazer.mazer_submit_help_request_v2: exactly its nine named parameters (no user id, no IP, no
- * device id: the server reads auth.uid()). p_email is null when nothing was typed, which the server accepts only from a
- * signed-in caller (it then uses the account email).
+ * device id: the server reads auth.uid()). p_email is always null: the form has no email box, and the server accepts a
+ * null address only from a signed-in caller (it then uses the account email; anyone else gets MAZER_HELP_BAD_EMAIL).
  */
 export interface HelpSubmitPayload {
-  readonly p_email: string | null;
+  readonly p_email: null;
   readonly p_message: string;
   readonly p_category: HelpCategory | null;
   readonly p_build_id: string | null;
@@ -324,12 +285,11 @@ export interface HelpSubmitPayload {
 }
 
 export const buildHelpPayload = (
-  draft: Pick<HelpDraft, 'email' | 'message' | 'category'>,
+  draft: Pick<HelpDraft, 'message' | 'category'>,
   context: Partial<HelpSendContext>
 ): HelpSubmitPayload => {
-  const email = draft.email.trim();
   return {
-    p_email: email.length > 0 ? email : null,
+    p_email: null,
     p_message: draft.message.trim(),
     p_category: isHelpCategory(draft.category) ? draft.category : null,
     p_build_id: context.buildId ?? null,
@@ -349,9 +309,8 @@ export interface HelpViewModel {
   /** "All tips" (first-time cards, moved here from the Guide foot). Null when there is nothing hidden to show. */
   readonly allTips: { readonly label: string; readonly lede: string } | null;
   readonly category: HelpCategory | null;
-  /** The email box (guests; a signed-in player only after the account email could not be used). */
-  readonly emailShown: boolean;
-  /** "We'll reply to your account email." while a signed-in player has no email box. */
+  /** "We'll reply to your account email." under the message (there is no email box). Null while the notice says the account email
+   *  could not be used, so the form never promises a reply to an address it just said it cannot use. */
   readonly replyingLine: string | null;
   readonly sendLabel: string;
   readonly sendDisabled: boolean;
@@ -379,8 +338,7 @@ export const resolveHelpViewModel = (
       ? { label: options.allTipsLabel, lede: HELP_COPY.allTipsLede }
       : null,
     category: draft.category,
-    emailShown: draft.askEmail,
-    replyingLine: draft.askEmail ? null : HELP_COPY.replyingToAccount,
+    replyingLine: draft.notice?.message === HELP_COPY.accountEmailUnusable ? null : HELP_COPY.replyingToAccount,
     // After a failed send the primary button itself is the retry ("Try again"); the banner carries no second button, so
     // its message keeps the full width on a 390px phone.
     sendLabel: draft.phase === 'sending' ? HELP_COPY.sending : (draft.notice?.retry ? HELP_COPY.tryAgain : HELP_COPY.send),
@@ -389,7 +347,7 @@ export const resolveHelpViewModel = (
     formHidden: sent,
     secondaryLabel: sent ? HELP_COPY.done : HELP_COPY.back,
     receipt: sent
-      ? { ref: draft.ref, line: HELP_COPY.receiptReply(draft.replyTo ?? HELP_COPY.receiptReplyAccount, draft.ref !== null) }
+      ? { ref: draft.ref, line: HELP_COPY.receiptReply(draft.ref !== null) }
       : null,
     notice: draft.view === 'form' && !sent ? draft.notice : null,
     contactFallback: draft.view === 'form' && !sent && draft.notice?.contact === true

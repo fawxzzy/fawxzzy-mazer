@@ -351,26 +351,28 @@ The Help sheet (`src/ui/help/`, opened by the Menu's Help row right after Guide,
 keeps every visible line in one table, `HELP_COPY` and `HELP_FAQ_ROWS` in `src/ui/help/helpState.ts`; `src/ui/help` is
 now a scan directory of the guard. Notices use the kit status banner with tone info or success only (no red error
 text). On `rate_limited` the sheet always adds `You can also email us:` with the support address. Short labels
-(`Help`, `Contact us` (the form title), `Your email`, `Message`, `Send`, `Sending`, `Try again`, `Back`, `Close`,
+(`Help`, `Contact us` (the form title), `Message`, `Send`, `Sending`, `Try again`, `Back`, `Close`,
 the three questions) are not sentences and are not pinned one by one; the copy table is the single source. The two
 Guide rows shown while the flag is on are in section 4d.
 
 Redesign (2026-12-07, picks 1B-4B): the Help home leads with four topic tiles (`Report a bug`, `Ask a question`,
 `Share an idea`, `Something else`, each with a short sub line) above `Quick fixes`; the form has topic chips (`Bug`,
 `Question`, `Idea`, `Other`); after a send a receipt (`Sent to the Mazer team`, `Reference`, `Copy`/`Copied`, `Done`)
-replaces the old `Sent. Thank you...` banner, which is removed. The line above Send (`Sent with your message:` and the
-values) is built from data in `src/ui/help/helpContext.ts`. The send path is now `mazer_submit_help_request_v2`.
+replaces the old `Sent. Thank you...` banner, which is removed. The send path is now `mazer_submit_help_request_v2`.
+
+Sent-line and email box removed (2026-12-08, Zac picked D and "no emailbox"): nothing sits above Send, and the form has no email
+field, because nobody can reach Help without an account and every account has an email; the server reads it (`p_email` is
+always null). The line `We'll reply to your account email.` stays under the message, and the receipt names the account email.
+The device facts (`src/ui/help/helpContext.ts`) still travel with the message and are listed on the Privacy page.
 
 | file | String | Kind | Recommended routing |
 | --- | --- | --- | --- |
-| `src/ui/help/helpState.ts` | `We reply here.` | static | Help form hint under the email field (email-first form C); shown only while the Help flag is on |
 | `src/ui/help/helpState.ts` | `See every Guide tip, even the ones you have not met yet.` | static | Help "All tips" lede (the button moved from the Guide foot); shown only while the first-time Guide hides tips and the Help flag is on |
 | `src/ui/help/helpState.ts` | `What do you need?` | static | Help home lede above the four topic tiles (redesign 1B); shown only while the Help flag is on |
-| `src/ui/help/helpState.ts` | `We'll reply to your account email.` | static | Help form line in place of the email box for a signed-in player (redesign 2B; the server uses the account email); shown only while the Help flag is on |
-| `src/ui/help/helpState.ts` | `We reply to {}. Quote the reference if you write again.` | static | Help receipt line after a saved send (redesign 3B; {} is the typed email or "your account email"; the reference is the server's ref code); shown only while the Help flag is on |
-| `src/ui/help/helpState.ts` | `We reply to {}.` | static | Help receipt line after a saved send whose answer carried no reference code (redesign 3B); shown only while the Help flag is on |
-| `src/ui/help/helpState.ts` | `We cannot reply to your account email. Type an email for this message.` | raw-status | Help form notice (HELP_COPY, in-flow banner tone info, never red error text) when mazer_submit_help_request_v2 answers MAZER_HELP_BAD_EMAIL for a signed-in player who typed no email; the email box then shows; shown only while the Help flag is on |
-| `src/ui/help/helpState.ts` | `Check your email address and try again.` | raw-status | Help form notice (HELP_COPY, in-flow banner tone info/success, never red error text); mapped from the mazer_submit_help_request_v2 result by resolveHelpResultNotice; shown only while the Help flag is on (also the client-side email check, which sends nothing) |
+| `src/ui/help/helpState.ts` | `We'll reply to your account email.` | static | Help form line under the message for everyone, signed in or not (2026-12-08: no email box, because an account always has an email and the server uses it); shown only while the Help flag is on |
+| `src/ui/help/helpState.ts` | `We reply to your account email. Quote the reference if you write again.` | static | Help receipt line after a saved send whose answer carried a reference code (2026-12-08: always the account email; the reference is the server ref code); shown only while the Help flag is on |
+| `src/ui/help/helpState.ts` | `We reply to your account email.` | static | Help receipt line after a saved send whose answer carried no reference code (2026-12-08: always the account email); shown only while the Help flag is on |
+| `src/ui/help/helpState.ts` | `We could not use your account email. Your message is still here.` | raw-status | Help form notice (HELP_COPY, in-flow banner tone info, never red error text) when mazer_submit_help_request_v2 answers MAZER_HELP_BAD_EMAIL (no usable account email); the Contact us address shows with it and the message is kept; shown only while the Help flag is on |
 | `src/ui/help/helpState.ts` | `Write a message first.` | raw-status | Help form notice (HELP_COPY, in-flow banner tone info/success, never red error text); mapped from the mazer_submit_help_request_v2 result by resolveHelpResultNotice; shown only while the Help flag is on |
 | `src/ui/help/helpState.ts` | `Your message is too long. Keep it under 2000 characters.` | raw-status | Help form notice (HELP_COPY, in-flow banner tone info/success, never red error text); mapped from the mazer_submit_help_request_v2 result by resolveHelpResultNotice; shown only while the Help flag is on (the textarea also caps at 2000) |
 | `src/ui/help/helpState.ts` | `Could not send. Check your connection and try again.` | raw-status | Help form notice (HELP_COPY, in-flow banner tone info/success, never red error text); mapped from the mazer_submit_help_request_v2 result by resolveHelpResultNotice; shown only while the Help flag is on (offline and failed; failed also shows the Contact us email) |
