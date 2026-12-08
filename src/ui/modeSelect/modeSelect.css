@@ -7,8 +7,8 @@
  * this file holds no colour literal; canvas colours come from JS. Fonts are the shipped ones: Space Grotesk for text,
  * Oxanium for short uppercase labels.
  *
- * Canvas pieces (starfield, Play, Level chip) are drawn by modeSelectFx.ts as siblings; the Play button and the chips keep
- * their text (transparent) so the accessible name, click and disabled state stay the button's own.
+ * Canvas pieces (starfield, Play, Level chip, title, mode names, Back) are drawn by modeSelectFx.ts; the buttons, chips
+ * and labels keep their text (transparent) so the accessible name, click and disabled state stay the element's own.
  */
 
 /* One live colour that follows the centred mode and crossfades: the glow behind the rail reads it. */
@@ -115,6 +115,17 @@
 /* The Level chip is drawn by modeSelectFx.ts in the live chip-glyph look; the DOM chip keeps its box and its text. */
 .mazer-mode-select .mms-chip--fx { border-color: transparent; color: transparent; position: relative; }
 .mms-chip-fx { left: 50%; pointer-events: none; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+
+/* Selector polish (owner picks 2026-12-08): the title, the mode names and Back are drawn by modeSelectFx.ts as rainbow
+   chip-glyph words on a canvas inside the element (Back as BACK in a thin rainbow border; a locked name flat and dim).
+   The element keeps its text, transparent, as the accessible name; text with no glyph keeps the plain look. */
+.mazer-mode-select .mms-fxlabel { color: transparent; text-shadow: none; }
+.mazer-mode-select .mms-kicker.mms-fxlabel,
+.mazer-mode-select .mms-name.mms-fxlabel { position: relative; }
+.mazer-mode-select .mms-name.mms-fxlabel { display: block; min-width: 120px; }
+.mms-label-fx { left: 50%; pointer-events: none; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+/* Back: a fixed-size pill; the canvas draws its border, so the DOM border goes clear. */
+.mazer-mode-select .mms-back.mms-fxlabel { border-color: transparent; padding: 0; white-space: nowrap; width: 84px; }
 
 /* The actions row keeps its old height in the flow so the rail, tagline and chip stay where they were; Play and Back
    are pulled out to the screen edges (below). */

@@ -50,7 +50,6 @@ export const resolveModeSelectPaletteVars = (theme: 'default' | 'dark'): Readonl
     '--mms-corridor': dark ? DARK_THEME_TOKENS.corridor : hex(palette.board.floor),
     '--mms-corridor-edge': dark ? DARK_THEME_TOKENS.corridorEdge : hex(palette.board.innerStroke),
     '--mms-gate': hex(HAZARD_GATE_MAGENTA),
-    '--mms-goal': hex(palette.board.goal),
     '--mms-socket': dark ? DARK_THEME_TOKENS.socket : hex(palette.board.panelStroke),
     '--mms-start': hex(palette.board.start),
     '--mms-start-core': hex(palette.board.startCore),
