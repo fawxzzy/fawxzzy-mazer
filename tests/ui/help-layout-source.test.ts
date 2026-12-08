@@ -41,6 +41,11 @@ describe('Help form layout (chips and title)', () => {
     expect(HELP_COPY.title.length).toBeLessThanOrEqual(11);
   });
 
+  it('the receipt card is one shrinkable column and its reference row wraps (Copy was clipped at 360 px and below)', () => {
+    expect(ruleBody('.mazer-help__receipt')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+    expect(ruleBody('.mazer-help__receipt-ref')).toMatch(/flex-wrap:\s*wrap;/);
+  });
+
   it('every topic chip label is a single short word (nowrap chips must fit four across at 360 px)', () => {
     for (const topic of HELP_TOPICS) {
       expect(topic.chip).toMatch(/^\S+$/);

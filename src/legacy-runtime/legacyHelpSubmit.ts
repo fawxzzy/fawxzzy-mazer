@@ -12,7 +12,7 @@
  * account whose JWT still works) are generic failures. v1 shares v2's rate limits; this client never calls v1.
  *
  * Every outcome becomes one HelpSubmitResult (src/ui/help/helpState.ts); the popup turns that into ONE calm in-flow
- * notice. Nothing here logs: the typed email and message never reach a console, telemetry or storage.
+ * notice. Nothing here logs: the message never reaches a console, telemetry or storage.
  */
 import { normalizeHelpRef, type HelpSubmitPayload, type HelpSubmitResult } from '../ui/help/helpState';
 import { getLegacyAuthClient } from './legacyAuth';

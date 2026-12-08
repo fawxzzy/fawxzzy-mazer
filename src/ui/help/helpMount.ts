@@ -4,7 +4,6 @@ import './help.css';
 import { FEEDBACK_SCRIM_CLASS, installFeedbackKeyIsolation } from '../feedback/feedbackKeyIsolation';
 import { applyFeedbackTheme } from '../feedback/feedbackTheme';
 import { createHelpPopup, type HelpPopupHandle } from './helpPopup';
-import type { HelpSendContext } from './helpContext';
 import type { HelpDraft, HelpSubmitResult } from './helpState';
 
 /**
@@ -28,10 +27,8 @@ export interface HelpMountOptions {
   onAllTips?: () => void;
   includeShards?: boolean;
   allTipsLabel?: string | null;
-  /** From the scene's real session state: a signed-in player gets no email box. */
+  /** From the scene's real session state. */
   signedIn?: boolean;
-  /** What rides along with the message (the line above Send). */
-  context?: () => HelpSendContext;
   theme?: 'default' | 'dark';
   host?: HTMLElement;
   doc?: Document;
@@ -79,7 +76,6 @@ export const mountHelpPopup = (options: HelpMountOptions): HelpMountHandle => {
   const popup = createHelpPopup({
     allTipsLabel: options.allTipsLabel ?? null,
     clipboard: doc.defaultView?.navigator?.clipboard ?? null,
-    context: options.context,
     includeShards: options.includeShards === true,
     signedIn: options.signedIn === true,
     onAllTips: () => {
@@ -105,8 +101,7 @@ export const mountHelpPopup = (options: HelpMountOptions): HelpMountHandle => {
   // Escape never throws away a typed draft or a send in flight (same rule as a backdrop tap); the Close button still works.
   installFeedbackKeyIsolation(scrim, { onEscape: () => {
     const draft = popup.getDraft();
-    const typed = draft.email.trim().length > 0 || draft.message.trim().length > 0;
-    if (draft.phase !== 'sending' && !typed) close();
+    if (draft.phase !== 'sending' && draft.message.trim().length === 0) close();
   }, onTab: (event) => {
     const items = Array.from(popup.root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(isVisible);
     if (items.length === 0) return;
@@ -124,8 +119,7 @@ export const mountHelpPopup = (options: HelpMountOptions): HelpMountHandle => {
   scrim.addEventListener('click', (event) => {
     if (event.target !== scrim) return;
     const draft = popup.getDraft();
-    const typed = draft.email.trim().length > 0 || draft.message.trim().length > 0;
-    if (draft.phase !== 'sending' && !typed) close();
+    if (draft.phase !== 'sending' && draft.message.trim().length === 0) close();
   });
 
   scrim.append(popup.root);

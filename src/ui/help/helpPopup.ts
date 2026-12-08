@@ -1,5 +1,4 @@
-import { createMazerButton, createMazerField, createStatusBanner } from '../dom';
-import { resolveHelpAttachedParts, type HelpSendContext } from './helpContext';
+import { createMazerButton, createStatusBanner } from '../dom';
 import {
   HELP_COPY,
   HELP_MESSAGE_MAX,
@@ -15,22 +14,19 @@ import {
 
 /**
  * Builds the Help sheet (MAZER-ONB-001 family; redesign picks 1B-4B, 2026-12-07). Everything visual is the real kit:
- * createMazerButton (solid mint primary, quiet Close / Back / Done), createMazerField (the email), the kit field look for
- * the message box, createStatusBanner (the one in-flow notice) and the shared tokens; help.css dresses the panel, the topic
+ * createMazerButton (solid mint primary, quiet Close / Back / Done), the kit field look for the message box, createStatusBanner (the one in-flow notice) and the shared tokens; help.css dresses the panel, the topic
  * tiles, the chips and the receipt in the neon edge text skin (src/ui/skin/neonTextSkin.ts). What shows and when comes
  * only from resolveHelpViewModel (helpState.ts).
  *
  * Two views share one sheet: "Help" (four topic tiles, then Quick fixes and All tips) and "Contact us" (topic chips,
- * the message, the email for a guest, the line naming what is sent, Send). After a send the form gives way to the
- * receipt. Inputs are built once and only shown, hidden and refilled, so typing never loses focus.
+ * the message, the line saying the reply goes to the account email, Send). There is no email box and nothing above Send
+ * (2026-12-08 picks). After a send the form gives way to the receipt. Inputs are built once and only shown, hidden and refilled, so typing never loses focus.
  */
 export interface HelpPopupOptions {
   /** Optional starting draft (tests); the game starts with createHelpDraft({ signedIn }). */
   draft?: HelpDraft;
-  /** From the scene's real session state (never a URL flag): a signed-in player gets no email box. */
+  /** From the scene's real session state (never a URL flag). */
   signedIn?: boolean;
-  /** What rides along with the message; read on every paint so the line matches the send. */
-  context?: () => HelpSendContext;
   /** The receipt's Copy (navigator.clipboard in the game). */
   clipboard?: { writeText: (text: string) => Promise<void> } | null;
   /** The shard answer shows only while shards can appear (the hazard layer). */
@@ -170,19 +166,7 @@ export const createHelpPopup = (options: HelpPopupOptions = {}, doc: Document = 
   const counter = el(doc, 'span', 'mazer-help__counter');
   counter.setAttribute('aria-live', 'off');
   const replying = el(doc, 'p', 'mazer-help__replying');
-  const email = createMazerField({
-    id: `${prefix}-email`,
-    label: HELP_COPY.emailLabel,
-    type: 'email',
-    autoComplete: 'email',
-    inputMode: 'email',
-    placeholder: HELP_COPY.emailPlaceholder,
-    description: HELP_COPY.emailHint,
-    className: 'mazer-help__email',
-    onInput: () => dispatch({ type: 'email', email: email.input.value })
-  }, doc);
-  email.input.name = 'email';
-  fields.append(chips, messageField, counter, replying, email.root);
+  fields.append(chips, messageField, counter, replying);
 
   // The receipt (3B): replaces the form after a send; the reference is the server's, never made up here.
   const receipt = el(doc, 'div', 'mazer-help__receipt');
@@ -209,12 +193,6 @@ export const createHelpPopup = (options: HelpPopupOptions = {}, doc: Document = 
   const contactLink = el(doc, 'a', 'mazer-help__contact-link');
   contactFallback.append(contactLede, contactLink);
 
-  // 4B: one line above Send names exactly what rides along.
-  const attached = el(doc, 'p', 'mazer-help__attached');
-  const attachedLede = el(doc, 'span', 'mazer-help__attached-lede', `${HELP_COPY.attachedLede} `);
-  const attachedValues = el(doc, 'span', 'mazer-help__attached-values');
-  attached.append(attachedLede, attachedValues);
-
   const send = createMazerButton({
     label: HELP_COPY.send,
     tone: 'primary',
@@ -238,7 +216,7 @@ export const createHelpPopup = (options: HelpPopupOptions = {}, doc: Document = 
   }, doc);
   const actions = el(doc, 'div', 'mazer-help__actions');
   actions.append(send, back);
-  form.append(fields, receipt, noticeSlot, contactFallback, attached, actions);
+  form.append(fields, receipt, noticeSlot, contactFallback, actions);
 
   root.append(head, answers, form);
 
@@ -306,19 +284,13 @@ export const createHelpPopup = (options: HelpPopupOptions = {}, doc: Document = 
       chip.setAttribute('aria-pressed', String(chip.dataset.topic === vm.category));
       chip.disabled = vm.fieldsDisabled;
     }
-    email.root.hidden = !vm.emailShown;
-    replying.hidden = vm.replyingLine === null;
     replying.textContent = vm.replyingLine ?? '';
-    if (email.input.value !== draft.email) email.input.value = draft.email;
+    replying.hidden = vm.replyingLine === null;
     if (textarea.value !== draft.message) textarea.value = draft.message;
-    email.input.disabled = vm.fieldsDisabled;
     textarea.disabled = vm.fieldsDisabled;
     const length = Array.from(draft.message).length;
     counter.textContent = length >= HELP_COUNTER_FROM ? `${length}/${HELP_MESSAGE_MAX}` : '';
     counter.hidden = counter.textContent.length === 0;
-    const parts = vm.formHidden || !options.context ? [] : resolveHelpAttachedParts(options.context(), { signedIn: draft.signedIn });
-    attached.hidden = parts.length === 0;
-    attachedValues.textContent = parts.join(' · ');
     send.disabled = vm.sendDisabled;
     send.textContent = vm.sendLabel;
     back.textContent = vm.secondaryLabel;
