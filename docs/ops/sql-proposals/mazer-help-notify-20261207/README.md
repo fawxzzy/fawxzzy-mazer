@@ -1,6 +1,6 @@
 # Proposal: Help message notify email, ref codes and submit v2 (2026-12-07)
 
-Status: PROPOSED, NOT APPLIED. Nothing here ran against Supabase (the only live access was read-only preimage SQL through `sb-query.ps1`; no row data of `mazer_help_requests` beyond counts). Applying needs an owner box naming the sha256 of each exact file (`../../MAZER-SQL-CHANGE-PROCESS.md`). The Edge Function `mazer-help-notify` that sends the email is built separately in FawxzzyWeb (Lane E of the 2026-12-07 contract); the client that calls v2 is built separately in Mazer.
+Status: APPLIED to production (project `bxtcuhkotumitoqtrcej`) on 2026-12-08 through `sb-query.ps1 -Write -ApprovedSha256`: `apply.sql` (sha256 `4392a8f9b3537ec3385055247a6468135cc2852f20f75a8a53a87ac7135a8271`) at about 04:53Z, then `apply-trigger.sql` (sha256 `2cdf6fb91cd720684d50c2af07df8743ad312925b8de033b6774e6c7e3038ab0`) at about 04:58Z. Rollback order: `rollback-trigger.sql` (kill switch, messages keep saving as `pending`), then `rollback.sql`, then `rollback-v2-cleanup.sql` only after the client cache horizon. The Edge Function `mazer-help-notify` that sends the email is live from FawxzzyWeb (Lane E of the 2026-12-07 contract); the client that calls v2 shipped in Mazer PR #787 (live in the 2026-12-08 production builds). Proof so far: a real client submit on production saved a row with the new device fields and the email function reported `sent` in the same second; whether the email reached the inbox is not verified from here. The sections below are the original proposal text and are kept as written.
 
 Files (LF bytes; `.gitattributes` keeps `docs/ops/sql-proposals/**` LF; hash and apply only LF bytes; hashes in `SHA256SUMS.txt`):
 
@@ -68,9 +68,10 @@ Step 3 (`apply-trigger.sql`): trigger `mazer_help_requests_notify_after_insert` 
 - [x] Signed request: headers exactly Content-Type / ts / sig, the sig equal to an independent node:crypto HMAC (pglite and PG17), no secret in any call, missing or empty secret -> no call, two posts in one transaction get different ts and sig, every sweep re-signs.
 - [x] Concurrency: claim races on PG17, numbers below. Not tested: the 3 s `lock_timeout` firing under a real queue.
 - [x] Evidence logs carry sha256 headers: `run-pglite.txt`, `run-pg17-pair.txt`, `run-pg17-flow.txt`.
-- [ ] Independent review: to do.
-- [ ] Fresh read-only preimage immediately before the apply: REQUIRED, to do at apply time (runbook step 1; the md5 guards were pinned on the 2026-12-08 02:41Z capture).
-- [ ] Boxes (owner approves the sha256 of `apply.sql`, then of `apply-trigger.sql`; apply through the wrapper; post-image read-back): to do.
+- [x] Independent review: PASS (PR #776 head e3d1566b, recorded in the 2026-12-07 ledger).
+- [x] Fresh read-only preimage immediately before the apply: taken 2026-12-08 before `apply.sql`; the md5 guards held (the apply would have aborted otherwise).
+- [x] Apply through the wrapper by sha256 (`apply.sql`, then `apply-trigger.sql`); post-image checks inside both files passed; EXECUTE grants for `anon` and `authenticated` on v2 read back after the apply.
+- [x] Live proof (2026-12-08): two direct SQL test rows and one real client submit all reached `notify_status = sent` within the same second; the three QA rows were then deleted (preimage and rollback in the session evidence folder; table back to 0 rows).
 
 ## Locks and concurrency
 - `apply.sql`: ACCESS EXCLUSIVE on `mazer.mazer_help_requests` only (0 rows at capture; a running submit holds it for milliseconds). Nothing locks `auth.users`. `lock_timeout 3s`, `statement_timeout 15s`: a blocked apply fails and changes nothing.
