@@ -17,6 +17,7 @@
  * src/render/menuDropdownButtons.ts.
  */
 import { designTokens } from '../theme/tokens';
+import type { MailRowLook } from '../ui/mail/mailLook';
 import { LEGACY_MIN_HIT_TARGET_PX } from './legacyHitTarget';
 import { LEGACY_MENU_ROW_PANEL_WIDTH_PX, buildLegacyMenuRows, type LegacyMainMenuRowId } from './legacyMenuRows';
 
@@ -42,6 +43,8 @@ export interface LegacyMenuDropdownItem<TId extends string = LegacyMenuDropdownI
    * gold words, refresh glyph, hairline under it) instead of the normal row ink (src/render/updateReadyArt.ts).
    */
   readonly notice?: boolean;
+  /** MAZER-MSG-003 (walkthrough): the Mail row. Lit with `look` while unread, an ordinary row when read (src/render/mailArt.ts). */
+  readonly mail?: { readonly look: MailRowLook; readonly unread: boolean };
 }
 
 /** The main menu's rows with Sound on (the scene rebuilds them with the live Sound state and Profile availability). */

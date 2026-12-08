@@ -378,6 +378,8 @@ import {
 } from '../legacy-runtime/legacyMenuRows';
 import { createLegacyFeedbackLauncher } from '../legacy-runtime/legacyFeedbackLauncher';
 import { createLegacyHelpLauncher } from '../legacy-runtime/legacyHelpLauncher';
+// MAZER-MSG-003 (walkthrough, `?lab=mail`): the Mail hook. Every Mail line in this file is marked `MAIL HOOK`.
+import { createMenuMailHook } from '../legacy-runtime/legacyMailHook';
 import {
   mazerUpdateReady,
   resolveMenuUpdateReadyShown,
@@ -2026,6 +2028,11 @@ export class MenuScene extends Phaser.Scene {
     isDarkTheme: () => this.darkModeEnabled,
     onClosed: () => { this.uiDirty = true; }
   });
+  // MAIL HOOK (MAZER-MSG-003, `?lab=mail` only): Mail row, unread symbol, DOM sheet. All logic lives in legacyMailHook.ts.
+  private readonly mailHook = createMenuMailHook({
+    isDarkTheme: () => this.darkModeEnabled,
+    onChanged: () => { this.uiDirty = true; }
+  });
   // MAZER-MODE-002 look D: the game-mode selector is a DOM layer over the dimmed menu canvas (loaded on demand).
   private readonly modeSelectLayer = createLegacyModeSelectLayer({ onUnavailable: () => this.startModeSelectFallback() });
   private readonly ratingPromptGate = createLegacyRatingPromptGate({ storage: () => this.resolveBrowserLocalStorage() });
@@ -2659,6 +2666,8 @@ export class MenuScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.feedbackLauncher.destroy());
     this.helpLauncher.activate();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.helpLauncher.destroy());
+    this.mailHook.activate(); // MAIL HOOK
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.mailHook.destroy()); // MAIL HOOK
     // MAZER-PWA-009: a new version starts waiting -> rebuild, so the main menu shows the row and badge. Only on the bare
     // main menu: a run, the pause or an open overlay is never rebuilt mid-gesture; closeOverlay() and enterMenuMode()
     // rebuild later and pick the ready state up then.
@@ -14427,6 +14436,9 @@ export class MenuScene extends Phaser.Scene {
       case 'help':
         this.openLegacyHelp();
         return;
+      case 'mail': // MAIL HOOK
+        this.mailHook.open();
+        return;
       case 'update':
         mazerUpdateReady.applyUpdate();
         return;
@@ -14630,6 +14642,7 @@ export class MenuScene extends Phaser.Scene {
     });
     const items = buildLegacyMenuRows('main', {
       helpAvailable: this.helpLauncher.isEnabled(),
+      mailRow: this.mailHook.row(), // MAIL HOOK
       onlineText: this.onlineRowText,
       profileAvailable: this.authSnapshot.status !== 'unavailable',
       soundEnabled: this.settings.soundEnabled,
@@ -14637,7 +14650,7 @@ export class MenuScene extends Phaser.Scene {
     });
     return this.menuDropdown.buildButtons({
       items,
-      toggle: { updateBadge: this.menuUpdateReadyShown },
+      toggle: { mailSymbol: this.mailHook.symbol(), updateBadge: this.menuUpdateReadyShown }, // MAIL HOOK (mailSymbol)
       safeArea: this.layout.headerSafeInset,
       toggleFrame: frame,
       toggleHit: createVisualRect(hit.left, hit.top, hit.width, hit.height),
