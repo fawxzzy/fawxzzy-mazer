@@ -74,7 +74,7 @@ export interface LegacyGuideIconSpec {
 }
 
 export interface LegacyGuideRow {
-  id: 'goal' | 'start' | 'you' | 'move' | 'trail' | 'wrap' | 'bleed-gate' | 'modes' | 'online' | 'menu' | 'update' | 'mail' | 'menu-play' | 'sound' | 'help' | LegacyGuideHazardRowId;
+  id: 'goal' | 'start' | 'you' | 'move' | 'trail' | 'wrap' | 'bleed-gate' | 'locked-gate' | 'modes' | 'online' | 'menu' | 'update' | 'mail' | 'menu-play' | 'sound' | 'help' | LegacyGuideHazardRowId;
   heading: string;
   text: string;
   icon: LegacyGuideIconSpec;
