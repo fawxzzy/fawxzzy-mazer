@@ -10,6 +10,7 @@ select
   c.status,
   c.created_at,
   c.updated_at,
+  (c.player_hidden_at is not null) as player_cleared,
   (c.user_id is not null) as signed_in,
   p.username,
   c.contact_email,

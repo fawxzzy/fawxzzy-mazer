@@ -1,7 +1,7 @@
-# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-08T04:12Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
-# apply.sql sha256 bc9687cf47560721b4a6ad1bbc66364f30c0a2ac06bdcd6e610fb104d691dda7
-# rollback.sql sha256 c6db019183f3a86033c8b715c4944037a010b33d3352b8d1c431963bae2f1702
-# scratch-test/pg17/check.sql sha256 d223ffcaab410b6b84a9936db40de6d8f7901d90f6c52aeac014bdbca583a77e
+# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-08T19:20Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
+# apply.sql sha256 a91866ff600ea35c4700da1d80920bcf00cd8a840ce5a5a72d523a205ea9903e
+# rollback.sql sha256 e0a43c48e537641c0c72bd9be5471ff5cb7c968ee5cacfe80a143aad33021dec
+# scratch-test/pg17/check.sql sha256 02790a3595bd6aa3f27b754bc4683776313d9ad5907bf6cb6c421c38183636f0
 # command: node scripts/db-scratch/scratch-pg.mjs pair --apply apply.sql --rollback rollback.sql --seed pg17/seed.sql --check pg17/check.sql --reapply --schemas mazer
 PASS  apply file runs clean as the runner role (postgres)
 PASS  apply changed the catalog (not a no-op)

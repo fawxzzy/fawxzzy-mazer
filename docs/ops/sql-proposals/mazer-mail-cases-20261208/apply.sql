@@ -17,12 +17,19 @@
 --     mazer_mail_submit_case_v1   anon + authenticated   submit a case (guest needs a contact email; signed-in must not)
 --     mazer_mail_inbox_v1         authenticated          own cases and their latest messages, capped
 --     mazer_mail_summary_v1       authenticated          counts and the latest team activity time (for the unread marker)
---     mazer_mail_follow_up_v1     authenticated          player reply; reopens a Resolved / Noted / Replied case
+--     mazer_mail_follow_up_v1     authenticated          player reply; reopens a Resolved / Noted / Replied case; brings a cleared case back
+--     mazer_mail_clear_case_v1    authenticated          player "Clear": HIDE one of the caller's own cases from the caller's own inbox
+--     mazer_mail_clear_all_v1     authenticated          player "Clear all": hide all of the caller's own visible cases
 --     mazer_mail_owner_reply_v1   service_role only      team reply and/or status change (clears the guest email on close)
 --     mazer_mail_owner_scrub_v1   service_role only      retention: guest emails older than 30 days, closed cases older than 180 days
 --     mazer_mail_clean_text_v1    nobody (owner only)    text cleaner: NFC, strips control/bidi/zero-width characters
 --     mazer_mail_new_case_no_v1   nobody (owner only)    random case id generator
 --     mazer_mail_norm_case_no_v1  nobody (owner only)    case id normaliser (lower case, spaces, hyphen, o/i/l)
+--
+-- CLEAR IS A HIDE, NOT A DELETE: mazer_mail_cases.player_hidden_at (signed-in cases only) removes a case from the
+-- player's own inbox and summary. The row, its thread and its status stay for the owner until normal retention; an open
+-- case stays open on our side. A hidden case comes back when a TEAM message is created after player_hidden_at (a reply is
+-- never missed) and when the player replies to it. The player can only hide their own cases (auth.uid()); no table access.
 --
 -- EMAIL IS PII. Stored as typed (trimmed only), NEVER echoed: no error message, notice or return value contains it.
 -- Every value is validated BEFORE the insert with the same rules as the table CHECKs, so a CHECK violation (whose
@@ -110,6 +117,8 @@ create table mazer.mazer_mail_cases (
   updated_at timestamptz not null default now(),
   team_updated_at timestamptz,
   closed_at timestamptz,
+  -- Player "Clear": hides the case from its owner's own inbox until a newer TEAM message (never a delete).
+  player_hidden_at timestamptz,
   constraint mazer_mail_cases_case_no_key unique (case_no),
   constraint mazer_mail_cases_case_no_check check (
     case_no ~ '^[HF]-[0-9A-HJKMNP-TV-Z]{6}$'
@@ -124,6 +133,8 @@ create table mazer.mazer_mail_cases (
   -- The one-time contact: a signed-in case never holds an email, and a closed case never keeps one.
   constraint mazer_mail_cases_signed_in_no_email_check check (user_id is null or contact_email is null),
   constraint mazer_mail_cases_closed_no_email_check check (status not in ('resolved', 'noted') or contact_email is null),
+  -- Only a case with an inbox (a signed-in one) can be hidden.
+  constraint mazer_mail_cases_hidden_signed_in_check check (player_hidden_at is null or user_id is not null),
   constraint mazer_mail_cases_email_check check (
     contact_email is null
     or (
@@ -140,7 +151,7 @@ create table mazer.mazer_mail_cases (
 );
 
 comment on table mazer.mazer_mail_cases is
-  'Mail cases (Help / Feedback), guests and signed-in players. Clients have no table privilege and no RLS policy: write through mazer_mail_submit_case_v1 / mazer_mail_follow_up_v1, read own cases through mazer_mail_inbox_v1. user_id is NULL for guests; signed-in rows are deleted with the account (on delete cascade) and never hold an email. contact_email is a ONE-TIME guest contact (PII): cleared when the case is resolved/noted and 30 days after sending; never log or echo it. case_no (H-/F- + 6 Crockford chars) is a label, not a key and not a credential.';
+  'Mail cases (Help / Feedback), guests and signed-in players. Clients have no table privilege and no RLS policy: write through mazer_mail_submit_case_v1 / mazer_mail_follow_up_v1, read own cases through mazer_mail_inbox_v1. user_id is NULL for guests; signed-in rows are deleted with the account (on delete cascade) and never hold an email. contact_email is a ONE-TIME guest contact (PII): cleared when the case is resolved/noted and 30 days after sending; never log or echo it. case_no (H-/F- + 6 Crockford chars) is a label, not a key and not a credential. player_hidden_at: the player cleared the case from their own inbox (a hide, not a delete; a newer team message or a player reply brings it back).';
 
 -- Idempotency: one client key per actor (guests share one namespace; the key is a random 16..64 char token).
 create unique index mazer_mail_cases_client_key_idx
@@ -513,7 +524,11 @@ begin
     raise exception 'MAZER_MAIL_SIGN_IN_REQUIRED' using errcode = '28000';
   end if;
   -- Own cases only (user_id = auth.uid()), newest activity first, at most 20; at most the newest 20 messages each.
-  select pg_catalog.jsonb_build_object('cases', coalesce(pg_catalog.jsonb_agg(x.j order by x.updated_at desc, x.case_no), '[]'::jsonb))
+  -- Cleared cases (player_hidden_at set and no team message newer than it) are left out. as_of is the server time of this
+  -- read: the client hands it back to the clear functions so a team message that arrives after the read is never hidden.
+  select pg_catalog.jsonb_build_object(
+           'cases', coalesce(pg_catalog.jsonb_agg(x.j order by x.updated_at desc, x.case_no), '[]'::jsonb),
+           'as_of', pg_catalog.now())
     into v_out
   from (
     select c.updated_at, c.case_no,
@@ -543,6 +558,9 @@ begin
       ) as j
     from mazer.mazer_mail_cases c
     where c.user_id = v_uid
+      and (c.player_hidden_at is null
+           or exists (select 1 from mazer.mazer_mail_messages t
+                      where t.case_id = c.id and t.sender = 'team' and t.created_at > c.player_hidden_at))
     order by c.updated_at desc, c.case_no
     limit v_limit
   ) x;
@@ -571,7 +589,10 @@ begin
            'latest_team_at', max(c.team_updated_at))
     into v_out
   from mazer.mazer_mail_cases c
-  where c.user_id = v_uid;
+  where c.user_id = v_uid
+    and (c.player_hidden_at is null
+         or exists (select 1 from mazer.mazer_mail_messages t
+                    where t.case_id = c.id and t.sender = 'team' and t.created_at > c.player_hidden_at));
   return v_out;
 end;
 $$;
@@ -669,13 +690,89 @@ begin
 
   -- A player reply puts the case back in front of the team: Replied / Resolved / Noted -> Received (reopened).
   v_new_status := 'received';
+  -- It also brings a cleared case back into the player's inbox (they just wrote to it).
   update mazer.mazer_mail_cases
-  set status = v_new_status, closed_at = null, updated_at = pg_catalog.now()
+  set status = v_new_status, closed_at = null, updated_at = pg_catalog.now(), player_hidden_at = null
   where id = v_case.id;
 
   return pg_catalog.jsonb_build_object(
     'status', 'saved', 'case_no', v_case.case_no, 'case_status', v_new_status,
     'reopened', v_case.status in ('resolved', 'noted'));
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Player "Clear" (a hide: the owner keeps the case until normal retention)
+-- ---------------------------------------------------------------------------------------------------------------
+-- p_as_of is the as_of the inbox returned (null = now). The hide time is never later than now and never earlier than a
+-- previous hide, so a team message created after what the player actually saw keeps the case visible. Nothing else on
+-- the case changes (status, updated_at, thread, guest address). A case that is not the caller's, an unknown one and a
+-- malformed id all answer the same MAZER_MAIL_CASE_NOT_FOUND. Idempotent: clearing again answers the same.
+create function mazer.mazer_mail_clear_case_v1(p_case_no text, p_as_of timestamptz default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set lock_timeout = '3s'
+volatile
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_no text;
+  v_at timestamptz := least(coalesce(p_as_of, pg_catalog.now()), pg_catalog.now());
+  v_id uuid;
+  v_hidden timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'MAZER_MAIL_SIGN_IN_REQUIRED' using errcode = '28000';
+  end if;
+  v_no := mazer.mazer_mail_norm_case_no_v1(p_case_no);
+  if v_no is null then
+    raise exception 'MAZER_MAIL_CASE_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  update mazer.mazer_mail_cases c
+  set player_hidden_at = greatest(coalesce(c.player_hidden_at, v_at), v_at)
+  where c.case_no = v_no and c.user_id = v_uid
+  returning c.id, c.player_hidden_at into v_id, v_hidden;
+  if v_id is null then
+    raise exception 'MAZER_MAIL_CASE_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  return pg_catalog.jsonb_build_object(
+    'status', 'cleared',
+    'case_no', v_no,
+    -- true when a team message newer than what the client had seen exists: the case stays in the inbox.
+    'still_visible', exists (select 1 from mazer.mazer_mail_messages t
+                             where t.case_id = v_id and t.sender = 'team' and t.created_at > v_hidden));
+end;
+$$;
+
+create function mazer.mazer_mail_clear_all_v1(p_as_of timestamptz default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set lock_timeout = '3s'
+volatile
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_at timestamptz := least(coalesce(p_as_of, pg_catalog.now()), pg_catalog.now());
+  v_n integer;
+begin
+  if v_uid is null then
+    raise exception 'MAZER_MAIL_SIGN_IN_REQUIRED' using errcode = '28000';
+  end if;
+  -- Own visible cases only, and only those with no team message newer than what the client had seen.
+  update mazer.mazer_mail_cases c
+  set player_hidden_at = greatest(coalesce(c.player_hidden_at, v_at), v_at)
+  where c.user_id = v_uid
+    and (c.player_hidden_at is null
+         or exists (select 1 from mazer.mazer_mail_messages t
+                    where t.case_id = c.id and t.sender = 'team' and t.created_at > c.player_hidden_at))
+    and not exists (select 1 from mazer.mazer_mail_messages t
+                    where t.case_id = c.id and t.sender = 'team' and t.created_at > v_at);
+  get diagnostics v_n = row_count;
+  return pg_catalog.jsonb_build_object('status', 'cleared', 'cleared', v_n);
 end;
 $$;
 
@@ -791,6 +888,10 @@ comment on function mazer.mazer_mail_summary_v1() is
   'Own Mail counts and the latest team activity time, for the unread marker. authenticated only.';
 comment on function mazer.mazer_mail_follow_up_v1(text, text, text) is
   'Player reply on an OWN case; a Replied / Resolved / Noted case goes back to Received. 10/hour and 30/24h per user, 40 messages per case. Unknown and not-yours answer the same (MAZER_MAIL_CASE_NOT_FOUND). authenticated only.';
+comment on function mazer.mazer_mail_clear_case_v1(text, timestamptz) is
+  'Signed-in player "Clear": hides ONE of the caller''s own cases from the caller''s own inbox (player_hidden_at; a hide, not a delete). A newer team message or a player reply brings it back. p_as_of = the as_of the inbox returned.';
+comment on function mazer.mazer_mail_clear_all_v1(timestamptz) is
+  'Signed-in player "Clear all": hides all of the caller''s own visible cases (a hide, not a delete). Returns {status:cleared, cleared:n}.';
 comment on function mazer.mazer_mail_owner_reply_v1(text, text, text) is
   'Owner only (service_role / table owner): team reply and/or status change (replied, resolved, noted). Closing clears the guest contact email.';
 comment on function mazer.mazer_mail_owner_scrub_v1(integer) is
@@ -806,6 +907,8 @@ revoke all on function mazer.mazer_mail_submit_case_v1(text, text, text, integer
 revoke all on function mazer.mazer_mail_inbox_v1(integer) from public, anon, authenticated, service_role;
 revoke all on function mazer.mazer_mail_summary_v1() from public, anon, authenticated, service_role;
 revoke all on function mazer.mazer_mail_follow_up_v1(text, text, text) from public, anon, authenticated, service_role;
+revoke all on function mazer.mazer_mail_clear_case_v1(text, timestamptz) from public, anon, authenticated, service_role;
+revoke all on function mazer.mazer_mail_clear_all_v1(timestamptz) from public, anon, authenticated, service_role;
 revoke all on function mazer.mazer_mail_owner_reply_v1(text, text, text) from public, anon, authenticated, service_role;
 revoke all on function mazer.mazer_mail_owner_scrub_v1(integer) from public, anon, authenticated, service_role;
 
@@ -813,6 +916,8 @@ grant execute on function mazer.mazer_mail_submit_case_v1(text, text, text, inte
 grant execute on function mazer.mazer_mail_inbox_v1(integer) to authenticated;
 grant execute on function mazer.mazer_mail_summary_v1() to authenticated;
 grant execute on function mazer.mazer_mail_follow_up_v1(text, text, text) to authenticated;
+grant execute on function mazer.mazer_mail_clear_case_v1(text, timestamptz) to authenticated;
+grant execute on function mazer.mazer_mail_clear_all_v1(timestamptz) to authenticated;
 grant execute on function mazer.mazer_mail_owner_reply_v1(text, text, text) to service_role;
 grant execute on function mazer.mazer_mail_owner_scrub_v1(integer) to service_role;
 
@@ -860,7 +965,7 @@ begin
   -- Function shape and ACL matrix: every mazer_mail_* function is DEFINER, search_path '', lock_timeout 3s, owned
   -- like the tables, never executable by public; the EXECUTE grants are exactly the contract's.
   if (select count(*) from pg_catalog.pg_proc p
-      where p.pronamespace = 'mazer'::regnamespace and p.proname like 'mazer\_mail\_%' escape '\') <> 9 then
+      where p.pronamespace = 'mazer'::regnamespace and p.proname like 'mazer\_mail\_%' escape '\') <> 11 then
     raise exception 'MAZER_MAIL_POSTIMAGE_FUNCTION_COUNT';
   end if;
   for v_fn in
@@ -876,7 +981,8 @@ begin
     if has_function_privilege('public', v_fn.oid, 'execute')
        or has_function_privilege('anon', v_fn.oid, 'execute') is distinct from (v_fn.proname = 'mazer_mail_submit_case_v1')
        or has_function_privilege('authenticated', v_fn.oid, 'execute')
-          is distinct from (v_fn.proname in ('mazer_mail_submit_case_v1', 'mazer_mail_inbox_v1', 'mazer_mail_summary_v1', 'mazer_mail_follow_up_v1'))
+          is distinct from (v_fn.proname in ('mazer_mail_submit_case_v1', 'mazer_mail_inbox_v1', 'mazer_mail_summary_v1', 'mazer_mail_follow_up_v1',
+                              'mazer_mail_clear_case_v1', 'mazer_mail_clear_all_v1'))
        or has_function_privilege('service_role', v_fn.oid, 'execute')
           is distinct from (v_fn.proname in ('mazer_mail_owner_reply_v1', 'mazer_mail_owner_scrub_v1'))
        or exists (select 1 from pg_catalog.pg_proc p, pg_catalog.aclexplode(p.proacl) a where p.oid = v_fn.oid and a.grantee = 0)

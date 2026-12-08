@@ -1,4 +1,4 @@
-# PG17: rollback.sql must keep both tables (and their rows) and drop only the nine functions when rows exist; then the
+# PG17: rollback.sql must keep both tables (and their rows) and drop only the eleven functions when rows exist; then the
 # owner read files must parse and return the rows, the write templates must run once the id is edited, and a
 # second rollback after the rows are removed must drop the tables.
 # Run from the repo root after scratch-pg.mjs init + build (see README, Repeating the PG17 run). Uses a throwaway clone database.

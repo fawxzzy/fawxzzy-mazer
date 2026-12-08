@@ -2,7 +2,7 @@
 -- wrapper screen. Edit the case id below (H-/F- + 6 characters), then run it like read-open-cases.sql.
 -- Same handling rules as read-open-cases.sql: PII and untrusted text, scratchpad only, delete the output afterwards.
 select
-  c.case_no, c.kind, c.status, c.created_at, c.closed_at, c.contact_email,
+  c.case_no, c.kind, c.status, c.created_at, c.closed_at, c.player_hidden_at, c.contact_email,
   (c.user_id is not null) as signed_in,
   m.created_at as message_at,
   m.sender,

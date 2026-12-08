@@ -1,19 +1,19 @@
-# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-08T04:12Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
-# apply.sql sha256 bc9687cf47560721b4a6ad1bbc66364f30c0a2ac06bdcd6e610fb104d691dda7
-# rollback.sql sha256 c6db019183f3a86033c8b715c4944037a010b33d3352b8d1c431963bae2f1702
-# scratch-test/pg17/check.sql sha256 d223ffcaab410b6b84a9936db40de6d8f7901d90f6c52aeac014bdbca583a77e
+# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-08T19:21Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
+# apply.sql sha256 a91866ff600ea35c4700da1d80920bcf00cd8a840ce5a5a72d523a205ea9903e
+# rollback.sql sha256 e0a43c48e537641c0c72bd9be5471ff5cb7c968ee5cacfe80a143aad33021dec
+# scratch-test/pg17/check.sql sha256 02790a3595bd6aa3f27b754bc4683776313d9ad5907bf6cb6c421c38183636f0
 # command: node scratch-test/pg17/race-test.mjs --dir <scratch dir>
 --- LOCKED: apply.sql applied to mail_race
-PASS  LOCKED trial 1: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=04:11:36.968 A_commit=04:11:38.664 B_done=04:11:38.666 B_took=1.70s exit=0/0]
-PASS  LOCKED trial 2: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=04:11:39.522 A_commit=04:11:41.212 B_done=04:11:41.215 B_took=1.69s exit=0/0]
-PASS  LOCKED trial 3: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=04:11:42.102 A_commit=04:11:43.748 B_done=04:11:43.750 B_took=1.65s exit=0/0]
-PASS  LOCKED trial 4: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=04:11:44.639 A_commit=04:11:46.320 B_done=04:11:46.323 B_took=1.68s exit=0/0]
-PASS  LOCKED trial 5: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=04:11:47.336 A_commit=04:11:48.994 B_done=04:11:48.999 B_took=1.66s exit=0/0]
+PASS  LOCKED trial 1: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=19:21:03.836 A_commit=19:21:05.510 B_done=19:21:05.513 B_took=1.68s exit=0/0]
+PASS  LOCKED trial 2: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=19:21:06.742 A_commit=19:21:08.391 B_done=19:21:08.394 B_took=1.65s exit=0/0]
+PASS  LOCKED trial 3: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=19:21:09.467 A_commit=19:21:11.133 B_done=19:21:11.136 B_took=1.67s exit=0/0]
+PASS  LOCKED trial 4: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=19:21:12.176 A_commit=19:21:13.877 B_done=19:21:13.879 B_took=1.70s exit=0/0]
+PASS  LOCKED trial 5: exactly one saved (A), B refused after A committed, pool ends at 30  [A=saved B=rate_limited guest_rows=30 B_call=19:21:14.862 A_commit=19:21:16.548 B_done=19:21:16.550 B_took=1.69s exit=0/0]
 --- MUTANT: apply-nolock-mutant.sql applied to mail_race_nolock
-PASS  MUTANT trial 1: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=04:11:51.087 A_commit=04:11:52.784 B_done=04:11:51.098 B_took=0.01s exit=0/0]
-PASS  MUTANT trial 2: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=04:11:53.753 A_commit=04:11:55.399 B_done=04:11:53.763 B_took=0.01s exit=0/0]
-PASS  MUTANT trial 3: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=04:11:56.337 A_commit=04:11:58.031 B_done=04:11:56.345 B_took=0.01s exit=0/0]
-PASS  MUTANT trial 4: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=04:11:58.874 A_commit=04:12:00.563 B_done=04:11:58.884 B_took=0.01s exit=0/0]
-PASS  MUTANT trial 5: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=04:12:01.499 A_commit=04:12:03.191 B_done=04:12:01.510 B_took=0.01s exit=0/0]
+PASS  MUTANT trial 1: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=19:21:18.823 A_commit=19:21:20.507 B_done=19:21:18.833 B_took=0.01s exit=0/0]
+PASS  MUTANT trial 2: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=19:21:21.431 A_commit=19:21:23.126 B_done=19:21:21.444 B_took=0.01s exit=0/0]
+PASS  MUTANT trial 3: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=19:21:24.185 A_commit=19:21:25.827 B_done=19:21:24.193 B_took=0.01s exit=0/0]
+PASS  MUTANT trial 4: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=19:21:26.867 A_commit=19:21:28.528 B_done=19:21:26.879 B_took=0.01s exit=0/0]
+PASS  MUTANT trial 5: without the lock both are saved and the pool over-fills to 31 (the test bites)  [A=saved B=saved guest_rows=31 B_call=19:21:29.435 A_commit=19:21:31.078 B_done=19:21:29.443 B_took=0.01s exit=0/0]
 
 RACE SUMMARY: 10 passed, 0 failed

@@ -1,7 +1,7 @@
-# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-08T04:12Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
-# apply.sql sha256 bc9687cf47560721b4a6ad1bbc66364f30c0a2ac06bdcd6e610fb104d691dda7
-# rollback.sql sha256 c6db019183f3a86033c8b715c4944037a010b33d3352b8d1c431963bae2f1702
-# scratch-test/pg17/check.sql sha256 d223ffcaab410b6b84a9936db40de6d8f7901d90f6c52aeac014bdbca583a77e
+# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-08T19:20Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
+# apply.sql sha256 a91866ff600ea35c4700da1d80920bcf00cd8a840ce5a5a72d523a205ea9903e
+# rollback.sql sha256 e0a43c48e537641c0c72bd9be5471ff5cb7c968ee5cacfe80a143aad33021dec
+# scratch-test/pg17/check.sql sha256 02790a3595bd6aa3f27b754bc4683776313d9ad5907bf6cb6c421c38183636f0
 # command: powershell -File scratch-test/pg17/rollback-with-rows.ps1 -Dir <scratch dir>
 DROP DATABASE
 NOTICE:  database "mail_rows" does not exist, skipping
@@ -42,12 +42,16 @@ CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
 COMMENT
 COMMENT
 COMMENT
 COMMENT
 COMMENT
 COMMENT
+COMMENT
+COMMENT
 REVOKE
 REVOKE
 REVOKE
@@ -57,6 +61,10 @@ REVOKE
 REVOKE
 REVOKE
 REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
 GRANT
 GRANT
 GRANT
@@ -65,13 +73,13 @@ GRANT
 GRANT
 DO
 COMMIT
-00000000-0000-0000-0000-0000000000b1|{"status": "saved", "case_no": "H-4WWZ3Q"}
-|{"status": "saved", "case_no": "F-Q9Q4PP"}
+00000000-0000-0000-0000-0000000000b1|{"status": "saved", "case_no": "H-2WTRCY"}
+|{"status": "saved", "case_no": "F-RQPP6P"}
 --- owner read file (expect 2 open rows: the signed-in one with username player_b1, the guest with email, open_total=2)
-H-<id> | help | received | <ts> | <ts> | t | player_b1 |  |  |  |  |  | 1 | keep me | 2
-F-<id> | feedback | received | <ts> | <ts> | f |  | guest.keep@example.com |  |  |  |  | 1 | guest keep | 2
+H-<id> | help | received | <ts> | <ts> | f | t | player_b1 |  |  |  |  |  | 1 | keep me | 2
+F-<id> | feedback | received | <ts> | <ts> | f | f |  | guest.keep@example.com |  |  |  |  | 1 | guest keep | 2
 --- owner intake-volume file (expect guests 1, guest limit 30, signed-in 1, total 2, total limit 90)
-1 | 30 | 1 | 2026-12-07 23:12:06.19647-05 | 1 | 2 | 90
+1 | 30 | 1 | 2026-12-08 14:20:58.938505-05 | 1 | 2 | 90
 --- owner retention-due file (expect nothing due: 0 | 0 | 0 | open guest contacts | open cases)
 0 | 0 | 0 | 1 | 2
 --- write templates with the placeholder id (expect ERROR MAZER_MAIL_CASE_NOT_FOUND), then with the real ids (close -> resolved with the guest email cleared; reply -> replied)
@@ -91,9 +99,11 @@ DROP FUNCTION
 DROP FUNCTION
 DROP FUNCTION
 DROP FUNCTION
+DROP FUNCTION
+DROP FUNCTION
 DO
 COMMIT
-psql:C:/ATLAS/tmp/worktrees/msg-dbproposal-20261208/docs/ops/sql-proposals/mazer-mail-cases-20261208/rollback.sql:57: NOTICE:  MAZER_MAIL_ROLLBACK_KEPT_TABLES cases=2 messages=3
+psql:C:/ATLAS/tmp/worktrees/msg-dbproposal-20261208/docs/ops/sql-proposals/mazer-mail-cases-20261208/rollback.sql:59: NOTICE:  MAZER_MAIL_ROLLBACK_KEPT_TABLES cases=2 messages=3
 --- after rollback (expect cases=2 messages=3 functions=0)
 cases=2|messages=3|functions=0
 --- kept tables are still closed to clients (expect f f) and RLS stays on (expect t)

@@ -4,7 +4,14 @@
 -- then the generic pack (scripts/db-scratch/run-preimage-pack.ps1 -Schemas mazer,account_private) and 91/92 right before.
 -- Every "expect" below is what apply.sql assumes; any difference = stop and re-review, do not apply.
 --   mail_tables_any_schema / mail_functions_any_schema  expect null (new objects only)
---   help_table_exists, help_fn_exists                   expect true (the live Help intake stays as it is)
+--   help_table_exists, help_fn_exists                   expect true (the live Help intake v1 stays as it is)
+--   After the Help v2 apply (mazer-help-notify-20261207, live 2026-12-08) read these as the state Mail must leave alone:
+--   help_v2_fn_exists                                   expect true (mazer_submit_help_request_v2, the live Help path)
+--   help_requests_triggers                              expect one row, the after-row notify trigger on mazer_help_requests (name and definition recorded, not changed by Mail)
+--   help_notify_functions                               expect the claim, finish, post, on-row and sweep functions (names recorded)
+--   help_requests_columns                               expect the v2 columns (ref, notify state); Mail never reads or writes them
+--   mail_cases_player_hidden_at_any_schema              expect null (the new hide column lives on a NEW table; no live table is changed)
+--   Mail adds no trigger and touches nothing above; the check after apply is that all four help_* values read back identical.
 --   server_version_num >= 130000, server_encoding UTF8  (normalize() and the unicode regex classes need them)
 --   runner_*                                            expect non-superuser postgres, not a member of supabase_auth_admin
 --   references_on_auth_users                            expect true for the runner (the foreign key to auth.users)
@@ -47,5 +54,10 @@ select jsonb_pretty(jsonb_build_object(
  'open_transactions', (select jsonb_agg(jsonb_build_object('pid', pid, 'state', state, 'xact_age_s', extract(epoch from now()-xact_start)::int, 'app', application_name)) from pg_stat_activity where xact_start is not null and pid <> pg_backend_pid() and state <> 'idle' and backend_type = 'client backend'),
  'ungranted_waits_on_auth_users', (select count(*) from pg_locks where relation = 'auth.users'::regclass and not granted),
  'auth_users_total', (select count(*) from auth.users),
+ 'help_v2_fn_exists', (select count(*) > 0 from pg_proc where pronamespace = 'mazer'::regnamespace and proname = 'mazer_submit_help_request_v2'),
+ 'help_requests_triggers', (select jsonb_agg(t.tgname || ' enabled=' || t.tgenabled::text || ' :: ' || pg_get_triggerdef(t.oid) order by t.tgname) from pg_trigger t where t.tgrelid = 'mazer.mazer_help_requests'::regclass and not t.tgisinternal),
+ 'help_notify_functions', (select jsonb_agg(p.oid::regprocedure::text || ' md5=' || md5(p.prosrc) order by p.proname) from pg_proc p where p.pronamespace = 'mazer'::regnamespace and p.proname like 'mazer%help%'),
+ 'help_requests_columns', (select jsonb_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod) order by a.attnum) from pg_attribute a where a.attrelid = 'mazer.mazer_help_requests'::regclass and a.attnum > 0 and not a.attisdropped),
+ 'mail_cases_player_hidden_at_any_schema', (select jsonb_agg(c.relname) from pg_attribute a join pg_class c on c.oid = a.attrelid where a.attname = 'player_hidden_at'),
  'help_rows_total', (select count(*) from mazer.mazer_help_requests)
 )) as preimage;

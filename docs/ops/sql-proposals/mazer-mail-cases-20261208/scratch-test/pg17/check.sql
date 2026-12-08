@@ -87,6 +87,27 @@ begin
     if sqlerrm <> 'MAZER_MAIL_CASE_NOT_FOUND' then raise exception 'CHECK_FAILED foreign follow-up message %', sqlerrm; end if;
   end;
 
+  -- player Clear: another player cannot clear it (same error as unknown); Clear all hides own cases only
+  begin
+    perform mazer.mazer_mail_clear_case_v1(v_no);
+    raise exception 'CHECK_FAILED foreign clear accepted';
+  exception when sqlstate 'P0002' then
+    if sqlerrm <> 'MAZER_MAIL_CASE_NOT_FOUND' then raise exception 'CHECK_FAILED foreign clear message %', sqlerrm; end if;
+  end;
+  r := mazer.mazer_mail_clear_all_v1();
+  if (r->>'cleared')::int <> 0 then raise exception 'CHECK_FAILED other player clear all touched rows: %', r; end if;
+  perform set_config('request.jwt.claim.sub', v_b1::text, false);
+  r := mazer.mazer_mail_clear_all_v1();
+  if r->>'status' is distinct from 'cleared' or (r->>'cleared')::int <> 3 then raise exception 'CHECK_FAILED clear all: %', r; end if;
+  r := mazer.mazer_mail_inbox_v1(20);
+  if jsonb_array_length(r->'cases') <> 0 or r->>'as_of' is null then raise exception 'CHECK_FAILED inbox after clear all: %', r; end if;
+  r := mazer.mazer_mail_summary_v1();
+  if (r->>'case_count')::int <> 0 then raise exception 'CHECK_FAILED summary after clear all: %', r; end if;
+  select count(*) into n from mazer.mazer_mail_cases where user_id = v_b1 and player_hidden_at is not null;
+  if n <> 3 then raise exception 'CHECK_FAILED hide did not keep the rows: %', n; end if;
+  r := mazer.mazer_mail_clear_all_v1();
+  if (r->>'cleared')::int <> 0 then raise exception 'CHECK_FAILED clear all not idempotent: %', r; end if;
+
   -- owner resolves; the player's follow-up reopens the case; a guest case loses its one-time email on resolve
   r := mazer.mazer_mail_owner_reply_v1(v_no, 'Thanks, noted.', 'noted');
   if r->>'status' is distinct from 'noted' then raise exception 'CHECK_FAILED owner noted: %', r; end if;
@@ -97,6 +118,9 @@ begin
   if r->>'status' is distinct from 'saved' or r->>'case_status' <> 'received' or r->>'reopened' <> 'true' then raise exception 'CHECK_FAILED follow-up reopen: %', r; end if;
   select count(*) into n from mazer.mazer_mail_cases where case_no = v_no and status = 'received' and closed_at is null;
   if n <> 1 then raise exception 'CHECK_FAILED reopened row'; end if;
+  -- the team message and the reply brought exactly this one case back; the other two stay cleared
+  r := mazer.mazer_mail_inbox_v1(20);
+  if jsonb_array_length(r->'cases') <> 1 or r->'cases'->0->>'case_no' <> v_no then raise exception 'CHECK_FAILED cleared case did not come back / others did: %', r; end if;
   perform set_config('request.jwt.claim.sub', '', false);
   select c.case_no into v_no from mazer.mazer_mail_cases c where c.contact_email = 'Guest@Example.COM';
   r := mazer.mazer_mail_owner_reply_v1(v_no, null, 'resolved');
@@ -153,7 +177,7 @@ begin
       raise exception 'CHECK_FAILED RLS shape on %', t;
     end if;
   end loop;
-  if (select count(*) from pg_proc p where p.pronamespace = 'mazer'::regnamespace and p.proname like 'mazer\_mail\_%') <> 9
+  if (select count(*) from pg_proc p where p.pronamespace = 'mazer'::regnamespace and p.proname like 'mazer\_mail\_%') <> 11
      or exists (select 1 from pg_proc p where p.pronamespace = 'mazer'::regnamespace and p.proname like 'mazer\_mail\_%'
                   and (not p.prosecdef or p.proconfig is null or not (p.proconfig @> array['search_path=""', 'lock_timeout=3s'])
                        or has_function_privilege('public', p.oid, 'execute'))) then
@@ -166,7 +190,9 @@ begin
   end if;
   if has_function_privilege('anon', 'mazer.mazer_mail_inbox_v1(integer)', 'execute') or not has_function_privilege('authenticated', 'mazer.mazer_mail_inbox_v1(integer)', 'execute')
      or has_function_privilege('anon', 'mazer.mazer_mail_summary_v1()', 'execute') or not has_function_privilege('authenticated', 'mazer.mazer_mail_summary_v1()', 'execute')
-     or has_function_privilege('anon', 'mazer.mazer_mail_follow_up_v1(text,text,text)', 'execute') or not has_function_privilege('authenticated', 'mazer.mazer_mail_follow_up_v1(text,text,text)', 'execute') then
+     or has_function_privilege('anon', 'mazer.mazer_mail_follow_up_v1(text,text,text)', 'execute') or not has_function_privilege('authenticated', 'mazer.mazer_mail_follow_up_v1(text,text,text)', 'execute')
+     or has_function_privilege('anon', 'mazer.mazer_mail_clear_case_v1(text,timestamptz)', 'execute') or not has_function_privilege('authenticated', 'mazer.mazer_mail_clear_case_v1(text,timestamptz)', 'execute') or has_function_privilege('service_role', 'mazer.mazer_mail_clear_case_v1(text,timestamptz)', 'execute')
+     or has_function_privilege('anon', 'mazer.mazer_mail_clear_all_v1(timestamptz)', 'execute') or not has_function_privilege('authenticated', 'mazer.mazer_mail_clear_all_v1(timestamptz)', 'execute') or has_function_privilege('service_role', 'mazer.mazer_mail_clear_all_v1(timestamptz)', 'execute') then
     raise exception 'CHECK_FAILED player-function ACL';
   end if;
   if has_function_privilege('anon', 'mazer.mazer_mail_owner_reply_v1(text,text,text)', 'execute') or has_function_privilege('authenticated', 'mazer.mazer_mail_owner_reply_v1(text,text,text)', 'execute')
