@@ -71,10 +71,15 @@
   text-transform: uppercase;
 }
 
-/* The title look is the shared .mazer-sheet-title (primitives.css); this only trims its margin. */
-.mazer-help__title {
+/*
+ * The title look is the shared .mazer-sheet-title (primitives.css). Here it also sits flush left under the kicker: the
+ * shared look centres, which indents the title inside this header (it shares its row with Close, so its box is narrower
+ * than the sheet). The title copy stays short enough for one line at 320 px wide (tests/ui/help-layout-source.test.ts).
+ */
+.mazer-help__heading .mazer-help__title {
   margin: 0;
   min-width: 0;
+  text-align: left;
 }
 
 .mazer-help__close {
@@ -159,7 +164,11 @@
   font: 400 0.75rem/1.25 var(--mazer-token-font-ui);
 }
 
-/* 2B: topic chips on top of the form (optional; tap the chosen one again to clear it). */
+/*
+ * 2B: topic chips on top of the form (optional; tap the chosen one again to clear it). A chip grows to share the row but
+ * never shrinks below its own word: equal fixed shares (flex 1 1 0, min-width 0) cut "Question" off at 360 px wide and
+ * below. When the four no longer fit on one row (320 px, or large text) the row wraps and the last chip fills its row.
+ */
 .mazer-help__chips {
   display: flex;
   flex-wrap: wrap;
@@ -174,11 +183,11 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--mazer-neon-accent) 55%, transparent);
   color: var(--mazer-token-color-text-muted);
   cursor: pointer;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   font: 600 0.875rem/1 var(--mazer-token-font-ui);
   min-height: var(--mazer-token-touch-target-min, 44px);
-  min-width: 0;
   padding: 0 var(--mazer-token-spacing-8, 8px);
+  white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
 }
 
