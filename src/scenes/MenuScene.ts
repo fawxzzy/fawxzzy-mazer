@@ -2296,6 +2296,8 @@ export class MenuScene extends Phaser.Scene {
   private playerSpawnBurstGraphics!: Phaser.GameObjects.Graphics;
   // The one spawn/outbound laser (edgeMarkers.ts drawSpawnLaser).
   private spawnLaserGraphics!: Phaser.GameObjects.Graphics;
+  // The icon-reveal beams (mazeIconReveal.ts) have their own layer so the spawn-beam layer keeps exactly the 8 spawn beams + poof.
+  private iconRevealGraphics!: Phaser.GameObjects.Graphics;
   // The eight edge diamonds: lowest depth in boardZoomContainer (see drawLegacyEdgeMarkers).
   private edgeMarkerGraphics!: Phaser.GameObjects.Graphics;
   private uiTexts: Phaser.GameObjects.Text[] = [];
@@ -2668,6 +2670,7 @@ export class MenuScene extends Phaser.Scene {
     armLegacyFirstTimeHost(this);
     this.playerSpawnBurstGraphics = this.add.graphics();
     this.spawnLaserGraphics = this.add.graphics();
+    this.iconRevealGraphics = this.add.graphics();
     this.uiTransitionGhost = new UiTransitionGhost(this, 'mazer-ui-transition-ghost', LEGACY_PLAYER_MESSAGE_TOAST_DEPTH - 1);
     // MAZER-MOTION-011: after update (every rebuildUi path has run) so freshly built objects never show one frame at rest.
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.applyUiEntrance, this);
@@ -9480,7 +9483,7 @@ export class MenuScene extends Phaser.Scene {
   // Icon-reveal beams, kept out of the spawn-laser method (its station use is pinned by a test).
   private drawIconRevealEffects(mazeLeft: number, mazeTop: number, tileSize: number, colour: number): ReadonlySet<number> {
     return this.iconReveal.drawEffects(
-      this.spawnLaserGraphics, this.resolveLegacyEdgeStations(), mazeLeft, mazeTop, tileSize,
+      this.iconRevealGraphics, this.resolveLegacyEdgeStations(), mazeLeft, mazeTop, tileSize,
       this.boardZoomContainer, this.resolveBoardTileBackingScale(), colour
     );
   }
@@ -9508,6 +9511,7 @@ export class MenuScene extends Phaser.Scene {
     spawnBurst: ReturnType<typeof this.resolveLegacyPlayerSpawnBurstState>
   ): void {
     let firingIds: ReadonlySet<number> = new Set<number>();
+    let iconBeamsFiring = false;
     // Resolved first: the beams attach to each diamond's CURRENT orbit position (MAZER-VIS-061, resolveEdgeBeams spinRad).
     const ring = this.resolveLegacyEdgeRing(time, spawnBurst);
     if (!this.prefersLegacyReducedMotion() && this.overlay === 'none') {
@@ -9545,19 +9549,17 @@ export class MenuScene extends Phaser.Scene {
           stations: this.resolveLegacyEdgeStations()
         }).firingIds;
       }
-      // The icon beams (mazeIconReveal.ts), after the player's own spawn beams.
+      // The icon beams (mazeIconReveal.ts) draw on their own layer, after the player's own spawn beams.
       if (this.iconReveal.effectsActive) {
-        const iconFiring = this.drawIconRevealEffects(mazeLeft, mazeTop, mazeTileSize, playerColour);
-        if (iconFiring.size > 0) {
-          firingIds = new Set<number>([...firingIds, ...iconFiring]);
-        }
+        iconBeamsFiring = this.drawIconRevealEffects(mazeLeft, mazeTop, mazeTileSize, playerColour).size > 0;
       }
     }
     // The diamonds lighting + spin are derived from the intro / outro
     // timelines, so the markers redraw on EVERY frame while a lifecycle is
     // active and once more when it ends (the final frame clears the lighting:
     // no stale lit frames survive into play).
-    const firing = firingIds.size > 0;
+    // edgeBeamFiringIds stays the spawn/departure beams only; an icon beam only keeps the marker redraw going.
+    const firing = firingIds.size > 0 || iconBeamsFiring;
     this.edgeBeamFiringIds = firingIds;
     const ringActive = ring.lifecycle !== null;
     this.edgeRing = ring;
@@ -9683,6 +9685,7 @@ export class MenuScene extends Phaser.Scene {
     this.goalBeaconGraphics.clear();
     this.playerSpawnBurstGraphics.clear();
     this.spawnLaserGraphics.clear();
+    this.iconRevealGraphics.clear();
     // Same "hidden by default, shown only if actually redrawn this frame"
     // convention as trailCanvasImage (see drawLegacyContinuousPlayTrail) --
     // fillLegacyPlayerMarkerTile (the only thing that draws into this image)
