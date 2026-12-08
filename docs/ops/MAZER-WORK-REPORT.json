@@ -3,21 +3,21 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-08T03:58:26.000Z",
+    "registryUpdatedAt": "2026-12-08T04:10:34.000Z",
     "boardSync": {
-      "at": "2026-12-08T03:58:26.000Z",
-      "appliedEventCount": 603,
-      "lastEventId": "0592326b19a5"
+      "at": "2026-12-08T04:10:34.000Z",
+      "appliedEventCount": 606,
+      "lastEventId": "9216084e77b4"
     }
   },
   "counters": {
-    "total": 356,
-    "open": 138,
+    "total": 357,
+    "open": 139,
     "completed": 194,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 79,
+      "in-review": 80,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
@@ -3167,7 +3167,7 @@
       "title": "Keep bleed gates alive past level 140",
       "status": "review",
       "priority": "medium",
-      "prs": "#693",
+      "prs": "#693, #773",
       "note": ""
     },
     {
@@ -3528,6 +3528,14 @@
       "status": "review",
       "priority": "low",
       "prs": "#708",
+      "note": ""
+    },
+    {
+      "id": "MAZER-VIS-069",
+      "title": "Locked end tile is a padlock, no ring, no ping, no turning",
+      "status": "review",
+      "priority": "low",
+      "prs": "#777",
       "note": ""
     }
   ],
@@ -5374,6 +5382,10 @@
     },
     "MAZER-MSG-007": {
       "bucket": "unclassified",
+      "sub": null
+    },
+    "MAZER-VIS-069": {
+      "bucket": "in-review",
       "sub": null
     }
   }
