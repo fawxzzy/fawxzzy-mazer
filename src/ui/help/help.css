@@ -210,18 +210,6 @@
   margin: 0;
 }
 
-/* 4B: what rides along, one quiet line above Send. */
-.mazer-help__attached {
-  color: var(--mazer-token-color-text-muted);
-  font: 400 0.75rem/1.4 var(--mazer-token-font-ui);
-  margin: 0;
-}
-
-.mazer-help__attached-lede {
-  color: color-mix(in srgb, var(--mazer-neon-accent) 70%, var(--mazer-token-color-text-muted));
-  font-weight: 600;
-}
-
 /* 3B: the receipt, a card with the success rim (the same accent as the kit's success banner). */
 .mazer-help__receipt {
   --mazer-help-receipt-accent: var(--mazer-token-color-semantic-energy);
@@ -233,6 +221,8 @@
     inset 0 0 14px color-mix(in srgb, var(--mazer-help-receipt-accent) 10%, transparent);
   display: grid;
   gap: var(--mazer-token-spacing-12, 12px);
+  /* One column that can shrink: an auto track grew to the reference row's width and pushed Copy out of the card at 360 px and below. */
+  grid-template-columns: minmax(0, 1fr);
   padding: var(--mazer-token-spacing-16, 16px);
 }
 
@@ -261,6 +251,8 @@
 .mazer-help__receipt-ref {
   align-items: center;
   display: flex;
+  /* Label, code and Copy are about 290 px wide; the card holds 216 px at 320 px wide, so Copy drops to its own line there. */
+  flex-wrap: wrap;
   gap: var(--mazer-token-spacing-8, 8px);
 }
 

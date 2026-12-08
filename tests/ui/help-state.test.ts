@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   normalizeHelpSendContext,
   readHelpDeviceContext,
-  resolveHelpAttachedParts,
   resolveHelpPlatform,
   resolveHelpStandalone,
   resolveHelpViewport,
@@ -24,7 +23,6 @@ import {
   copyHelpRef,
   createHelpDraft,
   formatHelpRetryWait,
-  isHelpEmailValid,
   normalizeHelpRef,
   reduceHelpDraft,
   resolveHelpFaqRows,
@@ -49,7 +47,6 @@ const run = (events: readonly HelpEvent[], from: HelpDraft = createHelpDraft()):
 );
 const filled = (): HelpDraft => run([
   { type: 'open-form' },
-  { type: 'email', email: '  player@example.com ' },
   { type: 'message', message: '  The star will not open.  ' }
 ]);
 const sending = (): HelpDraft => reduceHelpDraft(filled(), { type: 'submit' });
@@ -79,12 +76,10 @@ const CONTEXT: HelpSendContext = Object.freeze({
 });
 
 describe('help draft reducer', () => {
-  it('starts on the Help home with nothing pre-filled; a guest is asked for an email, a signed-in player is not', () => {
+  it('starts on the Help home with nothing pre-filled and no email field in the draft (2026-12-08: no email box)', () => {
     const guest = createHelpDraft();
-    expect(guest).toEqual({
-      askEmail: true, category: null, email: '', message: '', notice: null, phase: 'editing', ref: null, replyTo: null, signedIn: false, view: 'answers'
-    });
-    expect(createHelpDraft({ signedIn: true })).toMatchObject({ askEmail: false, email: '', signedIn: true });
+    expect(guest).toEqual({ category: null, message: '', notice: null, phase: 'editing', ref: null, signedIn: false, view: 'answers' });
+    expect(createHelpDraft({ signedIn: true })).toMatchObject({ signedIn: true });
     expect(canSendHelp(guest)).toBe(false);
     expect(reduceHelpDraft(guest, { type: 'open-form' }).view).toBe('form');
   });
@@ -116,38 +111,32 @@ describe('help draft reducer', () => {
   });
 
   it('Send stays off until the message has text (whitespace does not count)', () => {
-    const open = run([{ type: 'open-form' }, { type: 'email', email: 'a@b.co' }]);
+    const open = run([{ type: 'open-form' }]);
     expect(canSendHelp(open)).toBe(false);
     expect(canSendHelp(reduceHelpDraft(open, { type: 'message', message: '   ' }))).toBe(false);
     expect(canSendHelp(reduceHelpDraft(open, { type: 'message', message: 'hi' }))).toBe(true);
     expect(reduceHelpDraft(open, { type: 'submit' })).toBe(open);
   });
 
-  it('a guest with a bad email never reaches sending: it shows the email notice and keeps both fields', () => {
-    const draft = run([{ type: 'open-form' }, { type: 'email', email: 'not an email' }, { type: 'message', message: 'hi' }]);
-    const after = reduceHelpDraft(draft, { type: 'submit' });
-    expect(after.phase).toBe('editing');
-    expect(after.email).toBe('not an email');
-    expect(after.message).toBe('hi');
-    expect(after.notice).toEqual({ contact: false, message: HELP_COPY.badEmail, retry: false, tone: 'info' });
-  });
-
-  it('a signed-in player sends with no email typed (the server uses the account email)', () => {
-    const draft = signedInSending();
-    expect(draft.phase).toBe('sending');
+  it('there is no email event or email check: Send needs only the message, and the payload never carries an address', () => {
+    const draft = run([{ type: 'open-form' }, { type: 'message', message: 'hi' }]);
+    expect(reduceHelpDraft(draft, { type: 'submit' }).phase).toBe('sending');
+    expect(Object.keys(draft).sort()).toEqual(['category', 'message', 'notice', 'phase', 'ref', 'signedIn', 'view']);
+    // Guest or signed in, p_email is null: the server reads the account email (a signed-out caller is refused there).
     expect(buildHelpPayload(draft, CONTEXT).p_email).toBeNull();
+    expect(buildHelpPayload(signedInSending(), CONTEXT).p_email).toBeNull();
   });
 
-  it('a signed-in bad_email (the account email is unusable) shows the email box with its own notice and keeps the message', () => {
+  it('bad_email (the account email cannot be used) keeps the message, shows Contact us, and gives no text box', () => {
     const after = reduceHelpDraft(signedInSending(), { type: 'result', result: { status: 'bad_email' } });
-    expect(after).toMatchObject({ askEmail: true, message: 'The star will not open.', phase: 'editing', signedIn: true });
-    expect(after.notice?.message).toBe(HELP_COPY.accountEmailUnusable);
+    expect(after).toMatchObject({ message: 'The star will not open.', phase: 'editing', signedIn: true });
+    expect(after.notice).toEqual({ contact: true, message: HELP_COPY.accountEmailUnusable, retry: false, tone: 'info' });
     const model = resolveHelpViewModel(after);
-    expect(model.emailShown).toBe(true);
-    expect(model.replyingLine).toBeNull();
-    // Now an address is required, like a guest.
-    expect(reduceHelpDraft(after, { type: 'submit' }).phase).toBe('editing');
-    expect(run([{ type: 'email', email: 'me@x.co' }, { type: 'submit' }], after).phase).toBe('sending');
+    expect(model.contactFallback).toEqual({ email: HELP_CONTACT_EMAIL, href: HELP_CONTACT_HREF, lede: HELP_COPY.contactFallbackLede });
+    expect(model).not.toHaveProperty('emailShown');
+    // The message is still there, so Send works again at once.
+    expect(canSendHelp(after)).toBe(true);
+    expect(reduceHelpDraft(after, { type: 'submit' }).phase).toBe('sending');
   });
 
   it('caps the message at the server cap (2000 characters, counted as code points)', () => {
@@ -162,7 +151,6 @@ describe('help draft reducer', () => {
     const draft = sending();
     expect(draft.phase).toBe('sending');
     expect(reduceHelpDraft(draft, { type: 'back' })).toBe(draft);
-    expect(reduceHelpDraft(draft, { type: 'email', email: 'x@y.zz' })).toBe(draft);
     expect(reduceHelpDraft(draft, { type: 'message', message: 'other' })).toBe(draft);
     expect(reduceHelpDraft(draft, { type: 'submit' })).toBe(draft);
     expect(resolveHelpViewModel(draft)).toMatchObject({ fieldsDisabled: true, sendDisabled: true, sendLabel: HELP_COPY.sending });
@@ -176,13 +164,13 @@ describe('help draft reducer', () => {
     expect(resolveHelpViewModel(result({ status: 'bad_email' })).sendLabel).toBe(HELP_COPY.send);
   });
 
-  it('saved: the reference comes from the RPC answer, both fields clear, and no green banner shows (the receipt does)', () => {
+  it('saved: the reference comes from the RPC answer, the message clears, and no green banner shows (the receipt does)', () => {
     const sent = reduceHelpDraft(sending(), { type: 'result', result: { ref: 'MZ-4K7P2X', status: 'saved' } });
-    expect(sent).toMatchObject({ email: '', message: '', notice: null, phase: 'sent', ref: 'MZ-4K7P2X', replyTo: 'player@example.com' });
+    expect(sent).toMatchObject({ message: '', notice: null, phase: 'sent', ref: 'MZ-4K7P2X' });
     const model = resolveHelpViewModel(sent);
     expect(model.formHidden).toBe(true);
     expect(model.notice).toBeNull();
-    expect(model.receipt).toEqual({ line: 'We reply to player@example.com. Quote the reference if you write again.', ref: 'MZ-4K7P2X' });
+    expect(model.receipt).toEqual({ line: 'We reply to your account email. Quote the reference if you write again.', ref: 'MZ-4K7P2X' });
     expect(model.secondaryLabel).toBe(HELP_COPY.done);
     // Back from the receipt (the old path) starts clean, keeping who is signed in.
     expect(reduceHelpDraft(sent, { type: 'back' })).toEqual(createHelpDraft());
@@ -192,7 +180,7 @@ describe('help draft reducer', () => {
     for (const ref of [null, 'MZ-0O1IL0', 'bogus']) {
       const sent = reduceHelpDraft(sending(), { type: 'result', result: { ref, status: 'saved' } });
       expect(sent.ref, String(ref)).toBeNull();
-      expect(resolveHelpViewModel(sent).receipt, String(ref)).toEqual({ line: 'We reply to player@example.com.', ref: null });
+      expect(resolveHelpViewModel(sent).receipt, String(ref)).toEqual({ line: 'We reply to your account email.', ref: null });
     }
   });
 
@@ -202,11 +190,10 @@ describe('help draft reducer', () => {
     expect(reduceHelpDraft(sent, { type: 'back' })).toEqual(createHelpDraft({ signedIn: true }));
   });
 
-  it('every failure keeps the email, the message and the topic, so a retry loses nothing', () => {
+  it('every failure keeps the message and the topic, so a retry loses nothing', () => {
     for (const result of ALL_RESULTS.filter((r) => r.status !== 'saved')) {
       const after = reduceHelpDraft(sending(), { type: 'result', result });
       expect(after.phase, result.status).toBe('editing');
-      expect(after.email, result.status).toBe('  player@example.com ');
       expect(after.message, result.status).toBe('  The star will not open.  ');
       expect(after.ref, result.status).toBeNull();
     }
@@ -215,7 +202,7 @@ describe('help draft reducer', () => {
   it('Back keeps what was typed (an accidental Back loses nothing) and clears the notice', () => {
     const failed = reduceHelpDraft(sending(), { type: 'result', result: { status: 'failed' } });
     const back = reduceHelpDraft(failed, { type: 'back' });
-    expect(back).toMatchObject({ email: '  player@example.com ', message: '  The star will not open.  ', notice: null, view: 'answers' });
+    expect(back).toMatchObject({ message: '  The star will not open.  ', notice: null, view: 'answers' });
     expect(reduceHelpDraft(back, { type: 'open-form', category: 'idea' })).toMatchObject({ category: 'idea', message: '  The star will not open.  ' });
   });
 
@@ -246,10 +233,11 @@ describe('help notices', () => {
     expect(HELP_CONTACT_HREF).toBe('mailto:fawxzzy@gmail.com');
   });
 
-  it('failed offers Try again plus the address; offline offers Try again only; field errors offer neither', () => {
+  it('failed offers Try again plus the address; offline offers Try again only; an unusable account email offers the address only; message errors offer neither', () => {
     expect(resolveHelpResultNotice({ status: 'failed' })).toMatchObject({ contact: true, retry: true });
     expect(resolveHelpResultNotice({ status: 'offline' })).toMatchObject({ contact: false, retry: true });
-    for (const status of ['bad_email', 'message_empty', 'message_too_long'] as const) {
+    expect(resolveHelpResultNotice({ status: 'bad_email' })).toMatchObject({ contact: true, retry: false });
+    for (const status of ['message_empty', 'message_too_long'] as const) {
       expect(resolveHelpResultNotice({ status }), status).toMatchObject({ contact: false, retry: false });
     }
   });
@@ -274,15 +262,7 @@ describe('help notices', () => {
   });
 });
 
-describe('help email check, reference and payload', () => {
-  it('matches the server rule: one @, a dotted domain, no spaces, 3..254 characters after trimming', () => {
-    expect(isHelpEmailValid('a@b.co')).toBe(true);
-    expect(isHelpEmailValid('  a@b.co  ')).toBe(true);
-    for (const bad of ['', 'a@b', 'a b@c.de', 'a@@b.co', '@b.co', 'a@.co x', `${'x'.repeat(250)}@b.co`]) {
-      expect(isHelpEmailValid(bad), bad).toBe(false);
-    }
-  });
-
+describe('help reference and payload', () => {
   it('a reference is "MZ-" plus six characters from the no-0/O/1/I/L alphabet, exactly as the server sends it', () => {
     expect(normalizeHelpRef('MZ-4K7P2X')).toBe('MZ-4K7P2X');
     for (const bad of ['mz-4k7p2x', 'MZ-4K7P2', 'MZ-4K7P2XX', 'MZ-0K7P2X', 'MZ-IK7P2X', 'MZ-LK7P2X', 'MZ-OK7P2X', ' MZ-4K7P2X', 42, null, undefined]) {
@@ -295,7 +275,7 @@ describe('help email check, reference and payload', () => {
     expect(payload).toEqual({
       p_build_id: 'abc1234',
       p_category: 'bug',
-      p_email: 'player@example.com',
+      p_email: null,
       p_game_mode: 'endless',
       p_message: 'The star will not open.',
       p_platform: 'ios',
@@ -303,13 +283,13 @@ describe('help email check, reference and payload', () => {
       p_standalone: true,
       p_viewport: '390x844'
     });
-    expect(buildHelpPayload({ category: null, email: '   ', message: 'x' }, {})).toEqual({
+    expect(buildHelpPayload({ category: null, message: 'x' }, {})).toEqual({
       p_build_id: null, p_category: null, p_email: null, p_game_mode: null, p_message: 'x', p_platform: null, p_player_level: null, p_standalone: null, p_viewport: null
     });
   });
 });
 
-describe('help send context (what rides along, pick 4B)', () => {
+describe('help send context (what rides along, pick 4B; no longer listed on the form since 2026-12-08)', () => {
   it('names the platform with one of the four contract values (iPadOS reports a touch Mac)', () => {
     expect(resolveHelpPlatform({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' })).toBe('ios');
     expect(resolveHelpPlatform({ maxTouchPoints: 5, platform: 'MacIntel', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' })).toBe('ios');
@@ -351,20 +331,17 @@ describe('help send context (what rides along, pick 4B)', () => {
     expect(normalizeHelpSendContext({ playerLevel: 1_000_001 }).playerLevel).toBeNull();
   });
 
-  it('the line names exactly the fields sent, in plain words, with the game mode; null fields are left out', () => {
-    expect(resolveHelpAttachedParts(CONTEXT)).toEqual(['Level 12', 'Endless', 'iPhone or iPad', 'installed app', 'screen 390×844', 'version abc1234']);
-    expect(resolveHelpAttachedParts(CONTEXT, { signedIn: true })[0]).toBe('your account');
-    expect(resolveHelpAttachedParts({ ...CONTEXT, platform: 'desktop', standalone: false })).toContain('browser tab');
-    expect(resolveHelpAttachedParts({ ...CONTEXT, platform: 'desktop' })).toContain('computer');
-    expect(resolveHelpAttachedParts(normalizeHelpSendContext({}))).toEqual([]);
-    const words = resolveHelpAttachedParts(normalizeHelpSendContext({ ...CONTEXT, gameMode: 'menu' })).join(' ');
-    expect(words).not.toMatch(/menu/i);
-    // One part per payload field that is not null: the wording and the send can never drift apart.
-    const payload = buildHelpPayload({ category: null, email: '', message: 'x' }, CONTEXT);
-    const sentContextFields = ['p_build_id', 'p_game_mode', 'p_platform', 'p_player_level', 'p_standalone', 'p_viewport'] as const;
-    expect(resolveHelpAttachedParts(CONTEXT)).toHaveLength(sentContextFields.filter((key) => payload[key] !== null).length);
+  it('the payload carries exactly the normalized context fields, and no sent-with line exists on the form', () => {
+    const payload = buildHelpPayload({ category: null, message: 'x' }, CONTEXT);
+    expect(payload).toMatchObject({
+      p_build_id: 'abc1234', p_game_mode: 'endless', p_platform: 'ios', p_player_level: 12, p_standalone: true, p_viewport: '390x844'
+    });
+    // A "menu" mode is dropped before it is sent, so the server never receives a screen state as the mode.
+    expect(buildHelpPayload({ category: null, message: 'x' }, normalizeHelpSendContext({ ...CONTEXT, gameMode: 'menu' })).p_game_mode).toBeNull();
     const helpContextSource = read('src/ui/help/helpContext.ts');
     expect(helpContextSource).not.toMatch(/deviceId|device_id|ipAddress|ip_address|localStorage|fingerprint/);
+    expect(helpContextSource).not.toMatch(/resolveHelpAttachedParts|Sent with your message/);
+    expect(JSON.stringify(HELP_COPY)).not.toMatch(/Sent with your message/);
   });
 });
 
@@ -374,10 +351,22 @@ describe('help view model', () => {
     expect(resolveHelpViewModel(filled()).title).toBe(HELP_COPY.formTitle);
   });
 
-  it('email: shown for a guest, hidden for a signed-in player (who sees the account line instead)', () => {
-    expect(resolveHelpViewModel(filled())).toMatchObject({ emailShown: true, replyingLine: null });
+  it('no email box for anyone: the form shows the account line instead, signed in or not', () => {
     const signedIn = run([{ type: 'open-form' }], createHelpDraft({ signedIn: true }));
-    expect(resolveHelpViewModel(signedIn)).toMatchObject({ emailShown: false, replyingLine: "We'll reply to your account email." });
+    for (const model of [resolveHelpViewModel(filled()), resolveHelpViewModel(signedIn)]) {
+      expect(model.replyingLine).toBe("We'll reply to your account email.");
+      expect(model).not.toHaveProperty('emailShown');
+    }
+  });
+
+  it('the reply line is withdrawn while the notice says the account email cannot be used', () => {
+    const unusable = reduceHelpDraft(sending(), { type: 'result', result: { status: 'bad_email' } });
+    expect(unusable.notice?.message).toBe(HELP_COPY.accountEmailUnusable);
+    expect(resolveHelpViewModel(unusable).replyingLine).toBeNull();
+    expect(resolveHelpViewModel(unusable).contactFallback).not.toBeNull();
+    const failed = reduceHelpDraft(sending(), { type: 'result', result: { status: 'failed' } });
+    expect(resolveHelpViewModel(failed).replyingLine).toBe(HELP_COPY.replyingToAccount);
+    expect(resolveHelpViewModel(reduceHelpDraft(unusable, { type: 'message', message: 'more text' })).replyingLine).toBe(HELP_COPY.replyingToAccount);
   });
 
   it('the shard answer shows only while shards can appear', () => {
@@ -468,15 +457,16 @@ class FakeElement {
 const fakeDocument = (): Document => ({ createElement: (tag: string) => new FakeElement(tag.toUpperCase()) }) as unknown as Document;
 const flushPromises = async (): Promise<void> => { for (let i = 0; i < 5; i += 1) await Promise.resolve(); };
 
-describe('help popup (fake document): tiles, chips, email, receipt Copy and Done', () => {
+describe('help popup (fake document): tiles, chips, no email box, receipt Copy and Done', () => {
   const mount = (options: Parameters<typeof createHelpPopup>[0]) => {
     const popup = createHelpPopup(options, fakeDocument());
     return { popup, root: popup.root as unknown as FakeElement };
   };
+  const hasClass = (root: FakeElement, className: string): boolean => root.all().some((node) => node.className.split(/\s+/).includes(className));
 
   it('a tile opens the form tagged with its topic and the pressed chip follows; the sent payload carries it', () => {
     const onSubmit = vi.fn();
-    const { popup, root } = mount({ context: () => CONTEXT, onSubmit, signedIn: true });
+    const { popup, root } = mount({ onSubmit, signedIn: true });
     const tiles = root.all().filter((node) => node.className === 'mazer-help__topic');
     expect(tiles.map((tile) => tile.dataset.topic)).toEqual(['bug', 'question', 'idea', 'other']);
     tiles[2]!.click();
@@ -485,10 +475,11 @@ describe('help popup (fake document): tiles, chips, email, receipt Copy and Done
     expect(chips.map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
     chips[0]!.click();
     expect(chips.map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
-    // Signed in: no email box, the account line instead, and the attached line names the account first.
-    expect(root.find('mazer-help__email').shown()).toBe(false);
+    // No email box and no sent-with line (2026-12-08); only the account line sits under the message.
+    expect(hasClass(root, 'mazer-help__email')).toBe(false);
+    expect(hasClass(root, 'mazer-help__attached')).toBe(false);
+    expect(hasClass(root, 'mazer-help__attached-values')).toBe(false);
     expect(root.find('mazer-help__replying').textContent).toBe("We'll reply to your account email.");
-    expect(root.find('mazer-help__attached-values').textContent).toBe('your account · Level 12 · Endless · iPhone or iPad · installed app · screen 390×844 · version abc1234');
     const textarea = root.find('mazer-help__textarea');
     textarea.value = 'hi';
     textarea.fire('input');
@@ -497,18 +488,32 @@ describe('help popup (fake document): tiles, chips, email, receipt Copy and Done
     expect(buildHelpPayload(onSubmit.mock.calls[0]![0] as HelpDraft, CONTEXT)).toMatchObject({ p_category: 'bug', p_email: null });
   });
 
-  it('a guest sees the email box and no account line', () => {
-    const { popup, root } = mount({ context: () => CONTEXT });
+  it('a guest sees the same form: no email box, no sent-with line, the same account line', () => {
+    const { popup, root } = mount({});
     popup.dispatch({ type: 'open-form' });
-    expect(root.find('mazer-help__email').shown()).toBe(true);
-    expect(root.find('mazer-help__replying').hidden).toBe(true);
-    expect(root.find('mazer-help__attached-values').textContent.startsWith('Level 12')).toBe(true);
+    expect(hasClass(root, 'mazer-help__email')).toBe(false);
+    expect(hasClass(root, 'mazer-help__attached')).toBe(false);
+    expect(root.find('mazer-help__replying').hidden).toBe(false);
+    expect(root.find('mazer-help__replying').textContent).toBe("We'll reply to your account email.");
+  });
+
+  it('an unusable account email shows the Contact us address in the form and keeps the message', () => {
+    const { popup, root } = mount({ signedIn: true });
+    popup.dispatch({ type: 'open-form', category: 'bug' });
+    popup.dispatch({ type: 'message', message: 'hi' });
+    popup.dispatch({ type: 'submit' });
+    popup.dispatch({ type: 'result', result: { status: 'bad_email' } });
+    expect(popup.getDraft()).toMatchObject({ message: 'hi', phase: 'editing' });
+    expect(root.find('mazer-help__contact').shown()).toBe(true);
+    expect(root.find('mazer-help__contact-link').textContent).toBe('fawxzzy@gmail.com');
+    expect(root.find('mazer-help__notice-slot').children).toHaveLength(1);
+    expect(root.find('mazer-help__send').disabled).toBe(false);
   });
 
   it('the receipt shows the RPC reference; Copy writes it and reads "Copied"; Done closes the sheet', async () => {
     const writeText = vi.fn(async (_text: string) => {});
     const onClose = vi.fn();
-    const { popup, root } = mount({ clipboard: { writeText }, context: () => CONTEXT, onClose, signedIn: true });
+    const { popup, root } = mount({ clipboard: { writeText }, onClose, signedIn: true });
     popup.dispatch({ type: 'open-form', category: 'bug' });
     popup.dispatch({ type: 'message', message: 'hi' });
     popup.dispatch({ type: 'submit' });
@@ -517,7 +522,6 @@ describe('help popup (fake document): tiles, chips, email, receipt Copy and Done
     expect(root.find('mazer-help__receipt').shown()).toBe(true);
     expect(root.find('mazer-help__fields').hidden).toBe(true);
     expect(root.find('mazer-help__send').hidden).toBe(true);
-    expect(root.find('mazer-help__attached').hidden).toBe(true);
     expect(root.find('mazer-help__notice-slot').children).toHaveLength(0);
     expect(root.find('mazer-help__receipt-title').textContent).toBe('Sent to the Mazer team');
     expect(root.find('mazer-help__receipt-ref-code').textContent).toBe('MZ-4K7P2X');
@@ -535,7 +539,7 @@ describe('help popup (fake document): tiles, chips, email, receipt Copy and Done
   });
 
   it('while sending, Done/Back is disabled and the topic chips are locked', () => {
-    const { popup, root } = mount({ context: () => CONTEXT, signedIn: true });
+    const { popup, root } = mount({ signedIn: true });
     popup.dispatch({ type: 'open-form' });
     popup.dispatch({ type: 'message', message: 'hi' });
     popup.dispatch({ type: 'submit' });
@@ -552,15 +556,17 @@ describe('help sheet isolation (source pins)', () => {
   const context = read('src/ui/help/helpContext.ts');
   const submit = read('src/legacy-runtime/legacyHelpSubmit.ts');
 
-  it('uses the kit button, field and status banner, never red inline errors', () => {
+  it('uses the kit button and status banner and the kit field look for the message box, never red inline errors', () => {
     expect(popup).toContain('createMazerButton');
-    expect(popup).toContain('createMazerField');
+    expect(popup).toContain('mazer-field mazer-help__message');
     expect(popup).toContain('createStatusBanner');
     expect(popup).not.toMatch(/tone:\s*'(error|warning)'/);
     expect(css).not.toMatch(/semantic-danger|semantic-warning|tone-error|#[0-9a-f]{3,8}\b/i);
   });
 
-  it('the typed email and message are never logged or stored', () => {
+  it('the typed message is never logged or stored, and no email or sent-with markup exists in the sheet', () => {
+    expect(popup).not.toMatch(/mazer-help__email|mazer-help__attached|emailLabel|attachedLede|type:\s*'email'/);
+    expect(css).not.toMatch(/mazer-help__attached|mazer-help__email/);
     for (const [name, source] of [['popup', popup], ['mount', mount], ['state', state], ['context', context], ['submit', submit]] as const) {
       expect(source, name).not.toMatch(/console\.\w+\(|localStorage\.|sessionStorage\.|sendBeacon\(|recordTelemetry|trackEvent/);
     }
