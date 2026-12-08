@@ -397,6 +397,7 @@ Pure modules, not rendered until the Settings wiring lane lands (`docs/ui/MAZER-
 | `src/legacy-runtime/legacyAccountStatusState.ts` | `You are signed out.` | raw-status | failure-fallback status line after an explicit sign-out or a return without a session; MAZER-ACCT-043 |
 | `src/legacy-runtime/legacyAccountStatusState.ts` | `Signing you in…` | duplicate-unrendered | gate-cover copy table (the loader label is drawn by MenuScene from `resolveLegacyAuthLoadingCopy`); MAZER-ACCT-043 |
 | `src/legacy-runtime/legacyAccountStatusState.ts` | `Still opening. Try again.` | raw-status | failure-fallback status line once the Opening timeout elapsed; MAZER-ACCT-043 |
+| `src/legacy-runtime/legacyGuideContent.ts` | `News from us lands in Mail, near the top of the Menu. An envelope marks it.` | static | Guide row copy (the Mail row, MAZER-MSG-003, Guide data module) |
 | `src/legacy-runtime/legacyGuideContent.ts` | `The same menu pauses the run. Reset level restarts the maze, Main menu leaves it.` | static | Guide row copy (the In a maze row, Guide data module) |
 | `src/legacy-runtime/legacyGuideContent.ts` | `Reach the spinning twin stars to clear the maze.` | static | Guide row copy; update with the game (`docs/ops/MAZER-GUIDE-UPDATE-RULE-2026-11-06.md`) |
 | `src/legacy-runtime/legacyGuideContent.ts` | `The spinning pinwheel on the first tile is where you set off.` | static | Guide Start row copy (added with the Chip board wiring; pinwheel wording MAZER-VIS-065); update with the game (`docs/ops/MAZER-GUIDE-UPDATE-RULE-2026-11-06.md`) |

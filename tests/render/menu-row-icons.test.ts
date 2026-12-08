@@ -6,7 +6,8 @@ import {
   LEGACY_ONLINE_MENU_ROW_ID,
   LEGACY_PLAY_MENU_ROW_IDS,
   LEGACY_SHARED_MENU_ROW_IDS,
-  LEGACY_UPDATE_MENU_ROW_ID
+  LEGACY_UPDATE_MENU_ROW_ID,
+  LEGACY_MAIL_MENU_ROW_ID
 } from '../../src/legacy-runtime/legacyMenuRows';
 import { BUTTON_ICON_HUD_TEXTURE_IDS, isButtonIconId } from '../../src/render/buttonIcons';
 import {
@@ -25,7 +26,8 @@ describe('menu row icons (menuRowIcons.ts)', () => {
     ...LEGACY_PLAY_MENU_ROW_IDS,
     LEGACY_HELP_MENU_ROW_ID,
     LEGACY_ONLINE_MENU_ROW_ID,
-    LEGACY_UPDATE_MENU_ROW_ID
+    LEGACY_UPDATE_MENU_ROW_ID,
+    LEGACY_MAIL_MENU_ROW_ID
   ])];
 
   test('every row of either dropdown has exactly one icon source, and the shared rows draw the same icon on both', () => {
