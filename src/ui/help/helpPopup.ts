@@ -131,7 +131,7 @@ export const createHelpPopup = (options: HelpPopupOptions = {}, doc: Document = 
   allTips.append(allTipsLede, allTipsButton);
   answers.append(topics, quickFixes, allTips);
 
-  // The form (2B): topic chips, the message, then the email for a guest (or the account line for a signed-in player).
+  // The form (2B): topic chips, the message, then the reply line (there is no email box).
   const form = el(doc, 'form', 'mazer-help__form');
   form.noValidate = true;
   form.addEventListener('submit', (event) => {
