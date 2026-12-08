@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import {
   buildReleaseJson, decide, enforceFromEnv, idFromFileName, isPlayerVisiblePath, newestId, nextEntryId, parseArgs,
@@ -115,5 +116,23 @@ describe('release.json', () => {
     expect(parseReleaseJson('[]')).toBeNull();
     expect(parseReleaseJson(JSON.stringify({ buildSha: 'nope', newestEntryId: null, builtAt: 'x' }))).toBeNull();
     expect(parseReleaseJson(JSON.stringify({ buildSha: null, newestEntryId: 'bad', builtAt: 'x' }))).toBeNull();
+  });
+});
+
+describe('cli check end to end', () => {
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, ['scripts/release-messages/cli.mjs', 'check', '--base', 'HEAD', ...args], {
+      encoding: 'utf8', env: { ...process.env, MAZER_RELEASE_MESSAGE_ENFORCE: '0' }
+    });
+  it('prints OK and exits 0 when the working tree matches the base', () => {
+    const result = run();
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/release-messages check: working newest = \S+; base = git HEAD;/);
+    expect(result.stdout).toMatch(/^OK/m);
+  });
+  it('fails with exit 1 on a placeholder silent reason', () => {
+    const result = run('--silent', 'n/a');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/real reason of at least 10 characters/);
   });
 });
