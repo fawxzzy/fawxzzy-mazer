@@ -20,3 +20,4 @@
 - Keep scene wiring explicit in `src/boot/phaserConfig.ts`.
 - Avoid introducing service worker behavior that can stale localhost development.
 - Any SQL proposal (a file under `supabase/migrations/` or a proposal for a production database change) follows `docs/ops/MAZER-SQL-CHANGE-PROCESS.md`: tested on a faithful scratch PostgreSQL 17 (`scripts/db-scratch/`), any hash guard pins the md5 of the LIVE function body, independent review, and an owner box naming the sha256 of the exact apply file. Production database writes stay approval-gated.
+- Player-visible changes get an update message for Mail: run `node scripts/release-messages/cli.mjs new` to add one (or `check --silent "<reason>"` for a silent release); the pre-deploy check and the format are in `docs/ops/MAZER-RELEASE-MESSAGES.md`.

@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_87efd4bdae7a",
+  "export_id": "pbe_mazer_owner_registry_0b436e819eaf",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:87efd4bdae7a9df90226677af8e37ab44f473b6732315647990751cc4010954e",
-  "generated_at": "2026-12-08T03:58:26.000Z",
+  "source_revision": "sha256:0b436e819eafcef1a19b7ffc7f01bbc9962d9f10e1998e333e296243aeba357d",
+  "generated_at": "2026-12-08T07:54:21.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:e806bd269990c9de7eeaf7eef8a14b838b1c2f3a78b4175ad2ee6299dc38afaa",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "revision": "sha256:7dff4d60e013480a031b10da4309d06891580e5bcd8cf9056bf1c663e57e9545",
+      "observed_at": "2026-12-08T07:54:21.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:adab2e47c259cb9551d2ce14d6290d7c57ebee8c79635f898cff26af1ea2bceb",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "observed_at": "2026-12-08T07:54:21.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "observed_at": "2026-12-08T07:54:21.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "observed_at": "2026-12-08T07:54:21.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-08T03:58:26.000Z"
+      "observed_at": "2026-12-08T07:54:21.000Z"
     }
   ],
   "cards": [
@@ -5845,14 +5845,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Keep bleed gates alive past level 140",
-        "description": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design.",
+        "description": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design. Board update 2026-12-08: Warp corridors and warp gates now come on both axes: a maze with one wrap rung rolls horizontal or vertical from a seeded 50/50 draw (before: always the vertical column), so levels 10-29, the end of the fade and gate levels past 140 get horizontal wraps and gates. Merged and live on production; checked headless only, not on a device. PR #773 merged (295ba53c). Deployed: production build dqj7wf1ly. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-11-24T06:07:44.000Z",
+        "updated_at": "2026-12-08T04:10:34.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-031",
         "extensions": {
           "owner_status": "review",
@@ -5863,11 +5863,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-031",
         "source_status": "current",
-        "source_updated_at": "2026-11-24T06:07:44.000Z"
+        "source_updated_at": "2026-12-08T04:10:34.000Z"
       },
       "content": {
-        "summary": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design.",
-        "objective": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design.",
+        "summary": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design. Board update 2026-12-08: Warp corridors and warp gates now come on both axes: a maze with one wrap rung rolls horizontal or vertical from a seeded 50/50 draw (before: always the vertical column), so levels 10-29, the end of the fade and gate levels past 140 get horizontal wraps and gates. Merged and live on production; checked headless only, not on a device. PR #773 merged (295ba53c). Deployed: production build dqj7wf1ly. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Gate levels lost their wrap between levels 100 and 140, so the gate puzzle faded out. Gate levels now keep a wrap route to level 282, the gate-aware search retries wrapped bases, and the maze quality pass runs on gate levels without changing the gate saving. Levels 283 and up stay plain by design. Board update 2026-12-08: Warp corridors and warp gates now come on both axes: a maze with one wrap rung rolls horizontal or vertical from a seeded 50/50 draw (before: always the vertical column), so levels 10-29, the end of the fade and gate levels past 140 get horizontal wraps and gates. Merged and live on production; checked headless only, not on a device. PR #773 merged (295ba53c). Deployed: production build dqj7wf1ly. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Gate levels keep a wrap or loop route a gate can guard from level 100 to 282 with cadence unchanged",
           "Short dead ends on gate levels drop to 3 or fewer while the gate keeps its recorded saving",
@@ -7599,7 +7599,7 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mode-select sheet after Play, Endless only",
-        "description": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant.",
+        "description": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "medium",
@@ -7608,7 +7608,7 @@
           "MAZER-MODE-001"
         ],
         "board_version": 1,
-        "updated_at": "2026-11-24T15:22:31.000Z",
+        "updated_at": "2026-12-08T07:47:23.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MODE-002",
         "extensions": {
           "owner_status": "review",
@@ -7619,11 +7619,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MODE-002",
         "source_status": "current",
-        "source_updated_at": "2026-11-24T15:22:31.000Z"
+        "source_updated_at": "2026-12-08T07:47:23.000Z"
       },
       "content": {
-        "summary": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant.",
-        "objective": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant.",
+        "summary": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Play opens a mode sheet listing Endless and a locked More soon slot",
           "Endless starts through the existing run path and existing progress is untouched",
@@ -8277,24 +8277,24 @@
     {
       "idempotency_key": "pbk_mazer_mazer-msg-001_v1",
       "record_kind": "project-work",
-      "record_status": "candidate",
+      "record_status": "active",
       "record": {
         "contract_version": "atlas.card-record.v2",
         "card_id": "MAZER-MSG-001",
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail: release update messages shipped in the build",
-        "description": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
+        "description": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change. Board update 2026-12-08: Update message catalog, validator and unread marker merged to main. Not deployed; no player-visible surface yet. PR #779 merged (4994830e). No runtime surface to deploy. No device surface. Board update 2026-12-08: Catalog, validator and shared unread marker are in the live build. No screen reads them yet, so nothing is shown to players. PR #779 merged (4994830e). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Update validator now rejects hidden characters and dot look-alikes. Merged, rides the next deploy; still nothing shown to players. PR #784 merged (dd17aec2).",
         "card_type": "feature",
-        "lifecycle": "planning",
+        "lifecycle": "review",
         "priority": "high",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T03:40:00.000Z",
+        "updated_at": "2026-12-08T05:04:39.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-001",
         "extensions": {
-          "owner_status": "planning",
+          "owner_status": "review",
           "public_safe": true
         }
       },
@@ -8302,11 +8302,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-001",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T03:40:00.000Z"
+        "source_updated_at": "2026-12-08T05:04:39.000Z"
       },
       "content": {
-        "summary": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
-        "objective": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change.",
+        "summary": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change. Board update 2026-12-08: Update message catalog, validator and unread marker merged to main. Not deployed; no player-visible surface yet. PR #779 merged (4994830e). No runtime surface to deploy. No device surface. Board update 2026-12-08: Catalog, validator and shared unread marker are in the live build. No screen reads them yet, so nothing is shown to players. PR #779 merged (4994830e). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Update validator now rejects hidden characters and dot look-alikes. Merged, rides the next deploy; still nothing shown to players. PR #784 merged (dd17aec2).",
+        "objective": "Every release carries one short update message in a fixed format (headline, one to three plain lines, optional notable flag). Players see it in Mail after the new build runs. Works offline and for every account, no database change. Board update 2026-12-08: Update message catalog, validator and unread marker merged to main. Not deployed; no player-visible surface yet. PR #779 merged (4994830e). No runtime surface to deploy. No device surface. Board update 2026-12-08: Catalog, validator and shared unread marker are in the live build. No screen reads them yet, so nothing is shown to players. PR #779 merged (4994830e). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Update validator now rejects hidden characters and dot look-alikes. Merged, rides the next deploy; still nothing shown to players. PR #784 merged (dd17aec2).",
         "acceptance_criteria": [
           "One catalog format with a validator, length caps and bidirectional-text stripping, covered by tests",
           "The newest entries load in order and a message never shows before the build that contains it",
@@ -8328,26 +8328,26 @@
     {
       "idempotency_key": "pbk_mazer_mazer-msg-002_v1",
       "record_kind": "project-work",
-      "record_status": "candidate",
+      "record_status": "active",
       "record": {
         "contract_version": "atlas.card-record.v2",
         "card_id": "MAZER-MSG-002",
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail: release check so every deploy carries a message",
-        "description": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
+        "description": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged. Board update 2026-12-08: Release message tooling and release stamp file, warn mode only. Pull request open with checks green, stacked on the catalog change, not merged. PR #780 open. No device surface. Board update 2026-12-08: Release message tooling merged to main in warn mode. Not deployed; not yet enforced. PR #780 merged (8ab810ee). No runtime surface to deploy. No device surface. Board update 2026-12-08: Release message check and release file are live in warn mode. The Mail screen change will switch it to enforce. PR #780 merged (8ab810ee). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
         "card_type": "automation",
-        "lifecycle": "planning",
+        "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [
           "MAZER-MSG-001"
         ],
         "board_version": 1,
-        "updated_at": "2026-12-08T03:40:01.000Z",
+        "updated_at": "2026-12-08T04:51:11.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-002",
         "extensions": {
-          "owner_status": "planning",
+          "owner_status": "review",
           "public_safe": true
         }
       },
@@ -8355,11 +8355,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-002",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T03:40:01.000Z"
+        "source_updated_at": "2026-12-08T04:51:11.000Z"
       },
       "content": {
-        "summary": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
-        "objective": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged.",
+        "summary": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged. Board update 2026-12-08: Release message tooling and release stamp file, warn mode only. Pull request open with checks green, stacked on the catalog change, not merged. PR #780 open. No device surface. Board update 2026-12-08: Release message tooling merged to main in warn mode. Not deployed; not yet enforced. PR #780 merged (8ab810ee). No runtime surface to deploy. No device surface. Board update 2026-12-08: Release message check and release file are live in warn mode. The Mail screen change will switch it to enforce. PR #780 merged (8ab810ee). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Small per-change fragments are compiled into the release message at deploy. A check refuses a deploy with player-visible changes and no message; a deploy with nothing visible must be marked silent with a stated reason that is logged. Board update 2026-12-08: Release message tooling and release stamp file, warn mode only. Pull request open with checks green, stacked on the catalog change, not merged. PR #780 open. No device surface. Board update 2026-12-08: Release message tooling merged to main in warn mode. Not deployed; not yet enforced. PR #780 merged (8ab810ee). No runtime surface to deploy. No device surface. Board update 2026-12-08: Release message check and release file are live in warn mode. The Mail screen change will switch it to enforce. PR #780 merged (8ab810ee). Deployed: production build z2rvsdbw2. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Fragment folder, compile step and a new-message helper exist and are documented for workers",
           "The check fails a visible release with no message and passes a silent one with a logged reason",
@@ -8434,24 +8434,24 @@
     {
       "idempotency_key": "pbk_mazer_mazer-msg-004_v1",
       "record_kind": "project-work",
-      "record_status": "candidate",
+      "record_status": "active",
       "record": {
         "contract_version": "atlas.card-record.v2",
         "card_id": "MAZER-MSG-004",
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail: case tables and send/read functions (database proposal)",
-        "description": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
+        "description": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply. Board update 2026-12-08: Database proposal for case messages open as a docs-only pull request; scratch-tested, not applied; independent review pending. PR #782 open. No device surface.",
         "card_type": "migration",
-        "lifecycle": "planning",
+        "lifecycle": "review",
         "priority": "high",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T03:40:03.000Z",
+        "updated_at": "2026-12-08T04:39:15.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-004",
         "extensions": {
-          "owner_status": "planning",
+          "owner_status": "review",
           "public_safe": true
         }
       },
@@ -8459,11 +8459,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-004",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T03:40:03.000Z"
+        "source_updated_at": "2026-12-08T04:39:15.000Z"
       },
       "content": {
-        "summary": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
-        "objective": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply.",
+        "summary": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply. Board update 2026-12-08: Database proposal for case messages open as a docs-only pull request; scratch-tested, not applied; independent review pending. PR #782 open. No device surface.",
+        "objective": "Additive tables and functions for help and feedback cases: case id, status, replies, owner reply path. Signed-in players give no contact details; replies are read through Mail by account. People who cannot sign in use a one-time route that is removed promptly. Scratch-tested and independently reviewed before any apply. Board update 2026-12-08: Database proposal for case messages open as a docs-only pull request; scratch-tested, not applied; independent review pending. PR #782 open. No device surface.",
         "acceptance_criteria": [
           "Proposal with apply and rollback files, fresh preimage and exact hashes, scratch-tested",
           "Signed-in players cannot read other accounts rows; abuse limits and honeypot checks are specified",
@@ -11345,6 +11345,57 @@
           "The closed Menu button on the main menu shows a gold ring badge that pulses every 1.6 s, or a still ring with Reduced Motion; the badge hides while the menu is open",
           "Nothing appears during a run or in the in-game menu; when no update is waiting every menu row, label and order is unchanged",
           "Owner confirms on an installed iPhone, with the lab switch and after a real deploy, that the row and badge appear and the tap reloads"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-pwa-010_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-PWA-010",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Update ready path proven and hardened",
+        "description": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone.",
+        "card_type": "reliability",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-08T07:53:49.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-010",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-010",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T07:53:49.000Z"
+      },
+      "content": {
+        "summary": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone.",
+        "acceptance_criteria": [
+          "An installed app left open on the main menu shows the Update ready row and badge after a new build ships, without closing the app",
+          "A lazy screen chunk missing after an update reloads into the new build from the bare menu or shows Update ready, and never reloads in a loop",
+          "Owner confirms both on a real phone with two builds in a row"
         ],
         "discoveries": [],
         "next_actions": [],
@@ -18530,6 +18581,57 @@
       }
     },
     {
+      "idempotency_key": "pbk_mazer_mazer-vis-069_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-VIS-069",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Locked end tile is a padlock, no ring, no ping, no turning",
+        "description": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "low",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-08T04:00:32.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-069",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-069",
+        "source_status": "current",
+        "source_updated_at": "2026-12-08T04:00:32.000Z"
+      },
+      "content": {
+        "summary": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
+        "acceptance_criteria": [
+          "The locked end star of a shard level shows a padlock that fits inside the corridor floor, with no turning ring and no inward ping",
+          "The Guide locked-star icon shows the same padlock",
+          "Owner sees it on a real phone and says whether the short glint stays or goes"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
       "idempotency_key": "pbk_mazer_mazer-world-001_v1",
       "record_kind": "project-work",
       "record_status": "active",
@@ -18585,9 +18687,9 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 356,
-    "exported_public_card_count": 356,
-    "exported_open_card_count": 138,
+    "stable_identity_count": 358,
+    "exported_public_card_count": 358,
+    "exported_open_card_count": 140,
     "exported_completed_card_count": 86,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,

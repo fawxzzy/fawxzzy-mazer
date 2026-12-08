@@ -47,6 +47,7 @@ import {
   shouldWarnAboutServiceWorkerError,
   watchServiceWorkerInstallFailure
 } from './serviceWorkerCacheWarning';
+import { installMazerStaleChunkRecovery, isMazerStaleChunkReloadSafe } from './staleChunkRecovery';
 import { installMazerViewportGeometry, syncMazerGameToViewport } from './viewportGeometry';
 import {
   bindMazerUpdateReadyReload,
@@ -105,6 +106,13 @@ const isGameIdleForUpdate = (): boolean => {
   return scene?.mode === 'menu';
 };
 
+// MAZER-PWA-010: a stale-chunk recovery reload is allowed on the main menu with no overlay or the mode select open,
+// read live at failure time (Options, Account, Leaderboard and the reset confirm never reload).
+const isMenuSafeForStaleChunkReload = (): boolean => {
+  const scene = gameForUpdateIdleCheck?.scene.getScene('MenuScene') as unknown as { mode?: unknown; overlay?: unknown } | null | undefined;
+  return isMazerStaleChunkReloadSafe({ mode: scene?.mode, overlay: scene?.overlay });
+};
+
 // MAZER-PWA-009: set by the service worker lifecycle when a real update starts waiting (null for the lab switch).
 let lifecycleReloadNow: (() => void) | null = null;
 
@@ -136,7 +144,14 @@ const registerProductionServiceWorker = (): void => {
     resumeUpdate: {
       isVisible: () => document.visibilityState === 'visible',
       addVisibilityListener: (listener) => document.addEventListener('visibilitychange', listener),
-      now: () => Date.now()
+      now: () => Date.now(),
+      // MAZER-PWA-010: more chances to see a new build, all visible-only and 60 s apart (serviceWorkerLifecycle.ts).
+      addPageShowListener: (listener) => window.addEventListener('pageshow', listener),
+      addOnlineListener: (listener) => window.addEventListener('online', listener),
+      isOnline: () => navigator.onLine !== false,
+      setRepeatingTimer: (listener, intervalMs) => {
+        window.setInterval(listener, intervalMs);
+      }
     }
   }, (message) => {
     markMazerBootStatus('service-worker-error', message);
@@ -169,6 +184,30 @@ const registerProductionServiceWorker = (): void => {
           void fetch(url).catch(() => undefined);
         }
       }
+    });
+    // MAZER-PWA-010: once a new worker has claimed this page the old build's on-demand chunks are gone; a failed module
+    // fetch reloads onto the new build from the bare main menu instead of leaving a dead tap (staleChunkRecovery.ts).
+    let workerClaimSeen = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      workerClaimSeen = true;
+    });
+    installMazerStaleChunkRecovery({
+      addImportFailureListener: (listener) => window.addEventListener('vite:preloadError', (event) => {
+        listener((event as Event & { payload?: unknown }).payload);
+      }),
+      isWorkerInPicture: () => workerClaimSeen || navigator.serviceWorker.controller !== null,
+      isOnline: () => navigator.onLine !== false,
+      isSafeToReload: isMenuSafeForStaleChunkReload,
+      reload: () => (lifecycleReloadNow ?? (() => window.location.reload()))(),
+      markUpdateReady: () => mazerUpdateReady.markReady('stale-chunk'),
+      now: () => Date.now(),
+      storage: (() => {
+        try {
+          return window.sessionStorage;
+        } catch {
+          return null;
+        }
+      })()
     });
   }
 };

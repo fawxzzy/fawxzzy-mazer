@@ -2020,10 +2020,11 @@ export class MenuScene extends Phaser.Scene {
     onClosed: () => { this.uiDirty = true; }
   });
   // Help screen (MAZER-ONB-001 family, `?lab=help`, build default on in browsers): the Help row after Guide opens a DOM sheet
-  // (loaded on demand) with short answers and the email-first form. While it is open the pause surfaces behind it are
+  // (loaded on demand) with topic tiles, Quick fixes and the form. While it is open the pause surfaces behind it are
   // not built, the same as the rating popup.
   private readonly helpLauncher = createLegacyHelpLauncher({
     isDarkTheme: () => this.darkModeEnabled,
+    isSignedIn: () => this.authSnapshot.status === 'authenticated',
     onClosed: () => { this.uiDirty = true; }
   });
   // MAZER-MODE-002 look D: the game-mode selector is a DOM layer over the dimmed menu canvas (loaded on demand).
@@ -14457,7 +14458,7 @@ export class MenuScene extends Phaser.Scene {
   // Help (MAZER-ONB-001 family): the sheet over whichever menu it came from. "All tips" is offered only while the
   // first-time Guide hides tips; the shard answer only while shards can appear (the hazard layer is on).
   private openLegacyHelp(): void {
-    const opened = this.helpLauncher.open({ gameMode: this.mode, level: this.progressionState.tracks.player.level }, {
+    const opened = this.helpLauncher.open({ gameMode: this.runGameModeId, level: this.progressionState.tracks.player.level }, {
       allTipsLabel: isLegacyFirstTimeGuideAllTipsAvailable(this) ? LEGACY_FIRST_TIME_GUIDE_LABELS.allTips : null,
       includeShards: (this.resolveHazardOnboarding()?.guideKinds() ?? []).includes('shard'),
       onAllTips: () => this.openLegacyGuideWithAllTips()

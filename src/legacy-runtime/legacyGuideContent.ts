@@ -315,7 +315,7 @@ export const LEGACY_GUIDE_HELP_ROW: LegacyGuideRow = Object.freeze<LegacyGuideRo
     status: 'guide-local'
   },
   id: 'help',
-  text: 'Help in the Menu has quick answers to common questions and a form to write to us.'
+  text: 'Help in the Menu: tap a topic to write to us, or open Quick fixes for short answers.'
 });
 
 /** The Guide rows while the Help flag is on: the Menu row names Help, and the Help row follows "In a maze". */

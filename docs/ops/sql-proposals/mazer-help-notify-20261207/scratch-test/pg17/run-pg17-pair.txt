@@ -1,0 +1,18 @@
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql sha256=4392a8f9b3537ec3385055247a6468135cc2852f20f75a8a53a87ac7135a8271
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/apply-trigger.sql sha256=2cdf6fb91cd720684d50c2af07df8743ad312925b8de033b6774e6c7e3038ab0
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback-trigger.sql sha256=eada2cef573873a39e98f63c28c3f2058cd271e5146c1f65198c8eb27ef10730
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback.sql sha256=17b0de6ebfc2ee5894893598f720b61485b1cd68c1abb8ca430efff39b543b6a
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/rollback-v2-cleanup.sql sha256=37464f38dc7049e174b4753656dce7519b6c07f6938bb591dacbbdd980591c79
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/rollback-full.sql sha256=5d6aa4a2c3af7c453e87449e237f1f691285ab41bb74db0ad90d3943ea0c6159
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/ext-stub.sql sha256=20abad4fa8280f6bbbb06cc92988c0bd2c25f6a0f70bf9b5fbdcdcf41bd4e9ca
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/seed.sql sha256=a73e6ae1e432e09830366347c2c72bac509371b68b6526368a2d120ead988366
+### tested_file=docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/check.sql sha256=a964a760061c9ffbaa0495329cdb9b965a70e083204d5bcd9722f1a76b954d6f
+### command: node scripts/db-scratch/scratch-pg.mjs pair --dir <scratch dir> --apply docs/ops/sql-proposals/mazer-help-notify-20261207/apply.sql --rollback docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/rollback-full.sql --seed docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/seed.sql --check docs/ops/sql-proposals/mazer-help-notify-20261207/scratch-test/pg17/check.sql --reapply --schemas mazer
+### ran_at_utc=2026-12-08T04:01:37.085Z
+PASS  apply file runs clean as the runner role (postgres)
+PASS  apply changed the catalog (not a no-op)
+PASS  check file passes after apply
+PASS  second apply either aborts by its own guard or changes nothing - refused by its guard
+PASS  rollback file runs clean as the runner role (postgres)
+PASS  catalog after rollback equals the catalog before apply
+### exit_code=0

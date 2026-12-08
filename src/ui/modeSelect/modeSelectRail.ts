@@ -1,4 +1,5 @@
 import { createMazerButton } from '../dom/MazerButton';
+import { createModeSelectEmblem, createModeSelectLock } from './modeSelectEmblem';
 import {
   INITIAL_MODE_SELECT_WHEEL_STATE,
   MODE_SELECT_DRAG_THRESHOLD_PX,
@@ -15,10 +16,11 @@ import {
 } from './modeSelectRailMath';
 
 /**
- * The game-mode selector, look D "Depth and parallax" (owner pick 2026-11-25 from game-mode-options.html). Real DOM on
- * the shipping tokens, fonts and kit button; the maze pictures are Chip tiles as DOM boxes. No container: the cards
- * float over the dimmed menu canvas, neighbours peek in from both edges and turn on a perspective as they pass, the
- * star field behind moves slower than the rail.
+ * The game-mode selector rail: the swipe style of look D "Depth and parallax" (owner pick 2026-11-25), with the 2026-12-08
+ * redesign (owner picks from mode-select-redesign-options.html). Real DOM on the shipping tokens, fonts and kit button;
+ * each mode is one big Chip tile with an emblem (modeSelectEmblem.ts) and its name, no card frame. No container: the
+ * modes float over the starfield (modeSelectBackdrop.ts), neighbours peek in from both edges and turn on a perspective
+ * as they pass.
  *
  * Input: native touch scroll with snap (touch swipe), mouse drag, vertical wheel (one mode per notch), arrow keys /
  * Home / End, a tap on a neighbour centres it, a tap on the centred playable card plays it. Every listener is removed
@@ -32,7 +34,8 @@ export interface ModeSelectRailItem {
   readonly playable: boolean;
   readonly tagline: string;
   readonly stats: readonly { readonly label: string; readonly value: string }[];
-  readonly art: readonly string[];
+  /** The plan's maze sketch rows (legacyModeSelectPlan.ts); the selector draws an emblem per mode id instead. */
+  readonly art?: readonly string[];
 }
 
 export interface ModeSelectRailOptions {
@@ -53,7 +56,7 @@ export interface ModeSelectRailOptions {
   readonly onBack: (pressAgeMs: number) => void;
   /** The centred entry changed. */
   readonly onSelect?: (index: number) => void;
-  /** After every measure: the rail's scroll position in css px (drives the far layer's parallax). */
+  /** After every measure: the rail's scroll position in css px. */
   readonly onScroll?: (scrollLeft: number) => void;
   readonly doc?: Document;
   readonly now?: () => number;
@@ -80,10 +83,6 @@ export interface ModeSelectRailHandle {
   destroy: () => void;
 }
 
-const TILE_KIND: Readonly<Record<string, string>> = {
-  '#': 'wall', S: 'start', E: 'end', t: 'trail', g: 'gate', x: 'hazard', '.': 'path'
-};
-
 const make = <K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tag: K,
@@ -94,17 +93,6 @@ const make = <K extends keyof HTMLElementTagNameMap>(
   node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
-};
-
-/** The maze picture: a CSS grid of Chip tiles (corridor fill, lit rim), never an image, SVG or canvas. */
-export const createModeSelectArt = (doc: Document, rows: readonly string[]): HTMLElement => {
-  const art = make(doc, 'span', 'mms-art');
-  art.style.setProperty('--mms-cols', String(rows[0]?.length ?? 1));
-  art.setAttribute('aria-hidden', 'true');
-  for (const row of rows) {
-    for (const cell of row) art.append(make(doc, 'i', `mms-tile mms-tile--${TILE_KIND[cell] ?? 'path'}`));
-  }
-  return art;
 };
 
 export const createModeSelectRail = (options: ModeSelectRailOptions): ModeSelectRailHandle => {
@@ -144,7 +132,10 @@ export const createModeSelectRail = (options: ModeSelectRailOptions): ModeSelect
     item.setAttribute('role', 'option');
     item.setAttribute('aria-selected', 'false');
     item.setAttribute('aria-disabled', String(!mode.playable));
-    item.append(createModeSelectArt(doc, mode.art), make(doc, 'span', 'mms-name', mode.label));
+    const emblem = createModeSelectEmblem(doc, mode.id);
+    // A locked mode wears a padlock on its tile; "Coming soon" stays in the option's accessible name (visually hidden).
+    if (!mode.playable) emblem.append(createModeSelectLock(doc));
+    item.append(emblem, make(doc, 'span', 'mms-name', mode.label));
     if (!mode.playable) item.append(make(doc, 'span', 'mms-sub', options.comingSoonLabel));
     return item;
   });

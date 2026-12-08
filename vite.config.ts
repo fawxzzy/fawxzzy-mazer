@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { releaseJsonPlugin } from './scripts/build/releaseJsonPlugin';
+import { updateCatalogPlugin } from './scripts/build/updateCatalogPlugin';
 
 // MAZER-FB-001: the build id the in-game feedback popup sends with a rating (mazer.mazer_feedback.build_id, which the
 // database accepts only as ^[A-Za-z0-9._+-]{1,64}$). The short commit sha of the build: the deploy platform's sha when
@@ -50,6 +52,8 @@ export default defineConfig({
     }
   },
   plugins: [
+    updateCatalogPlugin(__dirname),
+    releaseJsonPlugin(__dirname, resolveBuildId()),
     VitePWA({
       filename: 'app-sw.js',
       registerType: 'autoUpdate',
@@ -79,6 +83,7 @@ export default defineConfig({
         // use, and the legacy cleanup worker (public/sw.js) stay on the network; offline they fall back to index.html.
         globIgnores: [
           'sw.js',
+          'release.json',
           'icons/mazer-app-icon.png',
           '{proof-surfaces,visual-proof,watch-pass-preview,watch-pass-paywall,watch-pass-setup,planet3d,future-phaser}.html',
           'assets/{proof-surfaces,visual-proof,watch-pass-preview,watch-pass-paywall,watch-pass-setup,planet3d,future-phaser}-*',
