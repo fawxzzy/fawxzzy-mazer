@@ -91,7 +91,7 @@ const sceneGuideIcon = (scene: Record<string, unknown>) => (MenuScene.prototype 
 }).drawLegacyGuideIcon.bind(scene);
 
 describe('Guide rows routed through the registry are the scene draw, call for call', () => {
-  const pinned = ['goal-star', 'start-marker', 'player-block', 'trail-swatch', 'edge-marker', 'bleed-gate'] as const;
+  const pinned = ['goal-star', 'start-marker', 'player-block', 'trail-swatch', 'edge-marker', 'bleed-gate', 'locked-star'] as const;
   const envs: MechanicIconEnv[] = BOARD_TILE_STYLE_IDS.flatMap((boardTileStyle) => [1, 2, 3].map((devicePixelRatio) => ({ boardTileStyle, devicePixelRatio })));
 
   for (const glyph of pinned) {
@@ -128,6 +128,7 @@ describe('Guide rows routed through the registry are the scene draw, call for ca
     }
     expect(guideRow('hazard-gate').icon.boardDraw).toEqual({ module: 'src/render/hazardGateLayer.ts', symbol: 'drawHazardGatesToCanvasContext' });
     expect(guideRow('hazard-shard').icon.boardDraw).toEqual({ module: 'src/render/shardLook.ts', symbol: 'drawShardGem' });
+    expect(guideRow('locked-star').icon.boardDraw).toEqual({ module: 'src/render/lockedPadlock.ts', symbol: 'drawLockedPadlock' });
   });
 
   test('the hazard intro card and the Guide pick the same icon for each hazard', () => {

@@ -56,7 +56,7 @@ describe('first-time Guide (slice 4)', () => {
   it('a new account: Wrap and Switch hidden, no pill, "All tips" and "Show tips again" at the foot', () => {
     const { model } = sceneWith('?lab=firsttime');
     const sheet = model();
-    expect(ids(sheet.rows)).toEqual(ids(LEGACY_GUIDE_ROWS).filter((id) => id !== 'wrap' && id !== 'bleed-gate'));
+    expect(ids(sheet.rows)).toEqual(ids(LEGACY_GUIDE_ROWS).filter((id) => id !== 'wrap' && id !== 'bleed-gate' && id !== 'locked-gate'));
     expect([...(sheet.newRowIds ?? [])]).toEqual([]);
     expect(sheet.newPillLabel).toBe('New');
     expect(sheet.footActions).toEqual([
@@ -78,10 +78,20 @@ describe('first-time Guide (slice 4)', () => {
     expect([...(reopened.newRowIds ?? [])]).toEqual([]);
   });
 
+  it('meeting the locked gate shows the Locked star row with a "New" pill, and not the Key row (hazard layer off)', () => {
+    const { model, meet } = sceneWith('?lab=firsttime');
+    meet('mechanic.locked-gate');
+    const sheet = model();
+    expect(ids(sheet.rows)).toContain('locked-gate');
+    expect(ids(sheet.rows)).not.toContain('wrap');
+    expect([...(sheet.newRowIds ?? [])]).toEqual(['hazard-shard', 'locked-gate'].filter((id) => ids(sheet.rows).includes(id)));
+  });
+
   it('both met: every row shows, and "All tips" leaves the foot', () => {
     const { model, meet } = sceneWith('?lab=firsttime');
     meet('mechanic.wrap');
     meet('mechanic.switch');
+    meet('mechanic.locked-gate');
     const sheet = model();
     expect(ids(sheet.rows)).toEqual(ids(LEGACY_GUIDE_ROWS));
     expect(sheet.footActions?.map((action) => action.id)).toEqual(['show-tips-again']);
@@ -143,7 +153,7 @@ describe('first-time Guide with Help on: "All tips" lives in Help (MAZER-ONB-001
   it('the Guide foot keeps only "Show tips again" while rows are hidden', () => {
     const { scene } = sceneWith('?lab=firsttime');
     const options = resolveLegacyFirstTimeGuideSheetOptions(scene, { allTipsInHelp: true });
-    expect(options?.hiddenRowIds.size).toBe(2);
+    expect(options?.hiddenRowIds.size).toBe(3);
     expect(options?.footActions.map((action) => action.id)).toEqual(['show-tips-again']);
   });
 
@@ -153,6 +163,7 @@ describe('first-time Guide with Help on: "All tips" lives in Help (MAZER-ONB-001
     expect(isLegacyFirstTimeGuideAllTipsAvailable(scene)).toBe(true);
     meet('mechanic.wrap');
     meet('mechanic.switch');
+    meet('mechanic.locked-gate');
     expect(isLegacyFirstTimeGuideAllTipsAvailable(scene)).toBe(false);
   });
 

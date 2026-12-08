@@ -20,7 +20,8 @@ type GuideRowId = LegacyGuideRow['id'];
 /** Guide rows hidden until met, and the card whose mechanic unlocks each. */
 export const FIRST_TIME_GATED_GUIDE_ROWS: Readonly<Partial<Record<GuideRowId, FirstTimeCardId>>> = Object.freeze({
   wrap: 'mechanic.wrap',
-  'bleed-gate': 'mechanic.switch'
+  'bleed-gate': 'mechanic.switch',
+  'locked-gate': 'mechanic.locked-gate'
 });
 
 /** Rows that can carry a "New" pill: every mechanic card's row. */
@@ -60,6 +61,10 @@ export const resolveLegacyFirstTimeGuideView = (options: LegacyFirstTimeGuideVie
   const newRowIds = new Set<GuideRowId>();
   for (const card of PILL_CARDS) {
     if (known(card.id) && !store.isGuideRowViewed(card.guideRowId)) newRowIds.add(card.guideRowId);
+  }
+  // A gated row that is not its card's own guideRowId (the locked-gate card's body is the Key row) carries the pill too.
+  for (const [rowId, cardId] of Object.entries(FIRST_TIME_GATED_GUIDE_ROWS) as [GuideRowId, FirstTimeCardId][]) {
+    if (known(cardId) && !store.isGuideRowViewed(rowId)) newRowIds.add(rowId);
   }
   return { hiddenRowIds, newRowIds };
 };

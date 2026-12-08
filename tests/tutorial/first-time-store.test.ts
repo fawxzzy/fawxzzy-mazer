@@ -255,11 +255,12 @@ describe('Guide met set', () => {
   });
 
   it('hides the Wrap and Switch rows until met or seen; All tips shows everything', () => {
-    expect(FIRST_TIME_GATED_GUIDE_ROWS).toEqual({ wrap: 'mechanic.wrap', 'bleed-gate': 'mechanic.switch' });
+    expect(FIRST_TIME_GATED_GUIDE_ROWS).toEqual({ wrap: 'mechanic.wrap', 'bleed-gate': 'mechanic.switch', 'locked-gate': 'mechanic.locked-gate' });
     const store = freshStore();
-    expect([...resolveLegacyFirstTimeGuideView({ store })!.hiddenRowIds].sort()).toEqual(['bleed-gate', 'wrap']);
+    expect([...resolveLegacyFirstTimeGuideView({ store })!.hiddenRowIds].sort()).toEqual(['bleed-gate', 'locked-gate', 'wrap']);
     expect([...resolveLegacyFirstTimeGuideView({ store, showAll: true })!.hiddenRowIds]).toEqual([]);
     store.markMet('mechanic.switch');
+    store.markMet('mechanic.locked-gate');
     expect([...resolveLegacyFirstTimeGuideView({ store })!.hiddenRowIds]).toEqual(['wrap']);
     store.markSeen(wrap.token);
     expect([...resolveLegacyFirstTimeGuideView({ store })!.hiddenRowIds]).toEqual([]);

@@ -31,6 +31,8 @@ import { resolvePlayerCoreAlphaScale, shouldDrawEndpointMarker } from '../render
 import { isGoalStarSpinning, resolveGoalStarRotation } from '../render/goalStarSpin';
 import { drawLegacyBleedGateLayer } from '../render/bleedGateSceneLayer';
 import { BLEED_GATE_LIT, drawBleedGatePlan, resolveBleedGateDrawPlan } from '../render/bleedGateRenderer';
+import { MECHANIC_ICON_ACCENT, drawMechanicIconGlyph } from '../render/mechanicIcons';
+import type { IconGraphics } from '../render/iconGraphics';
 import { BLEED_GATE_PLATE, resolveBoardTileGates } from '../render/bleedGateTileLook';
 import {
   hasLegacyBleedGates,
@@ -12559,6 +12561,7 @@ export class MenuScene extends Phaser.Scene {
       case 'trail-swatch': return playerPalette.trailColor;
       case 'edge-marker': return cyberArcadeMaterial.rail.cyan;
       case 'bleed-gate': return BLEED_GATE_LIT;
+      case 'locked-star': return MECHANIC_ICON_ACCENT['locked-star'];
       case 'level-numeral': return playerPalette.playerCoreColor;
       case 'online-count': return LEGACY_PRESENCE_CHIP_FILL;
       case 'menu-burger': return MENU_DROPDOWN_ACCENT;
@@ -12692,6 +12695,13 @@ export class MenuScene extends Phaser.Scene {
           { id: 1, inwardAngle: Math.PI / 2, isCorner: false, side: 'top', x: centerX, y: centerY },
           { alpha: 0.95, energized: false, energy: 0, fill: 0.6, flash: 0, hidden: false, id: 1, spinRad: 0 }
         );
+        return;
+      case 'locked-star':
+        // The board's own padlock over the dimmed goal, through the mechanic icon registry (the route normally paints it first).
+        drawMechanicIconGlyph(graphics as unknown as IconGraphics, 'locked-star', centerX, centerY, badgeRadius, {
+          boardTileStyle: this.boardTileStyle,
+          devicePixelRatio: this.resolveBoardTileBackingScale()
+        });
         return;
       case 'bleed-gate':
         // MAZER-L10: the board's own gate draw (src/render/bleedGateRenderer.ts). MAZER-VIS-067: the sleeping gate,
