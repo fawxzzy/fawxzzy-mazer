@@ -1,0 +1,262 @@
+/**
+ * One shared animation loop for the mode selector's three live-game visuals: the real starfield, the TAP TO PLAY look
+ * on the Play button and the chip-glyph "LEVEL N" with sparkles. It paints on sibling canvases and never rewrites the
+ * rail's own DOM, so the rail's `apply()` text rewrites keep working: the Play button keeps its text (made transparent)
+ * for accessibility, click and disabled; chips keep their text too.
+ *
+ * Reduced motion follows the layer's `is-reduced-motion` class: static attention (no glow, sweep or breath), no
+ * sparkles, no star drift or twinkle; the rainbow hue clock keeps running, as in the live menu.
+ *
+ * `stop()` ends the loop and removes every listener and observer; the mount calls it when the layer closes.
+ */
+import { boardMaterial } from '../../render/boardTileStyle';
+import { mixLegacyIridescentColor } from '../../legacy-runtime/legacyIridescentMaterial';
+import { isLegacyGlyphWordRenderable, resolveLegacyGlyphWordLayout } from '../../legacy-runtime/legacyMenuTitle';
+import {
+  MENU_PLAY_LABEL_STATIC_ATTENTION,
+  resolveMenuPlayLabelAttention,
+  resolveMenuPlayLabelGlowRect,
+  resolveMenuPlayLabelSweepMix
+} from '../../render/menuPlayLabelAttention';
+import { resolveRainbowUiColor } from '../../render/rainbowUiPalette';
+import {
+  buildGlyphWord,
+  getPlayGlowCanvas,
+  packedToCss,
+  paintAmbientSparkles,
+  paintGlyphWord,
+  roundedRect,
+  type GlyphWordPaint
+} from './modeSelectGlyphCanvas';
+import type { ModeSelectStarfield } from './modeSelectStarfield';
+
+const RING_SPIN_PERIOD_MS = 5200;
+/** Room around the Play button for its glow; clamped per side to the layer so the layer never becomes scrollable. */
+const PLAY_PAD = 30;
+const BORDER_STOPS = 28;
+const CHIP_CELL = 2;
+const CHIP_PAD_X = 26;
+const CHIP_PAD_Y = 20;
+const WORD_CACHE_LIMIT = 48;
+
+interface ChipFx {
+  readonly canvas: HTMLCanvasElement;
+  readonly word: string;
+  paint: GlyphWordPaint | null;
+  key: string;
+}
+
+export interface ModeSelectFxHandle {
+  readonly stop: () => void;
+}
+
+const setCanvasSize = (canvas: HTMLCanvasElement, cssW: number, cssH: number, dpr: number): boolean => {
+  const w = Math.max(1, Math.round(cssW * dpr));
+  const h = Math.max(1, Math.round(cssH * dpr));
+  if (canvas.width === w && canvas.height === h) return false;
+  canvas.width = w;
+  canvas.height = h;
+  // base.css forces `canvas { width: 100% !important; height: 100% !important }`, so the size has to be an inline
+  // !important too.
+  canvas.style.setProperty('width', `${cssW}px`, 'important');
+  canvas.style.setProperty('height', `${cssH}px`, 'important');
+  return true;
+};
+
+export const startModeSelectFx = (layer: HTMLElement, starfield: ModeSelectStarfield | null): ModeSelectFxHandle => {
+  const doc = layer.ownerDocument;
+  const view = doc.defaultView ?? window;
+  const play = layer.querySelector<HTMLButtonElement>('.mms-play');
+  const chipsHost = layer.querySelector<HTMLElement>('.mms-chips');
+  let stopped = false;
+
+  let playCanvas: HTMLCanvasElement | null = null;
+  let playCtx: CanvasRenderingContext2D | null = null;
+  if (play) {
+    playCanvas = doc.createElement('canvas');
+    playCanvas.className = 'mms-play-fx';
+    playCanvas.setAttribute('aria-hidden', 'true');
+    playCtx = playCanvas.getContext('2d');
+    if (playCtx) {
+      layer.append(playCanvas);
+      play.classList.add('mms-play--fx');
+    } else {
+      playCanvas = null;
+    }
+  }
+
+  const chips = new Map<HTMLElement, ChipFx>();
+  const syncChips = (): void => {
+    if (!chipsHost) return;
+    for (const chip of [...chips.keys()]) {
+      if (!chip.isConnected) chips.delete(chip);
+    }
+    for (const chip of chipsHost.querySelectorAll<HTMLElement>('.mms-chip')) {
+      if (chips.has(chip)) continue;
+      const word = (chip.textContent ?? '').trim().toUpperCase();
+      if (!word || !isLegacyGlyphWordRenderable(word)) continue;
+      const canvas = doc.createElement('canvas');
+      canvas.className = 'mms-chip-fx';
+      canvas.setAttribute('aria-hidden', 'true');
+      if (!canvas.getContext('2d')) continue;
+      chip.append(canvas);
+      chip.classList.add('mms-chip--fx');
+      chips.set(chip, { canvas, key: '', paint: null, word });
+    }
+  };
+  syncChips();
+  // The rail rewrites the chips with replaceChildren on every centred-mode change; each new chip gets its canvas.
+  const chipObserver = chipsHost && typeof MutationObserver !== 'undefined' ? new MutationObserver(syncChips) : null;
+  if (chipsHost) chipObserver?.observe(chipsHost, { childList: true });
+
+  const wordCache = new Map<string, GlyphWordPaint>();
+  const cachedWord = (word: string, cx: number, cy: number, cell: number, dpr: number): GlyphWordPaint => {
+    const key = `${word}|${cx}|${cy}|${cell}|${dpr}`;
+    let built = wordCache.get(key);
+    if (!built) {
+      if (wordCache.size > WORD_CACHE_LIMIT) wordCache.clear();
+      built = buildGlyphWord(word, cx, cy, cell, dpr);
+      wordCache.set(key, built);
+    }
+    return built;
+  };
+
+  const drawPlay = (now: number, reduced: boolean, dpr: number): void => {
+    if (!play || !playCanvas || !playCtx) return;
+    const rect = play.getBoundingClientRect();
+    if (rect.width < 8 || rect.height < 8) return;
+    const host = layer.getBoundingClientRect();
+    // Pad for the glow on every side, but never past the layer's own edges (an absolute canvas that sticks out makes
+    // the layer scrollable: 2 px on a phone, 18 px on a short landscape screen).
+    const padL = Math.max(0, Math.min(PLAY_PAD, Math.floor(rect.left - host.left)));
+    const padR = Math.max(0, Math.min(PLAY_PAD, Math.floor(host.right - rect.right)));
+    const padT = Math.max(0, Math.min(PLAY_PAD, Math.floor(rect.top - host.top)));
+    const padB = Math.max(0, Math.min(PLAY_PAD, Math.floor(host.bottom - rect.bottom)));
+    const cssW = Math.round(rect.width + padL + padR);
+    const cssH = Math.round(rect.height + padT + padB);
+    setCanvasSize(playCanvas, cssW, cssH, dpr);
+    playCanvas.style.left = `${Math.round(rect.left - host.left + layer.scrollLeft - padL)}px`;
+    playCanvas.style.top = `${Math.round(rect.top - host.top + layer.scrollTop - padT)}px`;
+
+    const ctx = playCtx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const locked = play.disabled;
+    const attention = (locked || reduced) ? MENU_PLAY_LABEL_STATIC_ATTENTION : resolveMenuPlayLabelAttention(now, false);
+    let scale = attention.scale;
+    if (!locked && play.matches(':active')) scale *= 0.97;
+    const cx = padL + (rect.width / 2);
+    const cy = padT + (rect.height / 2);
+    const boxW = rect.width;
+    const boxH = rect.height;
+    const radius = Math.min(18, boxH / 2.4);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+
+    // Dark glass inside the border so stars never cross the label.
+    ctx.fillStyle = packedToCss(boardMaterial.void, locked ? 0.55 : 0.74);
+    roundedRect(ctx, cx - (boxW / 2), cy - (boxH / 2), boxW, boxH, { bl: radius, br: radius, tl: radius, tr: radius });
+    ctx.fill();
+
+    // The live cyan glow ellipse, breathing with the label.
+    if (attention.glowAlpha > 0) {
+      const glow = getPlayGlowCanvas(doc);
+      if (glow) {
+        const g = resolveMenuPlayLabelGlowRect(cx, cy, boxW);
+        ctx.globalAlpha = attention.glowAlpha;
+        ctx.drawImage(glow, g.centerX - (g.width / 2), g.centerY - (g.height / 2), g.width, g.height);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Rainbow border: same hue wave as the glyph chips (one lap per 5.2 s across the width), white sweep on top.
+    const gradient = ctx.createLinearGradient(cx - (boxW / 2), 0, cx + (boxW / 2), 0);
+    for (let i = 0; i <= BORDER_STOPS; i += 1) {
+      const t = i / BORDER_STOPS;
+      let color: number;
+      if (locked) {
+        color = mixLegacyIridescentColor(boardMaterial.void, boardMaterial.white, 0.3);
+      } else {
+        color = mixLegacyIridescentColor(resolveRainbowUiColor((now / RING_SPIN_PERIOD_MS) + t), boardMaterial.white, 0.25);
+        const sweep = resolveMenuPlayLabelSweepMix(i, BORDER_STOPS + 1, attention.sweepCenter);
+        if (sweep > 0) color = mixLegacyIridescentColor(color, boardMaterial.white, sweep);
+      }
+      gradient.addColorStop(t, packedToCss(color, 1));
+    }
+    ctx.lineWidth = locked ? 2 : 3;
+    ctx.strokeStyle = gradient;
+    const inset = ctx.lineWidth / 2;
+    roundedRect(ctx, cx - (boxW / 2) + inset, cy - (boxH / 2) + inset, boxW - (inset * 2), boxH - (inset * 2), {
+      bl: radius - inset, br: radius - inset, tl: radius - inset, tr: radius - inset
+    });
+    ctx.stroke();
+
+    // The label: the same chip-glyph word as TAP TO PLAY.
+    const cell = Math.max(3, Math.min(6, Math.floor((boxH - 20) / 7)));
+    const word = cachedWord(locked ? 'SOON' : 'PLAY', cx, cy, cell, dpr);
+    paintGlyphWord(ctx, word, now, locked ? 0.7 : 1, attention.sweepCenter, locked ? mixLegacyIridescentColor(boardMaterial.void, boardMaterial.white, 0.5) : null);
+
+    if (!locked && !reduced) {
+      paintAmbientSparkles(ctx, cx, cy, boxW / 2, boxH / 2, now, 1, 9, 0);
+    }
+    ctx.restore();
+  };
+
+  const drawChips = (now: number, reduced: boolean, dpr: number): void => {
+    for (const [chip, fx] of chips) {
+      if (!chip.isConnected) continue;
+      const probe = resolveLegacyGlyphWordLayout(fx.word, 0, 0, CHIP_CELL);
+      const cssW = Math.round(probe.width + (CHIP_PAD_X * 2));
+      const cssH = Math.round(probe.height + (CHIP_PAD_Y * 2));
+      setCanvasSize(fx.canvas, cssW, cssH, dpr);
+      const key = `${cssW}|${cssH}|${dpr}`;
+      if (fx.key !== key || !fx.paint) {
+        fx.paint = buildGlyphWord(fx.word, cssW / 2, cssH / 2, CHIP_CELL, dpr);
+        fx.key = key;
+      }
+      const ctx = fx.canvas.getContext('2d');
+      if (!ctx) continue;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+      paintGlyphWord(ctx, fx.paint, now, 1, null);
+      if (!reduced) {
+        paintAmbientSparkles(ctx, cssW / 2, cssH / 2, fx.paint.layout.width / 2, fx.paint.layout.height / 2, now, 1, 9, 1, 2.2);
+      }
+    }
+  };
+
+  const resizeStars = (): void => {
+    starfield?.resize(view.innerWidth, view.innerHeight, view.devicePixelRatio || 1);
+  };
+  resizeStars();
+  view.addEventListener('resize', resizeStars);
+
+  let raf = 0;
+  const frame = (now: number): void => {
+    raf = 0;
+    if (stopped) return;
+    const reduced = layer.classList.contains('is-reduced-motion');
+    const dpr = view.devicePixelRatio || 1;
+    starfield?.frame(now, !reduced);
+    drawPlay(now, reduced, dpr);
+    drawChips(now, reduced, dpr);
+    raf = view.requestAnimationFrame(frame);
+  };
+  raf = view.requestAnimationFrame(frame);
+
+  return {
+    stop: () => {
+      if (stopped) return;
+      stopped = true;
+      if (raf !== 0) view.cancelAnimationFrame(raf);
+      raf = 0;
+      view.removeEventListener('resize', resizeStars);
+      chipObserver?.disconnect();
+      chips.clear();
+      wordCache.clear();
+    }
+  };
+};
