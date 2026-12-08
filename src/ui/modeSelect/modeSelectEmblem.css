@@ -21,20 +21,19 @@
   width: calc(var(--g) * var(--w, .1));
 }
 
-/* Endless: two linked loops and a goal star. */
+/* Endless: two linked loops, an infinity sign (owner 2026-12-08: no goal star in the middle, no sparkles). */
 .e-loop { --w: .52; border: calc(var(--g) * .075) solid var(--mc); border-radius: 50%; box-shadow: var(--glow), inset var(--glow); }
 .e-loop--a { --x: -.24; }
 .e-loop--b { --x: .24; border-color: color-mix(in srgb, var(--mc) 55%, var(--mazer-token-color-semantic-info)); }
-.e-star { --w: .22; background: var(--mms-goal); clip-path: polygon(50% 6%, 62% 38%, 96% 38%, 68% 58%, 80% 92%, 50% 70%, 20% 92%, 32% 58%, 4% 38%, 38% 38%); }
+
+/* A small twinkling white sparkle (Hazards places two). */
 .e-spark {
   --w: .1;
   animation: mms-twinkle 3.2s ease-in-out infinite;
   background: var(--mazer-token-color-text-primary);
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
-.e-spark--1 { --x: -.42; --y: -.3; }
-.e-spark--2 { --x: .42; --y: -.34; animation-delay: -1.1s; --w: .08; }
-.e-spark--3 { --x: .12; --y: .38; animation-delay: -2.1s; --w: .07; }
+.e-spark--2 { animation-delay: -1.1s; --w: .08; }
 
 /* Hazards: a hazard diamond between two gate posts. */
 .e-diamond { --r: 45deg; --w: .46; border: calc(var(--g) * .07) solid var(--mc); border-radius: 14%; box-shadow: var(--glow), inset var(--glow); }

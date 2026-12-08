@@ -1,8 +1,10 @@
 /**
- * One shared animation loop for the mode selector's three live-game visuals: the real starfield, the TAP TO PLAY look
- * on the Play button and the chip-glyph "LEVEL N" with sparkles. It paints on sibling canvases and never rewrites the
- * rail's own DOM, so the rail's `apply()` text rewrites keep working: the Play button keeps its text (made transparent)
- * for accessibility, click and disabled; chips keep their text too.
+ * One shared animation loop for the mode selector's live-game visuals: the real starfield, the TAP TO PLAY look on the
+ * Play button, the chip-glyph "LEVEL N" with sparkles, and (selector polish, owner picks 2026-12-08) the title, the mode
+ * names and Back drawn as rainbow chip-glyph words (Back as BACK inside a thin rainbow border; a locked mode's name flat
+ * and dim). It paints on sibling canvases and never rewrites the rail's own DOM, so the rail's `apply()` text rewrites
+ * keep working: the Play button, Back, the title and the names keep their text (made transparent) for accessibility,
+ * click and disabled; chips keep their text too.
  *
  * Reduced motion follows the layer's `is-reduced-motion` class: static attention (no glow, sweep or breath), no
  * sparkles, no star drift or twinkle; the rainbow hue clock keeps running, as in the live menu.
@@ -38,9 +40,27 @@ const CHIP_CELL = 2;
 const CHIP_PAD_X = 26;
 const CHIP_PAD_Y = 20;
 const WORD_CACHE_LIMIT = 48;
+/** Glyph cell (CSS px) of a mode name and of BACK; the title picks 2..4 px to fit the layer. */
+const NAME_CELL = 3;
+const BACK_CELL = 2;
+const TITLE_MAX_WIDTH = 340;
+const LABEL_PAD = 16;
+const BACK_BORDER_WIDTH = 1.5;
+const BACK_BORDER_STOPS = 16;
 
 interface ChipFx {
   readonly canvas: HTMLCanvasElement;
+  readonly word: string;
+  paint: GlyphWordPaint | null;
+  key: string;
+}
+
+/** A DOM label (title, mode name or Back) whose visible word is drawn on a canvas inside it. */
+interface LabelFx {
+  readonly canvas: HTMLCanvasElement;
+  readonly host: HTMLElement;
+  readonly kind: 'title' | 'name' | 'back';
+  readonly locked: boolean;
   readonly word: string;
   paint: GlyphWordPaint | null;
   key: string;
@@ -108,6 +128,27 @@ export const startModeSelectFx = (layer: HTMLElement, starfield: ModeSelectStarf
   // The rail rewrites the chips with replaceChildren on every centred-mode change; each new chip gets its canvas.
   const chipObserver = chipsHost && typeof MutationObserver !== 'undefined' ? new MutationObserver(syncChips) : null;
   if (chipsHost) chipObserver?.observe(chipsHost, { childList: true });
+
+  // The title, the mode names and Back: a chip-glyph word on a canvas inside the element; the element's own text stays
+  // (transparent) as the accessible name. Text with no glyph keeps its plain DOM look.
+  const labels: LabelFx[] = [];
+  const addLabel = (host: HTMLElement | null, kind: LabelFx['kind']): void => {
+    if (!host) return;
+    // Back says BACK in glyphs (the button's own text, "Back to menu", stays its accessible name).
+    const word = kind === 'back' ? 'BACK' : (host.textContent ?? '').trim().toUpperCase();
+    if (!word || !isLegacyGlyphWordRenderable(word)) return;
+    const canvas = doc.createElement('canvas');
+    canvas.className = 'mms-label-fx';
+    canvas.setAttribute('aria-hidden', 'true');
+    if (!canvas.getContext('2d')) return;
+    host.append(canvas);
+    host.classList.add('mms-fxlabel');
+    const item = kind === 'name' ? host.closest<HTMLElement>('.mms-item') : null;
+    labels.push({ canvas, host, key: '', kind, locked: item?.classList.contains('is-locked') === true, paint: null, word });
+  };
+  addLabel(layer.querySelector<HTMLElement>('.mms-kicker'), 'title');
+  for (const name of layer.querySelectorAll<HTMLElement>('.mms-name')) addLabel(name, 'name');
+  addLabel(layer.querySelector<HTMLElement>('.mms-back'), 'back');
 
   const wordCache = new Map<string, GlyphWordPaint>();
   const cachedWord = (word: string, cx: number, cy: number, cell: number, dpr: number): GlyphWordPaint => {
@@ -196,7 +237,7 @@ export const startModeSelectFx = (layer: HTMLElement, starfield: ModeSelectStarf
 
     // The label: the same chip-glyph word as TAP TO PLAY.
     const cell = Math.max(3, Math.min(6, Math.floor((boxH - 20) / 7)));
-    const word = cachedWord(locked ? 'SOON' : 'PLAY', cx, cy, cell, dpr);
+    const word = cachedWord(locked ? 'SOON' : 'ENTER', cx, cy, cell, dpr);
     paintGlyphWord(ctx, word, now, locked ? 0.7 : 1, attention.sweepCenter, locked ? mixLegacyIridescentColor(boardMaterial.void, boardMaterial.white, 0.5) : null);
 
     if (!locked && !reduced) {
@@ -228,6 +269,58 @@ export const startModeSelectFx = (layer: HTMLElement, starfield: ModeSelectStarf
     }
   };
 
+  // Labels hold no motion of their own (no breath, sweep or sparkles); the rainbow hue clock keeps running under reduced
+  // motion, as it does on the live menu words.
+  const drawLabels = (now: number, dpr: number): void => {
+    for (const fx of labels) {
+      if (!fx.host.isConnected) continue;
+      let cell: number;
+      if (fx.kind === 'title') {
+        const avail = Math.max(120, Math.min((layer.clientWidth || view.innerWidth) - 48, TITLE_MAX_WIDTH));
+        const unit = resolveLegacyGlyphWordLayout(fx.word, 0, 0, 1).width;
+        cell = Math.max(2, Math.min(4, Math.floor(avail / Math.max(1, unit))));
+      } else {
+        cell = fx.kind === 'name' ? NAME_CELL : BACK_CELL;
+      }
+      const probe = resolveLegacyGlyphWordLayout(fx.word, 0, 0, cell);
+      // Back fills its pill (the thin rainbow border is drawn at the canvas edge); the others hug their word.
+      const withBorder = fx.kind === 'back';
+      const hostRect = withBorder ? fx.host.getBoundingClientRect() : null;
+      const cssW = hostRect ? Math.max(24, Math.round(hostRect.width - 2)) : Math.round(probe.width + LABEL_PAD);
+      const cssH = hostRect ? Math.max(20, Math.round(hostRect.height - 2)) : Math.round(probe.height + LABEL_PAD);
+      setCanvasSize(fx.canvas, cssW, cssH, dpr);
+      const key = `${cssW}|${cssH}|${cell}|${dpr}`;
+      if (fx.key !== key || !fx.paint) {
+        fx.paint = buildGlyphWord(fx.word, cssW / 2, cssH / 2, cell, dpr);
+        fx.key = key;
+      }
+      const ctx = fx.canvas.getContext('2d');
+      if (!ctx) continue;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+      if (withBorder) {
+        // Thin rainbow border: the Play border's hue wave (one lap per 5.2 s), no sweep.
+        const gradient = ctx.createLinearGradient(0, 0, cssW, 0);
+        for (let i = 0; i <= BACK_BORDER_STOPS; i += 1) {
+          const t = i / BACK_BORDER_STOPS;
+          gradient.addColorStop(t, packedToCss(mixLegacyIridescentColor(resolveRainbowUiColor((now / RING_SPIN_PERIOD_MS) + t), boardMaterial.white, 0.25), 1));
+        }
+        ctx.lineWidth = BACK_BORDER_WIDTH;
+        ctx.strokeStyle = gradient;
+        const half = BACK_BORDER_WIDTH / 2;
+        const r = (cssH - BACK_BORDER_WIDTH) / 2;
+        roundedRect(ctx, half, half, cssW - BACK_BORDER_WIDTH, cssH - BACK_BORDER_WIDTH, { bl: r, br: r, tl: r, tr: r });
+        ctx.stroke();
+      }
+      // A locked mode's name stays dimmed: the flat grey of the SOON label.
+      if (fx.locked) {
+        paintGlyphWord(ctx, fx.paint, now, 0.7, null, mixLegacyIridescentColor(boardMaterial.void, boardMaterial.white, 0.5));
+      } else {
+        paintGlyphWord(ctx, fx.paint, now, 1, null);
+      }
+    }
+  };
+
   const resizeStars = (): void => {
     starfield?.resize(view.innerWidth, view.innerHeight, view.devicePixelRatio || 1);
   };
@@ -243,6 +336,7 @@ export const startModeSelectFx = (layer: HTMLElement, starfield: ModeSelectStarf
     starfield?.frame(now, !reduced);
     drawPlay(now, reduced, dpr);
     drawChips(now, reduced, dpr);
+    drawLabels(now, dpr);
     raf = view.requestAnimationFrame(frame);
   };
   raf = view.requestAnimationFrame(frame);
@@ -256,6 +350,7 @@ export const startModeSelectFx = (layer: HTMLElement, starfield: ModeSelectStarf
       view.removeEventListener('resize', resizeStars);
       chipObserver?.disconnect();
       chips.clear();
+      labels.length = 0;
       wordCache.clear();
     }
   };

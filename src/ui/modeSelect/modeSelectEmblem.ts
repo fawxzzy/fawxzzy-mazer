@@ -5,7 +5,8 @@
  */
 
 const EMBLEM_PARTS: Readonly<Record<string, readonly string[]>> = {
-  endless: ['e-loop e-loop--a', 'e-loop e-loop--b', 'e-star', 'e-spark e-spark--1', 'e-spark e-spark--2', 'e-spark e-spark--3'],
+  // Endless is the infinity sign alone (owner 2026-12-08: the red goal star in the middle and the white sparkles removed).
+  endless: ['e-loop e-loop--a', 'e-loop e-loop--b'],
   hazards: ['e-diamond', 'e-diamond e-diamond--core', 'e-gate e-gate--l', 'e-gate e-gate--r', 'e-spark e-spark--1', 'e-spark e-spark--2'],
   sprint: ['e-chev e-chev--1', 'e-chev e-chev--2', 'e-chev e-chev--3', 'e-streak e-streak--1', 'e-streak e-streak--2', 'e-streak e-streak--3'],
   daily: ['e-cal', 'e-cal-bar', 'e-cal-dot e-cal-dot--1', 'e-cal-dot e-cal-dot--2', 'e-cal-dot e-cal-dot--3', 'e-cal-dot e-cal-dot--4', 'e-cal-dot e-cal-dot--5', 'e-cal-dot e-cal-dot--today']

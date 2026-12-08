@@ -116,19 +116,19 @@ export const resolveLegacyModeSelectInitialIndex = (
   return playable >= 0 ? playable : 0;
 };
 
-/** The Play button for the centred entry: "Play <mode>" for a playable entry, "Coming soon" (disabled) otherwise. */
+/** The Enter button for the centred entry: "Enter <mode>" for a playable entry, "Coming soon" (disabled) otherwise. */
 export const resolveLegacyModeSelectPlayAction = (
   item: LegacyModeSelectItem | undefined
 ): { readonly label: string; readonly disabled: boolean } => (
   item?.playable === true
-    ? { disabled: false, label: `Play ${item.label}` }
+    ? { disabled: false, label: `Enter ${item.label}` }
     : { disabled: true, label: LEGACY_MODE_SELECT_COMING_SOON_LABEL }
 );
 
 /** The selector's one exit row (also Escape): the standard back action. */
 export const LEGACY_MODE_SELECT_BACK_LABEL = 'Back to menu';
 /** Small heading above the rail. */
-export const LEGACY_MODE_SELECT_TITLE = 'Choose a mode';
+export const LEGACY_MODE_SELECT_TITLE = 'Choose a maze';
 
 /**
  * Taps on the selector are ignored for this long after it opens and after it closes, so a double-tap on Play cannot

@@ -360,9 +360,9 @@ describe('guide copy only names things that exist', () => {
     expect(incrementLegacyProgressionOrdinal('9')).toBe('10');
     expect(resolveLegacyProgressionDifficultyProfile(400).band).not.toBe(resolveLegacyProgressionDifficultyProfile(1).band);
     // The Modes row names the picker Play opens, the one playable mode and the locked rest, and promises no dates.
-    expect(row('modes').text).toBe('Play opens a mode picker. Endless is ready; the rest are coming soon.');
+    expect(row('modes').text).toBe('Play opens the maze picker. Endless is ready to enter; the rest are coming soon.');
     expect(row('modes').text).not.toMatch(/\d|Hazards|Sprint|Daily/);
-    expect(LEGACY_MODE_SELECT_TITLE).toBe('Choose a mode');
+    expect(LEGACY_MODE_SELECT_TITLE).toBe('Choose a maze');
     expect(LEGACY_MODE_SELECT_COMING_SOON_LABEL.toLowerCase()).toBe('coming soon');
     // Generation still plans shortcuts and loops for harder mazes (never early, for some seeds late, never for every seed).
     expect(read('src/legacy-runtime/legacyGameModes.ts')).toContain("label: 'Endless'");
