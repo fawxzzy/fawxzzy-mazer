@@ -429,12 +429,53 @@
 }
 
 .mazer-mail__textarea {
-  min-height: 96px;
-  resize: vertical;
+  flex-shrink: 0;
+  min-height: 72px;
+  resize: none;
 }
 
 .mazer-mail__reply-text {
-  min-height: 64px;
+  min-height: 72px;
+}
+
+/* Short frames: the reply box and hint stay whole in the footer; older steps fold to one line. */
+.mazer-mail__earlier {
+  display: none;
+}
+
+@media (max-height: 560px) {
+  .mazer-mail__earlier {
+    display: inline-flex;
+  }
+
+  .mazer-mail__steps[data-collapsed="1"] .mazer-mail__step:not([data-newest]) .mazer-mail__step-body {
+    display: none;
+  }
+
+  .mazer-mail__reply {
+    gap: var(--mazer-token-spacing-8, 8px);
+  }
+
+  .mazer-mail .mazer-mail__step {
+    padding-bottom: 6px;
+  }
+
+  /* Inbox rows keep one preview line so all three fit whole. */
+  .mazer-mail .mazer-mail__preview {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  /* Reply and compose: the primary and Back share one row, freeing a button's height for the field. */
+  .mazer-mail[data-view="compose"] .mazer-mail__actions,
+  .mazer-mail[data-view="thread"] .mazer-mail__actions {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* The help card repeats the sheet kicker; drop it on a short frame. */
+  .mazer-mail .mazer-mail__tip-kicker {
+    display: none;
+  }
 }
 
 .mazer-mail__actions {

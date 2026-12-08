@@ -155,7 +155,7 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
   }, doc);
   const composeActions = el(doc, 'div', 'mazer-mail__actions');
   composeActions.append(sendButton, composeBack);
-  compose.append(composeLede, emailField.root, messageField, privacy, composeActions);
+  compose.append(composeLede, emailField.root, messageField);
   compose.addEventListener('submit', (event) => {
     event.preventDefault();
     void sendMessage();
@@ -343,10 +343,13 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     if (thread === undefined) return [el(doc, 'p', 'mazer-mail__empty', MAIL_COPY.emptyInbox)];
     const steps = resolveMailThreadSteps(thread);
     const list = el(doc, 'ol', 'mazer-mail__steps');
+    list.dataset.collapsed = '1';
+    const newestKey = [...steps].reverse().find((candidate) => candidate.state !== 'pending')?.key;
     steps.forEach((step) => {
       const item = el(doc, 'li', 'mazer-mail__step');
       item.dataset.state = step.state;
       item.dataset.key = step.key;
+      if (step.key === newestKey) item.dataset.newest = '1';
       const label = el(doc, 'span', 'mazer-mail__step-label', step.label);
       const meta = el(doc, 'span', 'mazer-mail__step-meta',
         step.state === 'pending'
@@ -380,7 +383,16 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     if (resolved) form.append(el(doc, 'p', 'mazer-mail__privacy', MAIL_COPY.replyHintResolved));
     form.append(actions);
     form.addEventListener('submit', (event) => { event.preventDefault(); void sendReply(thread.caseId); });
-    return [list, form];
+    const earlier = button(MAIL_COPY.showEarlier, 'quiet', 'mazer-mail__earlier', () => {
+      const open = list.dataset.collapsed !== '1';
+      list.dataset.collapsed = open ? '1' : '0';
+      earlier.textContent = open ? MAIL_COPY.showEarlier : MAIL_COPY.showLess;
+      earlier.setAttribute('aria-expanded', open ? 'false' : 'true');
+      doc.defaultView?.requestAnimationFrame(updateMore);
+    });
+    earlier.setAttribute('aria-expanded', 'false');
+    const hasEarlierBody = steps.some((candidate) => candidate.key !== newestKey && candidate.key !== 'received' && candidate.body !== null);
+    return hasEarlierBody ? [list, earlier, form] : [list, form];
   };
 
   const TITLES: Readonly<Record<MailView, { kicker: string; title: string }>> = {
@@ -410,7 +422,8 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
       if (textarea.value !== message) textarea.value = message;
       if (emailField.input.value !== email) emailField.input.value = email;
       body.append(compose);
-      footer.append(composeActions);
+      // The required privacy hint stays pinned right above the actions, never scrolled away.
+      footer.append(privacy, composeActions);
     } else if (view === 'inbox') {
       body.append(...renderInbox());
     } else if (view === 'update') {
@@ -424,7 +437,7 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     }
     // Pull the action row (or the inbox's Ask button) out of the scrolling body into the fixed footer.
     if (view !== 'compose') {
-      const fixed = body.querySelector('.mazer-mail__actions, .mazer-mail__ask');
+      const fixed = body.querySelector(view === 'thread' ? '.mazer-mail__reply' : '.mazer-mail__actions, .mazer-mail__ask');
       if (fixed !== null) footer.append(fixed);
     }
     footer.hidden = footer.childElementCount === 0;

@@ -34,6 +34,8 @@ export const MAIL_COPY = Object.freeze({
   suggestStill: 'Still need help',
   suggestGlad: 'Glad that helped. Nothing was sent.',
   yourMessage: 'Your message',
+  showEarlier: 'Show earlier',
+  showLess: 'Show less',
   editMessage: 'Edit',
   receiptKicker: 'Sent',
   receiptTitle: 'We got it',
