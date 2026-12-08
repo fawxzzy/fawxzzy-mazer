@@ -27,6 +27,15 @@ const INVISIBLE_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0x00, 0x08], [0x0b, 0x0c], [0x0e, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x200b, 0x200f],
   [0x202a, 0x202e], [0x2060, 0x2064], [0x2066, 0x206f], [0xfeff, 0xfeff]
 ];
+// Look-alike invisibles that are REJECTED outright (never stripped): Unicode tag characters (U+E0000-E007F, used to hide
+// text), Hangul filler (U+3164), Mongolian vowel separator (U+180E) and combining grapheme joiner (U+034F).
+const REJECTED_INVISIBLE_RANGES: ReadonlyArray<readonly [number, number]> = [
+  [0x034f, 0x034f], [0x180e, 0x180e], [0x3164, 0x3164], [0xe0000, 0xe007f]
+];
+const hasRejectedInvisible = (text: string): boolean =>
+  Array.from(text).some((char) => REJECTED_INVISIBLE_RANGES.some(([low, high]) => (char.codePointAt(0) as number) >= low && (char.codePointAt(0) as number) <= high));
+// Fullwidth full stop, ideographic full stop and halfwidth ideographic full stop all read as a dot to a person.
+const DOT_LOOKALIKES = /[\uff0e\u3002\uff61]/g;
 const LINE_BREAK_CODES: ReadonlySet<number> = new Set([0x09, 0x0a, 0x0d, 0x2028, 0x2029]);
 
 const isInvisible = (codePoint: number): boolean => INVISIBLE_RANGES.some(([low, high]) => codePoint >= low && codePoint <= high);
@@ -94,7 +103,11 @@ const textProblems = (raw: string, cleaned: string, max: number): string[] => {
   if (codePointLength(cleaned) > max) {
     problems.push(`is ${codePointLength(cleaned)} characters, the limit is ${max}`);
   }
-  if (URL_SCHEME.test(cleaned) || URL_PSEUDO_SCHEME.test(cleaned) || URL_WWW.test(cleaned) || URL_DOMAIN.test(cleaned) || EMAIL_LIKE.test(cleaned)) {
+  if (hasRejectedInvisible(raw)) {
+    problems.push('must not contain hidden characters');
+  }
+  const linkText = cleaned.replace(DOT_LOOKALIKES, '.');
+  if (URL_SCHEME.test(linkText) || URL_PSEUDO_SCHEME.test(linkText) || URL_WWW.test(linkText) || URL_DOMAIN.test(linkText) || EMAIL_LIKE.test(linkText)) {
     problems.push('must not contain a link or address');
   }
   if (MARKUP_CHARS.test(cleaned) || HTML_ENTITY.test(cleaned) || HEADING_START.test(cleaned)) {

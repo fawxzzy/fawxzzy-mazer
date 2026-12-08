@@ -164,3 +164,20 @@ describe('validateUpdateEntry', () => {
     expect(result.errors.length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('validator hardening (look-alike invisibles and dots)', () => {
+  it.each([0xe0000, 0xe0041, 0xe007f, 0x3164, 0x180e, 0x034f])('rejects code point U+%s in a line', (codePoint) => {
+    const result = validateUpdateEntry({ ...good(), lines: [`Plain${ch(codePoint)} words`] });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join()).toMatch(/hidden characters/);
+  });
+  it('rejects a hidden character in the headline', () => {
+    expect(errorsFor({ headline: `Calm${ch(0xe0061)}er` }).join()).toMatch(/headline must not contain hidden characters/);
+  });
+  it.each([0xff0e, 0x3002, 0xff61])('treats U+%s as a dot in a domain', (codePoint) => {
+    expect(errorsFor({ lines: [`See example${ch(codePoint)}com now`] }).join()).toMatch(/link or address/);
+  });
+  it('treats a fullwidth dot after www as a link', () => {
+    expect(errorsFor({ lines: [`Visit www${ch(0xff0e)}example`] }).join()).toMatch(/link or address/);
+  });
+});
