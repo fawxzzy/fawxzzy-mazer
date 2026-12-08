@@ -1,0 +1,237 @@
+<!doctype html>
+<!-- options-shell-multi (skill `options-page`): ONE page for a request with SEVERAL independent decisions.
+     Each decision ("scenario") has its own A/B/C/D; the frame always shows the current choice of ALL decisions together.
+     Edit ONLY the CONFIG block. Serve beside the app (same origin) as <topic>-options.html. PREVIEW-ONLY: never merge, not a build input.
+     Worked example: the Mazer menu-order page (3 decisions) = C:\ATLAS\tmp\menu-order-20261203-prototype\menu-order-options.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mail walkthrough</title>
+<style>
+  :root { color-scheme: dark; --bg:#05080d; --bar:rgba(8,14,22,.94); --edge:#2b4a60; --text:#eaf2f7; --dim:#93a9b8; --accent:#7fe6d4; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif; overflow:hidden; }
+  iframe { position:fixed; left:0; top:0; width:100%; height:calc(100% - var(--barh,0px)); border:0; background:var(--bg); }
+  #bar { position:fixed; left:0; right:0; bottom:0; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); background:var(--bar); border-top:1px solid var(--edge); max-height:70%; overflow-y:auto; }
+  #title { margin:0 2px 6px; }
+  #title b { display:block; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* the one-line summary IS the information (e.g. a row order): it wraps instead of being cut off */
+  #title span { display:block; color:var(--dim); font-size:13px; line-height:1.3; }
+  .row { display:flex; gap:8px; }
+  button { font:inherit; color:var(--text); background:#0f1c28; border:1px solid var(--edge); border-radius:10px; min-height:44px; min-width:44px; padding:0 12px; }
+  button.opt { flex:1; font-weight:700; font-size:17px; }
+  button.scn { flex:0 0 auto; font-size:14px; padding:0 10px; white-space:nowrap; scroll-snap-align:start; }
+  button.on { background:var(--accent); color:#04201b; border-color:var(--accent); }
+  #scns { margin:0 0 8px; overflow-x:auto; scroll-snap-type:x proximity; scrollbar-width:none; }
+  #scns::-webkit-scrollbar { display:none; }
+  #more { display:none; margin:8px 2px 0; }
+  #more.show { display:block; }
+  #more p { margin:0 0 8px; color:var(--dim); font-size:14px; }
+  #sums { margin:0 0 8px; color:var(--text); font-size:14px; }
+  #pick { width:100%; border-color:var(--accent); color:var(--accent); font-weight:700; }
+  #toast { margin:8px 2px 0; color:var(--accent); font-weight:600; min-height:1.2em; }
+  #pill { display:none; position:fixed; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); border-radius:22px; background:var(--bar); }
+  body.min #bar { display:none; } body.min #pill { display:block; }
+</style>
+</head>
+<body>
+<iframe id="app" title="The real app" allow=""></iframe>
+<div id="bar">
+  <div id="title"><b id="tname"></b><span id="tdesc"></span></div>
+  <div class="row" id="scns"></div>
+  <div class="row"><span id="opts" class="row" style="flex:1"></span><button id="mb" aria-label="Details">i</button><button id="hide" aria-label="Hide bar">v</button></div>
+  <div id="more"><p id="full"></p><p id="sums"></p><button id="pick"></button><p id="exp" style="margin-top:8px"></p></div>
+  <div id="toast"></div>
+</div>
+<button id="pill"></button>
+<script>
+// ===== CONFIG: the only part to edit =====
+// Mail walkthrough (MAZER-MSG-003): PREVIEW-ONLY, stub data, nothing is sent anywhere, nothing here is live.
+const WAIT_LAB = async (win, ctx) => {
+  for (let i = 0; i < 40 && ctx.isCurrent(); i++) { if (win.__MAZER_MAIL_LAB__) return win.__MAZER_MAIL_LAB__; await ctx.wait(150); }
+  throw new Error('the Mail layer did not start');
+};
+const CONFIG = {
+  title: 'Mail walkthrough',
+  base: '/?lab=mail&content=core-only&runtimeDiagnostics=1&authFixture=authenticated&mazeSeed=3749&mailState=both&mailThread=replied',
+  scenarios: [
+    {
+      name: '1 Symbol', screen: 'closed',
+      options: [
+        { id: 'A', name: 'No symbol (today)', q: '', short: 'The Menu button looks like it does now',
+          full: 'What is live now: when a release or a reply arrives nothing marks the Menu button, so you would only find out by opening Mail.' },
+        { id: 'B', name: 'Envelope (my pick)', q: 'mailSymbol=B', short: 'A tiny cyan envelope with a dot, top right of the button',
+          full: 'A small envelope with an unread dot. It says "mail" without a word, it is cyan not gold and has no ring or "!", so it can never be mistaken for the gold Update ready ring. My pick.' },
+        { id: 'C', name: 'Spark dot', q: 'mailSymbol=C', short: 'A cyan dot with the game spark, softly breathing',
+          full: 'A solid cyan dot with the set spark inside and a slow glow. Quieter than the envelope but you must learn what it means. The glow holds still if Reduced Motion is on.' },
+        { id: 'D', name: 'Diamond', q: 'mailSymbol=D', short: 'A small solid cyan diamond',
+          full: 'The plainest: one small diamond, no animation at all. Smallest and calmest, least obvious.' }
+      ]
+    },
+    {
+      name: '2 Mail row', screen: 'open',
+      options: [
+        { id: 'A', name: 'Tint, top (my pick)', q: '', short: 'First row, cyan wash and bar',
+          full: 'Mail is the first row in the menu, lit with a cyan wash, a bar on the left and cyan words while unread. It calms down to an ordinary row once read. My pick: you open the menu with your thumb near the top, so the top row is the easiest to hit.' },
+        { id: 'B', name: 'Neon edge, after Leaderboard', q: 'mailRow=B', short: 'Fourth row, neon rim round the row',
+          full: 'Mail sits after Leaderboard. While unread a thin neon rim with a soft glow runs round the row and the words stay white. Settings and Guide keep their place at the top.' },
+        { id: 'C', name: 'Dotted ring, above Settings', q: 'mailRow=C', short: 'Low in the list, ring round the envelope and a dot',
+          full: 'Mail sits just above Settings. While unread a dotted ring circles the envelope and a solid dot sits at the right edge. Quietest, and the furthest from the thumb.' }
+      ]
+    },
+    {
+      name: '3 Both signals', screen: 'open',
+      options: [
+        { id: 'A', name: 'Mail only', q: '', short: 'Just the Mail row, no update waiting',
+          full: 'The menu with one thing to read: Mail is lit and nothing else is.' },
+        { id: 'B', name: 'Mail and Update ready', q: 'lab=update-ready', short: 'Mail row and the gold Update ready row together',
+          full: 'A new version is waiting as well as a message: the gold Update ready row and the Mail row both show, and each keeps its own colour.' },
+        { id: 'C', name: 'Both on the button', q: 'lab=update-ready&mailSymbol=B', screen: 'closed', short: 'Gold ring top right, mail symbol top left',
+          full: 'The closed Menu button when both are waiting: the gold ring keeps the top right corner and the mail symbol moves to the top left, so they never overlap. This view shows the envelope symbol whatever you picked in step 1.' }
+      ]
+    },
+    {
+      name: '4 Inbox', screen: 'mail:inbox',
+      options: [
+        { id: 'A', name: 'Neon card (my pick)', q: '', short: 'Two-line neon cards, dotted ring on the unread one',
+          full: 'Each message is a two-line neon card like the Help answers: kind and day, the headline, then a short preview. A dotted ring with a dot marks unread, plus the word New so it never relies on colour. My pick: it matches Help and the Guide exactly.' },
+        { id: 'B', name: 'Letter', q: 'mailCard=B', short: 'Flat paper-like card with a folded corner',
+          full: 'Each message looks like a small letter: flat, with a folded corner and a stamp square that fills in when unread. More playful and a little less like the rest of the app.' },
+        { id: 'C', name: 'Timeline', q: 'mailCard=C', short: 'One rail with a node per message, no boxes',
+          full: 'No boxes: one vertical rail with a glowing node per message. Lightest on screen and shows order at a glance; unread nodes glow.' }
+      ]
+    },
+    {
+      name: '5 Update', screen: 'mail:update',
+      options: [
+        { id: 'A', name: 'Proposed', q: '', short: 'A themed "What\'s new" card with real recent copy',
+          full: 'Opening an update shows one rich card: the day, a glowing headline and one to three short lines, each with a spark bullet. Back returns to the inbox. The words are real recent releases (Update ready, the lighter trail, keys easier to spot).' }
+      ]
+    },
+    {
+      name: '6 Ask', screen: 'mail:ask',
+      options: [
+        { id: 'A', name: 'Signed in', q: '', short: 'No email field; "Please don\'t include personal details."',
+          full: 'You are signed in, so we never ask for an email: one box, the privacy line under it, and replies come back here in Mail.' },
+        { id: 'B', name: 'Can\'t sign in', q: 'mailAsk=cant-sign-in', short: 'One email, used once, never saved on the device',
+          full: 'If you cannot sign in we need one email to answer. It is used once, then deleted when the case is resolved, and it is never kept on this device.' }
+      ]
+    },
+    {
+      name: '7 Hint', screen: 'mail:suggest',
+      options: [
+        { id: 'A', name: 'Proposed', q: '', short: 'After a short pause, one answer; send is never blocked',
+          full: 'About 0.8 seconds after you stop typing, if the words clearly match a known problem, one answer appears with: That fixed it (nothing is sent), Still need help (back to your message), or Send my message anyway. No match, no hint. Never for safety or money messages.' }
+      ]
+    },
+    {
+      name: '8 Receipt', screen: 'mail:receipt',
+      options: [
+        { id: 'A', name: 'Proposed', q: '', short: 'Your case number, shown once, with a Copy button',
+          full: 'After sending: a card with your case number in large type, a Copy button (a calm message if copying is blocked), and what happens next. It is shown once; Open the thread continues, Done goes back to the inbox.' }
+      ]
+    },
+    {
+      name: '9 Thread', screen: 'mail:thread',
+      options: [
+        { id: 'A', name: 'Replied', q: '', short: 'Received, Replied from the team, Resolved still to come',
+          full: 'A thread is a short path: Received, Replied (words from the team), then Resolved, with the next step shown dimmed. You can write back at the bottom.' },
+        { id: 'B', name: 'Resolved', q: 'mailThread=resolved', short: 'All three done; writing back reopens it',
+          full: 'The case is Resolved. The reply box says so and its button reads Reopen with this reply: writing back reopens the case.' }
+      ]
+    }
+  ],
+  isReady: (win) => {
+    const s = win.__MAZER_GAME__ && win.__MAZER_GAME__.scene.getScene('MenuScene');
+    return !!(win.__MAZER_QA__ && s && s.mode === 'menu' && s.uiButtons && s.uiButtons.some((b) => b.semanticAction === 'Menu'));
+  },
+  settleMs: 1200,
+  prepare: async (win, scenario, ctx) => {
+    const s = win.__MAZER_GAME__.scene.getScene('MenuScene');
+    try { win.__MAZER_QA__.setPresenceCount(7); } catch (e) {}
+    const pick = state.sel[CONFIG.scenarios.indexOf(scenario)];
+    const opt = scenario.options.find((o) => o.id === pick) || scenario.options[0];
+    let screen = opt.screen || scenario.screen;
+    await ctx.wait(500); if (!ctx.isCurrent()) return;
+    if (screen === 'closed') return;
+    if (screen === 'open') { s.menuDropdown.open(); return; }
+    const lab = await WAIT_LAB(win, ctx); if (!ctx.isCurrent()) return;
+    const step = screen === 'mail:ask' ? (pick === 'B' ? 'compose-cant' : 'compose') : screen.slice(5);
+    await lab.show(step);
+  },
+  pickText: 'picks {picks}',
+  expiresAt: '2026-12-08T09:00:00Z'
+};
+// ===== end CONFIG =====
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function fit() { document.documentElement.style.setProperty('--barh', document.body.classList.contains('min') ? '0px' : $('bar').offsetHeight + 'px'); }
+new ResizeObserver(fit).observe(document.getElementById('bar'));
+const state = { sc: 0, sel: CONFIG.scenarios.map((s) => s.options[0].id) };
+try {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const s = Number(h.get('sc')); if (s >= 0 && s < CONFIG.scenarios.length) state.sc = s;
+  const sel = h.get('sel') || '';
+  CONFIG.scenarios.forEach((sc, i) => { if (sc.options.some((o) => o.id === sel[i])) state.sel[i] = sel[i]; });
+} catch (e) {}
+document.title = CONFIG.title;
+const optOf = (i) => CONFIG.scenarios[i].options.find((o) => o.id === state.sel[i]);
+const picksText = () => CONFIG.scenarios.map((s, i) => (i + 1) + state.sel[i]).join(' ');
+const frameUrl = () => {
+  const qs = CONFIG.scenarios.map((s, i) => optOf(i).q).filter(Boolean).join('&');
+  if (!qs) return CONFIG.base;
+  const b = CONFIG.base;
+  return b + (b.endsWith('?') || b.endsWith('&') ? '' : b.includes('?') ? '&' : '?') + qs;
+};
+let token = 0;
+async function setup() {
+  const my = ++token; const sc = CONFIG.scenarios[state.sc]; const win = $('app').contentWindow;
+  $('toast').textContent = 'Loading the real app...';
+  let ok = false;
+  for (let i = 0; i < 160 && my === token; i++) {
+    try { if (CONFIG.isReady(win)) { ok = true; break; } } catch (e) {}
+    await wait(250);
+  }
+  if (my !== token) return;
+  if (!ok) { $('toast').textContent = 'The app did not finish loading. Tap the option again.'; return; }
+  if (CONFIG.settleMs) { await wait(CONFIG.settleMs); if (my !== token) return; }
+  try { await CONFIG.prepare(win, sc, { wait, isCurrent: () => my === token }); }
+  catch (e) { if (my === token) $('toast').textContent = 'Could not set up the screen: ' + e.message; return; }
+  if (my !== token) return;
+  $('toast').textContent = ''; document.body.dataset.ready = '1';
+}
+function render(reload) {
+  const sc = CONFIG.scenarios[state.sc]; const o = optOf(state.sc);
+  $('tname').textContent = sc.name + ' · ' + o.id + ' ' + o.name; $('tdesc').textContent = o.short; $('full').textContent = o.full;
+  for (const b of $('scns').children) { const on = Number(b.dataset.i) === state.sc; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} } }
+  $('opts').textContent = '';
+  for (const op of sc.options) {
+    const b = document.createElement('button'); b.className = 'opt' + (op.id === o.id ? ' on' : ''); b.textContent = op.id; b.dataset.id = op.id;
+    b.onclick = () => { state.sel[state.sc] = op.id; render(true); }; $('opts').appendChild(b);
+  }
+  $('sums').textContent = 'Your picks: ' + picksText();
+  $('pick').textContent = 'Copy picks ' + picksText(); $('pill').textContent = picksText() + ' · options';
+  try { history.replaceState(null, '', '#sc=' + state.sc + '&sel=' + state.sel.join('')); } catch (e) {}
+  if (reload) { document.body.dataset.ready = ''; $('app').onload = setup; $('app').src = frameUrl(); }
+}
+CONFIG.scenarios.forEach((s, i) => { const b = document.createElement('button'); b.className = 'scn'; b.textContent = s.name; b.dataset.i = i; b.onclick = () => { state.sc = i; render(true); }; $('scns').appendChild(b); });
+$('mb').onclick = () => $('more').classList.toggle('show');
+$('hide').onclick = () => { document.body.classList.add('min'); fit(); };
+$('pill').onclick = () => { document.body.classList.remove('min'); fit(); };
+$('pick').onclick = () => {
+  const text = CONFIG.pickText.replace('{picks}', picksText());
+  try { navigator.clipboard.writeText(text); } catch (e) {}
+  $('toast').textContent = 'Tell Claude: "' + text + '"';
+};
+function tickExpiry() {
+  if (!CONFIG.expiresAt) { $('exp').textContent = 'Local preview.'; return; }
+  const m = Math.round((new Date(CONFIG.expiresAt).getTime() - Date.now()) / 60000);
+  $('exp').textContent = m > 0 ? 'Link dies in about ' + m + ' min. Preview only, nothing here is live.' : 'This link has expired; ask Claude to restart it.';
+}
+tickExpiry(); setInterval(tickExpiry, 30000);
+fit(); render(true);
+</script>
+</body>
+</html>
