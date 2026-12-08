@@ -37,6 +37,8 @@ export const MENU_ROW_ICON_SOURCES: Readonly<Record<LegacyMenuRowId, MenuRowIcon
   guide: { iconId: 'guide', kind: 'vector' },
   help: { iconId: 'lifebuoy', kind: 'vector' },
   leaderboard: { hudIcon: 'leaderboard', kind: 'hud' },
+  // The Mail row paints its own envelope (menuDropdownButtons.ts, from mailArt.ts); this entry only satisfies the Record.
+  mail: { iconId: 'guide', kind: 'vector' },
   'main-menu': { iconId: 'home', kind: 'vector' },
   profile: { hudIcon: 'profile', kind: 'hud' },
   'reset-level': { iconId: 'reset', kind: 'vector' },

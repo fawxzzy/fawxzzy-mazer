@@ -381,6 +381,36 @@ The device facts (`src/ui/help/helpContext.ts`) still travel with the message an
 | `src/ui/help/helpState.ts` | `Take every key in order. The next one pulses; the star opens when all are taken.` | static | Help sheet short answer (view A; options page copy, owner may replace); shown only while the Help flag is on (?lab=help, build default off) (only while shards can appear, the hazard layer) |
 | `src/ui/help/helpState.ts` | `Open the menu and set Sound to On. Your phone silent switch can also mute the game.` | static | Help sheet short answer (view A; options page copy, owner may replace); shown only while the Help flag is on (?lab=help, build default off) |
 
+### 4g. Mail sheet copy (MAZER-MSG-003, 2026-12-08)
+
+The Mail sheet (`src/ui/mail/`, opened by the Menu's Mail row and the envelope on the Menu button) keeps every visible line of its own in `MAIL_COPY` in `src/ui/mail/mailCopy.ts`. Notices use the kit status banner with tone info or success only (no red, never the word Delete: Clear hides an update on this device only). The update text itself (headline and 1-3 lines) is not here: it is catalog data under `content/updates/entries/`, validated by `src/ui/mail/mailUpdateValidator.ts` and the release-message tooling (`docs/ops/MAZER-RELEASE-MESSAGES.md`).
+
+| file | String | Via module | Notes |
+| --- | --- | --- | --- |
+| `src/ui/mail/mailCopy.ts` | `Mail` | static | Mail sheet copy key `kicker` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Mail` | static | Mail sheet copy key `rowLabel` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Close` | static | Mail sheet copy key `close` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Back` | static | Mail sheet copy key `back` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Your mail` | static | Mail sheet copy key `inboxTitle` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Updates` | static | Mail sheet copy key `listUpdates` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Help` | static | Mail sheet copy key `listHelp` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Mail lists` | static | Mail sheet copy key `listsLabel` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Nothing here yet. News about each new version will show up here.` | static | Mail sheet copy key `emptyUpdates` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Nothing here yet. Replies to your Help messages will show up here.` | static | Mail sheet copy key `emptyHelp` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `New in this build` | static | Mail sheet copy key `updateKicker` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `What's new` | static | Mail sheet copy key `updateTitle` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Update` | static | Mail sheet copy key `updateChip` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Help` | static | Mail sheet copy key `helpChip` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `New` | static | Mail sheet copy key `newTag` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Clear` | static | Mail sheet copy key `clear` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Clear all` | static | Mail sheet copy key `clearAll` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Keep them` | static | Mail sheet copy key `keep` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Clear every update from this device? They will not come back here.` | static | Mail sheet copy key `confirmUpdates` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Clear every Help message from your mail? Anything still open stays open with us.` | static | Mail sheet copy key `confirmHelp` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Cleared from this device.` | static | Mail sheet copy key `clearedOne` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Cleared from this device.` | static | Mail sheet copy key `clearedAll` (MAZER-MSG-003) |
+| `src/ui/mail/mailCopy.ts` | `Mail could not load just now. Close it and open it again in a moment.` | static | Mail sheet copy key `loadFailed` (MAZER-MSG-003) |
+
 ## 9. Not verified (UNKNOWN)
 
 - Whether the legacy password submit path (`handleLegacyAuthSubmit`) is reachable in the shipped
@@ -399,6 +429,7 @@ Pure modules, not rendered until the Settings wiring lane lands (`docs/ui/MAZER-
 | `src/legacy-runtime/legacyAccountStatusState.ts` | `You are signed out.` | raw-status | failure-fallback status line after an explicit sign-out or a return without a session; MAZER-ACCT-043 |
 | `src/legacy-runtime/legacyAccountStatusState.ts` | `Signing you in…` | duplicate-unrendered | gate-cover copy table (the loader label is drawn by MenuScene from `resolveLegacyAuthLoadingCopy`); MAZER-ACCT-043 |
 | `src/legacy-runtime/legacyAccountStatusState.ts` | `Still opening. Try again.` | raw-status | failure-fallback status line once the Opening timeout elapsed; MAZER-ACCT-043 |
+| `src/legacy-runtime/legacyGuideContent.ts` | `News from us lands in Mail, near the top of the Menu. An envelope marks it.` | static | Guide row copy (the Mail row, MAZER-MSG-003, Guide data module) |
 | `src/legacy-runtime/legacyGuideContent.ts` | `The same menu pauses the run. Reset level restarts the maze, Main menu leaves it.` | static | Guide row copy (the In a maze row, Guide data module) |
 | `src/legacy-runtime/legacyGuideContent.ts` | `Reach the spinning twin stars to clear the maze.` | static | Guide row copy; update with the game (`docs/ops/MAZER-GUIDE-UPDATE-RULE-2026-11-06.md`) |
 | `src/legacy-runtime/legacyGuideContent.ts` | `The spinning pinwheel on the first tile is where you set off.` | static | Guide Start row copy (added with the Chip board wiring; pinwheel wording MAZER-VIS-065); update with the game (`docs/ops/MAZER-GUIDE-UPDATE-RULE-2026-11-06.md`) |

@@ -1,6 +1,6 @@
 # Mazer release messages (update messages for Mail)
 
-Status: WARN mode (MAZER-MSG-002). Catalog and validator: MAZER-MSG-001. The Mail screen itself is MAZER-MSG-003.
+Status: ENFORCE mode (MAZER-MSG-002 tooling, flipped on by MAZER-MSG-003). Catalog and validator: MAZER-MSG-001. The Mail screen itself is MAZER-MSG-003.
 
 An update message is one JSON file in `content/updates/entries/`. It ships INSIDE the build, so it can never describe a feature the build does not have. Because deploys build from an exact main sha, the entry must be merged to main BEFORE the deploy that carries the feature.
 
@@ -44,12 +44,18 @@ Run it from a checkout of the exact main sha that is about to deploy, after `git
 | Result | Meaning | Exit |
 |---|---|---|
 | OK | a newer entry than live, or nothing player-visible changed | 0 |
-| WARN | player-visible changes and NO new entry | 0 now, 1 once enforced |
+| WARN | player-visible changes and NO new entry | 1 (enforced by default; 0 only with `MAZER_RELEASE_MESSAGE_ENFORCE=0`) |
 | UNKNOWN | live url unreachable, no `release.json` yet (first deploy with this tooling), or the live sha is not in the clone | 0 always. Not a pass: look by hand |
 | SILENT | `--silent "<reason>"` | 0 |
 | FAIL | invalid catalog, a `TODO` left in an entry, or a trivial `--silent` reason | 1 |
 
-Without `--live`, `--base <git ref>` (default `origin/main`) is the comparison. The first deploy that carries `release.json` will report UNKNOWN on the live side; that is expected.
+Without `--live`, `--base <git ref>` (default `origin/main`) is the comparison.
+
+`release.json` is live now (read 2026-12-08: `{"buildSha":"ba8e13f1889d","newestEntryId":"2026-12-08-c",...}` at https://mazer.fawxzzy.com/release.json), so the live side reports a real sha and newest entry; UNKNOWN now only means the url is unreachable or the live sha is not in the clone.
+
+ENFORCE is a manual deploy-step check (project-release step 2b: run `cli.mjs check --live https://mazer.fawxzzy.com` from the exact deploy sha), not a CI job: no workflow runs it, so it blocks only whoever runs it. Do not read a green CI as "the release message check passed".
+
+Known limit: on a fresh device (no marker) only the newest entry is unread. Opening an older card first pins the marker at the second newest first, so the entries in between stay read.
 
 ## Silent releases
 
@@ -57,7 +63,7 @@ Without `--live`, `--base <git ref>` (default `origin/main`) is the comparison. 
 
 ## Turning enforcement on
 
-WARN mode never blocks. Enforcement is one line: set `ENFORCE_DEFAULT = true` in `scripts/release-messages/lib.mjs` (the Mail UI PR, MAZER-MSG-003, does this once the Mail screen can show entries). `MAZER_RELEASE_MESSAGE_ENFORCE=1` / `=0` overrides per run. Enforced, WARN becomes FAIL (exit 1). UNKNOWN stays exit 0 so an offline live check never blocks a deploy.
+Enforcement is ON by default (`ENFORCE_DEFAULT = true` in `scripts/release-messages/lib.mjs`, set by the Mail UI PR, MAZER-MSG-003, once the Mail screen could show entries). WARN is therefore reported as FAIL (exit 1) and blocks a deploy with player-visible changes and no entry, unless the run uses `--silent "<reason>"`. `MAZER_RELEASE_MESSAGE_ENFORCE=0` turns it back to warn-only for one run; `=1` forces it. UNKNOWN stays exit 0 so an offline live check never blocks a deploy.
 
 ## Not covered
 

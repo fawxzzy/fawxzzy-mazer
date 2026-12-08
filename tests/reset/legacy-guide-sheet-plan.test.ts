@@ -23,7 +23,8 @@ const MEASURED_HEIGHTS = [
   resolveLegacyGuideRowHeight(2),
   // L6: the Menu row (three lines at the top right) sits between Online and Sound; the In a maze row follows it.
   resolveLegacyGuideRowHeight(2),
-  // MAZER-PWA-009: the Update row (the "Update ready" Menu row) follows the Menu row.
+  // MAZER-PWA-009: the Update row (the "Update ready" Menu row) follows the Menu row; the Mail row follows it.
+  resolveLegacyGuideRowHeight(2),
   resolveLegacyGuideRowHeight(2),
   resolveLegacyGuideRowHeight(2),
   resolveLegacyGuideRowHeight(2),

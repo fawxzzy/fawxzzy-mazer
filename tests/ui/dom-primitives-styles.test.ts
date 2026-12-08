@@ -90,6 +90,8 @@ describe('Wave 2A primitive styling and isolation', () => {
         || path.startsWith(DOM_ROOT)
         || path.startsWith(join(ROOT, 'src/ui/feedback'))
         || path.startsWith(join(ROOT, 'src/ui/help'))
+        // src/ui/mail is the Mail sheet (MAZER-MSG-003): loaded only by a dynamic import from legacyMailHook.ts.
+        || path.startsWith(join(ROOT, 'src/ui/mail'))
       ) return [];
       return [readFileSync(path, 'utf8')];
     });
