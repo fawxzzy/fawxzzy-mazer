@@ -26,6 +26,7 @@ import { withCosmeticColours } from '../theme/cosmeticScope';
 import { readDarkModePreference, writeDarkModePreference } from '../legacy-runtime/legacyDarkModePreference';
 import { HUD_ICON_CELL_PX, HUD_ICON_GLYPH_BOX } from '../render/hudIconAtlas';
 import { MazeRevealDriver, resolveMazeMarkerAlpha, type MazeRevealClock } from '../render/mazeRevealDriver';
+import { MazeIconReveal, type MazeIconSet } from '../render/mazeIconReveal';
 import { centerOfCell, drawBoardMarkers, type BoardTileDock } from '../render/boardTileBake';
 import { resolvePlayerCoreAlphaScale, shouldDrawEndpointMarker } from '../render/endpointMarkerLayering';
 import { isGoalStarSpinning, resolveGoalStarRotation } from '../render/goalStarSpin';
@@ -2172,6 +2173,8 @@ export class MenuScene extends Phaser.Scene {
   private boardTileRankGrid: Int32Array | null = null;
   // MAZER-VIS-040: the soft build / deconstruct front (mazeRevealTimeline.ts); null outside a full-motion reveal.
   private readonly mazeReveal = new MazeRevealDriver();
+  // When the maze's icons appear: at the player spawn, each on contact with its own edge-star beam (mazeIconReveal.ts).
+  private readonly iconReveal = new MazeIconReveal();
   private boardTileDockMaze: LegacyMazeSnapshot | null = null;
   private boardTileDocks: BoardTileDock[] = [];
   private boardTileDockOwners: Uint8Array | null = null;
@@ -7189,6 +7192,11 @@ export class MenuScene extends Phaser.Scene {
       this.boardPathDirty = true;
       this.boardDynamicDirty = true;
     }
+    const iconTick = this.iconReveal.tick(this.resolveLegacyMazeRevealClock(time), time, () => this.collectLegacyMazeIcons());
+    if (iconTick.redraw || iconTick.rebake) {
+      this.boardPathDirty = this.boardPathDirty || iconTick.rebake;
+      this.boardDynamicDirty = true;
+    }
     if (this.menuStaticDrawRowsVisible === null && this.menuStaticDrawTilesVisible === null) {
       return;
     }
@@ -7735,6 +7743,21 @@ export class MenuScene extends Phaser.Scene {
       // A Pulse Gate menu board replays the gate witness, which knows nothing about shards: no shards there.
       this.shards?.clearRun();
     }
+  }
+
+  // Every icon the maze shows, for mazeIconReveal.ts. A future icon adds one line here and multiplies its
+  // own alpha by this.iconReveal.alpha(<its group>).
+  private collectLegacyMazeIcons(): MazeIconSet | null {
+    const maze = this.maze;
+    if (!maze) {
+      return null;
+    }
+    const icons: { group: string; cell: { x: number; y: number } }[] = [];
+    if (maze.start) icons.push({ group: 'start', cell: maze.start });
+    if (maze.goal) icons.push({ group: 'goal', cell: maze.goal });
+    for (const gate of maze.bleedGates ?? []) icons.push({ group: 'switch', cell: gate });
+    for (const cell of this.resolveLegacyMenuDemoShardCells()) icons.push({ group: 'key', cell });
+    return { icons, cols: maze.width, rows: maze.height };
   }
 
   // The menu maze's shard cells in collection order (none when the layer is off or placed nothing).
@@ -8665,7 +8688,7 @@ export class MenuScene extends Phaser.Scene {
       start: this.maze.start ? { x: this.maze.start.x, y: this.maze.start.y } : undefined,
       goal: this.maze.goal ? { x: this.maze.goal.x, y: this.maze.goal.y } : undefined,
       // MAZER-VIS-063: gate tiles bake a darker floor (and idle corner brackets until lit).
-      gates: resolveBoardTileGates(this.maze.bleedGates, (gate) => isLegacyBleedGateTriggered(this.maze, gate)),
+      gates: this.iconReveal.plateHidden ? [] : resolveBoardTileGates(this.maze.bleedGates, (gate) => isLegacyBleedGateTriggered(this.maze, gate)),
       boardLeft: mazeRenderFrame.boardLeft,
       boardTop: mazeRenderFrame.boardTop,
       reveal: this.resolveBoardTileReveal(),
@@ -9454,6 +9477,14 @@ export class MenuScene extends Phaser.Scene {
   // every edge-anchored effect (markers, arrival beams, departure beams)
   // asks. The stations are fixed positions that depend on the viewport size
   // ONLY (no safe area, no header-control avoidance): the kites sit behind all UI.
+  // Icon-reveal beams, kept out of the spawn-laser method (its station use is pinned by a test).
+  private drawIconRevealEffects(mazeLeft: number, mazeTop: number, tileSize: number, colour: number): ReadonlySet<number> {
+    return this.iconReveal.drawEffects(
+      this.spawnLaserGraphics, this.resolveLegacyEdgeStations(), mazeLeft, mazeTop, tileSize,
+      this.boardZoomContainer, this.resolveBoardTileBackingScale(), colour
+    );
+  }
+
   private resolveLegacyEdgeStations(): ReadonlyArray<EdgeStation> {
     // The painted canvas ends at round(css * resolution) / resolution: the diamonds' outer tips touch THAT edge (MAZER-VIS-043).
     const safeArea = readMazerViewportGeometry().safeArea;
@@ -9513,6 +9544,13 @@ export class MenuScene extends Phaser.Scene {
           spinRad: ring.spinRad,
           stations: this.resolveLegacyEdgeStations()
         }).firingIds;
+      }
+      // The icon beams (mazeIconReveal.ts), after the player's own spawn beams.
+      if (this.iconReveal.effectsActive) {
+        const iconFiring = this.drawIconRevealEffects(mazeLeft, mazeTop, mazeTileSize, playerColour);
+        if (iconFiring.size > 0) {
+          firingIds = new Set<number>([...firingIds, ...iconFiring]);
+        }
       }
     }
     // The diamonds lighting + spin are derived from the intro / outro
@@ -9697,8 +9735,9 @@ export class MenuScene extends Phaser.Scene {
       this.bleedGlowColourSmoother.next(resolveBleedGlowColor(this.trailPaletteHead, time, this.prefersLegacyReducedMotion()), time)
     );
     // MAZER-L10: bleed gates (Pulse ring) and the draw-in of a lit gate's path, under the trail and player.
-    if (hasLegacyBleedGates(this.maze) && this.menuStaticDrawLifecyclePhase !== 'building') {
+    if (hasLegacyBleedGates(this.maze) && this.menuStaticDrawLifecyclePhase !== 'building' && this.iconReveal.alpha('switch') > 0) {
       drawLegacyBleedGateLayer(this.boardDynamicGraphics, {
+        alpha: this.iconReveal.alpha('switch'),
         maze: this.maze,
         mazeLeft,
         mazeTop,
@@ -9742,14 +9781,14 @@ export class MenuScene extends Phaser.Scene {
     // on top of the trail's coloring instead of getting painted over
     // whenever the trail passes through those cells.
     if (markersBuiltIn && markerDeconstructAlpha > 0 && this.maze.start && this.isLegacyMenuPointVisibleInStaticDraw(this.maze.start)) {
-      this.fillPlayDynamicMarkerTile(this.maze.start, mazeLeft, mazeTop, mazeTileSize, 0.9 * markerDeconstructAlpha * markerRevealAlpha, 'start', time);
+      this.fillPlayDynamicMarkerTile(this.maze.start, mazeLeft, mazeTop, mazeTileSize, 0.9 * markerDeconstructAlpha * markerRevealAlpha * this.iconReveal.alpha('start'), 'start', time);
     }
     if (markersBuiltIn && markerDeconstructAlpha > 0 && this.maze.goal && this.isLegacyMenuPointVisibleInStaticDraw(this.maze.goal)) {
-      this.fillPlayDynamicMarkerTile(this.maze.goal, mazeLeft, mazeTop, mazeTileSize, 0.95 * markerDeconstructAlpha * markerRevealAlpha, 'goal', time);
+      this.fillPlayDynamicMarkerTile(this.maze.goal, mazeLeft, mazeTop, mazeTileSize, 0.95 * markerDeconstructAlpha * markerRevealAlpha * this.iconReveal.alpha('goal'), 'goal', time);
     }
 
     if (this.hazardGates) {
-      this.recordLegacyHazardGateLayout(mazeLeft, mazeTop, mazeTileSize, markerDeconstructAlpha * markerRevealAlpha);
+      this.recordLegacyHazardGateLayout(mazeLeft, mazeTop, mazeTileSize, markerDeconstructAlpha * markerRevealAlpha * this.iconReveal.alpha('key'));
     }
     // The AI memory overlay belongs to the walker; a Pulse Gate witness replay (slice H3) has no memory to show.
     if (this.mode === 'menu' && menuTrailAlphaMultiplier > 0 && this.menuStaticDrawLifecyclePhase !== 'deconstructing' && this.hazardGates?.demoReplayActive !== true) {
