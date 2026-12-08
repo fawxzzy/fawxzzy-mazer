@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { updateCatalogPlugin } from './scripts/build/updateCatalogPlugin';
 
 // MAZER-FB-001: the build id the in-game feedback popup sends with a rating (mazer.mazer_feedback.build_id, which the
 // database accepts only as ^[A-Za-z0-9._+-]{1,64}$). The short commit sha of the build: the deploy platform's sha when
@@ -50,6 +51,7 @@ export default defineConfig({
     }
   },
   plugins: [
+    updateCatalogPlugin(__dirname),
     VitePWA({
       filename: 'app-sw.js',
       registerType: 'autoUpdate',
