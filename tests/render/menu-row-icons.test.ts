@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import {
   LEGACY_HELP_MENU_ROW_ID,
+  LEGACY_MAIL_MENU_ROW_ID,
   LEGACY_MAIN_MENU_ROW_IDS,
   LEGACY_ONLINE_MENU_ROW_ID,
   LEGACY_PLAY_MENU_ROW_IDS,
@@ -24,6 +25,7 @@ describe('menu row icons (menuRowIcons.ts)', () => {
     ...LEGACY_MAIN_MENU_ROW_IDS,
     ...LEGACY_PLAY_MENU_ROW_IDS,
     LEGACY_HELP_MENU_ROW_ID,
+    LEGACY_MAIL_MENU_ROW_ID,
     LEGACY_ONLINE_MENU_ROW_ID,
     LEGACY_UPDATE_MENU_ROW_ID
   ])];

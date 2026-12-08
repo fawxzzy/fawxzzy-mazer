@@ -85,11 +85,13 @@ describe('Wave 2A primitive styling and isolation', () => {
       // is excluded here until the popup is picked and wired through its own wave.
       // src/ui/help is the Help sheet (MAZER-ONB-001 family, `?lab=help`): the same kind of on-demand consumer, loaded only
       // by a dynamic import from legacyHelpLauncher.ts (tests/legacy-runtime/legacy-help-launcher.test.ts pins that).
+      // src/ui/mail is the Mail sheet (MAZER-MSG-003, `?lab=mail`): loaded only by a dynamic import from legacyMailHook.ts.
       if (
         !entry.name.endsWith('.ts')
         || path.startsWith(DOM_ROOT)
         || path.startsWith(join(ROOT, 'src/ui/feedback'))
         || path.startsWith(join(ROOT, 'src/ui/help'))
+        || path.startsWith(join(ROOT, 'src/ui/mail'))
       ) return [];
       return [readFileSync(path, 'utf8')];
     });

@@ -417,7 +417,7 @@
 }
 
 .mazer-mail__tip-title {
-  font: 700 1.125rem/1.1 "Oxanium", var(--mazer-token-font-ui);
+  font: 700 1rem/1.1 "Oxanium", var(--mazer-token-font-ui);
   letter-spacing: 0.04em;
   margin: 0;
 }

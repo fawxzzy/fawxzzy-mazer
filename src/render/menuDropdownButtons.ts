@@ -571,7 +571,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         noticeIconGraphics.clear();
         if (mailMark !== null) {
           const ink = (lit || mailMark.unread) ? MAIL_ACCENT : MENU_DROPDOWN_FOREGROUND;
-          drawMailRowIcon(noticeIconGraphics, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha, themeIconColor(ink), 0xffffff);
+          drawMailRowIcon(noticeIconGraphics, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha, themeIconColor(ink), themeIconColor(ink));
         } else {
           drawUpdateReadyRefreshIcon(noticeIconGraphics, row.iconCenterX, row.centerY + offset, LEGACY_MENU_DROPDOWN_ICON_SIZE_PX, alpha);
         }
