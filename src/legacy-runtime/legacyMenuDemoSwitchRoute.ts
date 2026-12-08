@@ -36,7 +36,10 @@ export interface LegacyMenuDemoRouteLeg {
   readonly path: readonly LegacyPoint[];
   /** The grid this leg is walked on: the wrap behind the Switch is closed before it is touched, open after. */
   readonly grid: boolean[][];
-  /** True on the one leg that ends on the Switch and lights it. */
+  /**
+   * True on the one leg that ends on the Switch and lights it. No leg is marked when the Switch is the start tile: the
+   * walk begins on it (the scene lights it on the first frame), so every leg is already on the open grid.
+   */
   readonly touchesSwitch: boolean;
 }
 

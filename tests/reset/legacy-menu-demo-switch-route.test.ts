@@ -163,6 +163,31 @@ describe('planLegacyMenuDemoRoute: when to touch it', () => {
     for (const leg of plan.legs) expect(leg.path.length).toBeGreaterThan(1);
   });
 
+  test('a Switch under the start tile is lit from the first frame: one open leg, no zero-length leg', () => {
+    // The player already stands on the Switch, so nothing has to be walked to it. Closed: 10 steps round the ring.
+    // Open from frame 0: left through the wrap openings (0,2) -> (8,2) -> goal (7,2) = 3 steps.
+    const plan = planLegacyMenuDemoRoute({ grid: RING, bleedGates: [gateAt(1, 2)] }, [START, GOAL])!;
+    expect(plan.straightSteps).toBe(10);
+    expect(plan.steps).toBe(3);
+    expect(stepsOf(plan)).toBe(3);
+    expect(plan.gate).toMatchObject({ x: 1, y: 2 });
+    expect(plan.switchLegIndex).toBe(0);
+    expect(plan.legs).toHaveLength(1);
+    // No leg ENDS on the Switch (the walk starts on it); the scene lights it on the first frame, and the leg is open.
+    expect(plan.legs[0]).toMatchObject({ start: START, goal: GOAL, touchesSwitch: false });
+    expect(plan.legs[0]!.grid[2]![0]).toBe(true);
+    expect(plan.legs[0]!.path.some((point) => point.x === 0 && point.y === 2)).toBe(true);
+    expect(plan.legs[0]!.path.some((point) => point.x === 8 && point.y === 2)).toBe(true);
+    // With a shard in between the start leg is still open and the legs still chain without a gap.
+    const withShard = planLegacyMenuDemoRoute({ grid: RING, bleedGates: [gateAt(1, 2)] }, [START, p(7, 1), GOAL])!;
+    expect(withShard.switchLegIndex).toBe(0);
+    expect(withShard.legs.map((leg) => leg.goal)).toEqual([p(7, 1), GOAL]);
+    for (const leg of withShard.legs) {
+      expect(leg.grid[2]![0]).toBe(true);
+      expect(leg.path.length).toBeGreaterThan(1);
+    }
+  });
+
   test('null for fewer than two waypoints, a wall, a repeat, a wrap opening or an unreachable leg', () => {
     const maze = { grid: RING, bleedGates: [SWITCH] };
     expect(planLegacyMenuDemoRoute(maze, [START])).toBeNull();
