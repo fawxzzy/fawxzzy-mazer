@@ -7,8 +7,9 @@
  * does nothing. While the panel is open no tap may start a run (the tap-anywhere start must not fire through it).
  *
  * MAZER-UI-095 / MAZER-UI-096: a played game reuses the same panel, rows and timings for its in-game Menu, and both
- * screens take their rows from one row model (legacyMenuRows.ts). Main menu (Zac 2026-12-03): Sound, Profile, Leaderboard,
- * Guide, Help, Settings. In a game: Sound, Reset level, Main menu, Guide, Help, Settings. (The "<n> online" status row
+ * screens take their rows from one row model (legacyMenuRows.ts). Since 2026-12-09 Guide and Sound are header icon buttons
+ * left of the toggle while the panel is open, not rows. Main menu rows: (Mail), Profile, Leaderboard, Settings, Help. In a
+ * game: Reset level, Main menu, Settings, Help. (The "<n> online" status row
  * that ended the main menu moved to the Leaderboard sheet header on 2026-12-08.) The model is generic over the row id,
  * and a row may carry a right-aligned state word (Sound On/Off), be disabled (drawn dim, taps on it do nothing) or be an
  * info row (full brightness, never interactive; no row uses it today).

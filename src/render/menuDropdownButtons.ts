@@ -59,7 +59,7 @@ import {
 /** Invisible hit zones (alpha 0.001 so Phaser still hit-tests them); the colour is a theme token, never seen. */
 const HIT_ZONE_FILL = MENU_DROPDOWN_PANEL_FILL;
 const HIT_ZONE_ALPHA = 0.001;
-/** Gap between the open toggle's X and its optional visible label (in-game "Resume"). */
+/** Gap between the open toggle's X and its optional visible label (no screen passes one since 2026-12-09). */
 const OPEN_TOGGLE_LABEL_GAP_PX = 6;
 /** Glyph size inside a header quick button (the touch target stays 44 px). */
 const QUICK_BUTTON_ICON_SIZE_PX = 22;
@@ -75,7 +75,7 @@ const QUICK_BUTTON_ICON_SIZE_PX = 22;
  * past the object hit test cannot start a run while the panel is open or closing.
  *
  * MAZER-UI-095: the in-game Menu is a second instance of this same controller (same panel, rows, hit zones, timings).
- * It passes options the main menu does not: the open X publishes 'Resume' and shows a visible "Resume" label, a tap on
+ * It passes options the main menu does not: the open X publishes 'Resume' (no visible word since 2026-12-09), a tap on
  * the X or outside the panel calls `dismissed` (the scene resumes the run), and some rows keep the panel open when
  * picked (Sound, the two-tap Reset level / Main menu arm). Rows may carry a state word or be disabled.
  */
@@ -106,7 +106,7 @@ export interface MenuDropdownHost<TId extends string = LegacyMenuDropdownItemId>
   textureFrame?(id: TId): string | undefined;
   /** Crops, sizes and places a HUD icon image exactly like the header icons. */
   placeIcon(image: Phaser.GameObjects.Image, id: TId, centerX: number, centerY: number, size: number, alpha: number): void;
-  /** Optional vector icon painter for rows without an image (Guide, Sound, Reset level, Main menu). `lit` = highlighted row (C pressed colours). */
+  /** Optional vector icon painter for rows without an image (Reset level, Main menu, and the Guide and Sound header chips). `lit` = highlighted row (C pressed colours). */
   drawIcon?(graphics: Phaser.GameObjects.Graphics, id: TId, centerX: number, centerY: number, size: number, alpha: number, lit: boolean): void;
   prepareText(text: Phaser.GameObjects.Text): void;
   /** Runs a row's action (opens Settings, the account surface or the Leaderboard). */
@@ -128,9 +128,9 @@ export interface MenuDropdownHost<TId extends string = LegacyMenuDropdownItemId>
 export interface MenuDropdownToggleOptions {
   /** Name the closed toggle publishes (default 'Menu'). */
   readonly closedAction?: string;
-  /** Name the open toggle (the X) publishes; default = closedAction. In game this is 'Resume'. */
+  /** Name the open toggle (the X) publishes; default = closedAction. In game this is 'Resume' (a name for QA, not a label on screen). */
   readonly openAction?: string;
-  /** Visible label drawn to the left of the open X (in game: "Resume"). Its touch area joins the toggle's. */
+  /** Optional visible label drawn to the left of the open X (no screen uses one since 2026-12-09). Its touch area joins the toggle's. */
   readonly openLabel?: string | null;
   /** MAZER-PWA-009: the gold ring-pulse "!" at the closed toggle's top-right corner (main menu, update waiting). */
   readonly updateBadge?: boolean;
@@ -302,7 +302,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     const closedAction = input.toggle?.closedAction ?? LEGACY_MENU_DROPDOWN_TOGGLE_ACTION;
     const openAction = input.toggle?.openAction ?? closedAction;
     const openLabelText = input.toggle?.openLabel ?? null;
-    // MAZER-UI-095: the in-game X reads "Resume" in words too (right-aligned against the X, row font, accent colour).
+    // An optional word beside the open X (right-aligned against the X, row font, accent colour); none is passed today.
     const openLabel = openLabelText === null
       ? null
       : scene.add.text(Math.round(frame.left - OPEN_TOGGLE_LABEL_GAP_PX), Math.round(centerY), openLabelText, {

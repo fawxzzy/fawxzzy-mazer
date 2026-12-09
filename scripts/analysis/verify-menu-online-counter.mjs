@@ -205,6 +205,13 @@ const main = async () => {
         await waitFor(() => readDropdownRows(page), (rows) => rows.some((row) => row.text === 'Settings'), `${name}: the dropdown rows`);
         await settle(page, 600);
         const rows = await readDropdownRows(page);
+        // Nothing may hide from the row probe: every active button except Tap to Play, the toggle and the scrim must be one
+        // of the expected rows. The Update ready row never shows in this fixture; if one ever does, add it here on purpose.
+        const everyButton = ((await readDiagnostics(page)).visual?.buttons ?? []).filter((button) => button?.active !== false && button?.bounds);
+        const dropdownTexts = everyButton
+          .map((button) => rowName(button.text))
+          .filter((text) => !/^(TAP TO PLAY|PRESS TO PLAY|Menu|Close menu)$/.test(text ?? ''));
+        assert.deepEqual([...dropdownTexts].sort(), [...withHelp(dropdownTexts)].sort(), `${name}: the active buttons are not exactly the expected rows: ${JSON.stringify(dropdownTexts)}`);
         const expectedRows = withHelp(rows.map((row) => row.text));
         assert.deepEqual(rows.map((row) => row.text), expectedRows, `${name}: rows are not ${JSON.stringify(expectedRows)} top to bottom (no online row)`);
         for (const row of rows) {

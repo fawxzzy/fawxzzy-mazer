@@ -14480,8 +14480,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   // L6 "Menu A: Dropdown panel" (owner pick 2026-11-19). The controller owns the toggle, panel, rows and scrim; the
-  // scene only supplies the shared host and what each row does. MAZER-UI-096: Guide and Sound are rows here too (out
-  // of Settings), the same as in a game; no pause, so the X just closes.
+  // scene only supplies the shared host and what each row does. MAZER-UI-096: the same panel as in a game. Guide and
+  // Sound are header icon buttons left of the toggle (2026-12-09), not rows; no pause, so the X just closes.
   private createLegacyMenuDropdown(): LegacyMenuDropdownController<LegacyMainMenuRowId> {
     let profileShown = true;
     return new LegacyMenuDropdownController<LegacyMainMenuRowId>({
