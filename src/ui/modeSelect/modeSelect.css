@@ -196,6 +196,19 @@
 .mms-track { display: flex; width: max-content; }
 .mms-track::before, .mms-track::after { content: ""; flex: 0 0 var(--mms-pad, 0px); }
 
+/* The scroll-snap target of one mode: plain layout, never transformed. The card inside turns and recedes with the scroll
+   position (--d / --ad from modeSelectRail.ts); had the card been the snap target, the target would move with the scroll
+   position it is snapped to and the rail would keep re-snapping (WebKit: the centred card shook 1 css px; Chromium: it
+   rested up to 8 px off centre). */
+.mms-slot {
+  display: flex;
+  flex: 0 0 var(--mms-item-w);
+  margin: 0 8px;
+  position: relative;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
 /* One mode: no card, one big Chip tile (modeSelectEmblem.css) with the name under it. Neighbours fade and turn. */
 .mms-item {
   align-items: center;
@@ -205,16 +218,14 @@
   color: var(--mazer-token-color-text-primary);
   cursor: inherit;
   display: flex;
-  flex: 0 0 var(--mms-item-w);
+  flex: 1 1 auto;
   flex-direction: column;
   font: inherit;
   gap: 18px;
-  margin: 0 8px;
+  min-width: 0;
   opacity: calc(1 - var(--ad, 0) * .4);
   padding: 6px 0;
   position: relative;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
   text-align: center;
   transform: perspective(760px) translateZ(calc(var(--ad, 0) * -60px)) rotateY(calc(var(--d, 0) * -34deg));
   -webkit-tap-highlight-color: transparent;
