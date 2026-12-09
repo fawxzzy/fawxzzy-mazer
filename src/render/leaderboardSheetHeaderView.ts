@@ -1,14 +1,16 @@
 /**
- * Phaser view of the Leaderboard sheet's header block (Zac's picks 1B + 2B + D's under-text, 2026-12-08):
+ * Phaser view of the Leaderboard sheet's header block (owner correction 2026-12-09 on the 2026-12-08 picks 1B + 2B):
  *
- *   ENDLESS                                 ● 12 online
- *   Highest level reached
+ *                 ● 12 online
+ *        ------------ ENDLESS ------------
+ *              Highest level reached
  *
- * LEFT: the selected mode as a letter-spaced uppercase mint eyebrow (bold 12 px, letter-spacing 2, no hairlines because
- * it is left-aligned) and one muted 12 px line under it. Plain text only: no pill, chip or underline, so it never looks
- * tappable. RIGHT: the ONE online counter (dot, bold number, "online"), right-aligned to the card's inner edge on the
- * eyebrow's centre line. Geometry comes from the plan (legacyLeaderboardOverlayPlan.ts) and the counter's pure layout
- * (legacyLeaderboardOnlineCounter.ts); this module only creates and repaints the objects.
+ * Everything is horizontally CENTRED on the card. The mode name is a letter-spaced uppercase mint eyebrow (bold 12 px,
+ * letter-spacing 2) with a hairline on each side (same 1 px stroke, colour and alpha as the pinned column header's
+ * rule, equal lengths); the muted 12 px line sits under it. Plain text and lines only: no pill, chip or underline, so
+ * nothing looks tappable. The ONE online counter (dot, bold number, "online") is centred in its own row ABOVE the
+ * eyebrow. Geometry comes from the plan (legacyLeaderboardOverlayPlan.ts), the rule geometry (legacyLeaderboardHeaderRule.ts)
+ * and the counter's pure layout (legacyLeaderboardOnlineCounter.ts); this module only creates and repaints the objects.
  *
  * The counter repaints IN PLACE from the presence tick (`refresh`); the scene never rebuilds the sheet for a count step.
  */
@@ -21,6 +23,7 @@ import {
 } from '../legacy-runtime/legacyLeaderboardOnlineCounter';
 import type { LegacyLeaderboardOverlayPlan } from '../legacy-runtime/legacyLeaderboardOverlayPlan';
 import { resolveLegacyPresenceDotAlpha } from '../legacy-runtime/legacyPresenceCounterLayout';
+import { layoutLegacyLeaderboardHeaderRule, titleCenterShift } from '../legacy-runtime/legacyLeaderboardHeaderRule';
 import type { PresenceDisplayFrame } from '../legacy-runtime/legacyPresenceDisplay';
 import { drawPresenceDot } from './presenceCounterView';
 
@@ -51,21 +54,42 @@ export interface LeaderboardSheetHeaderColors {
   readonly number: number;
   readonly word: number;
   readonly dot: number;
+  /** The sheet's hairline colour (LEGACY_CYBER_PANEL_STROKE_ALT, as the column header rule) and its alpha. */
+  readonly rule: number;
+  readonly ruleAlpha: number;
 }
 
-/** Paints the eyebrow and its meaning line (left-aligned, display-only). */
+/** Paints the centred eyebrow with a rule on each side and its meaning line (display-only). */
 export const paintLeaderboardModeHeader = (
   host: LeaderboardSheetHeaderHost,
   header: NonNullable<LegacyLeaderboardOverlayPlan['modeHeader']>,
   colors: LeaderboardSheetHeaderColors
-): { eyebrow: Phaser.GameObjects.Text; caption: Phaser.GameObjects.Text } => {
-  const { eyebrow: e, caption: c } = header;
-  const eyebrow = host.addText(e.left, e.centerY, e.text, colors.eyebrow, e.fontSize, 0, e.maxWidth, { bold: true });
+): { caption: Phaser.GameObjects.Text; eyebrow: Phaser.GameObjects.Text; rules: Phaser.GameObjects.Graphics } => {
+  const { eyebrow: e, caption: c, rule: r } = header;
+  // Phaser adds a letter-spacing step after the last glyph too: shift the text right by half of it so the GLYPHS are centred.
+  const eyebrow = host.addText(e.centerX + titleCenterShift(e.letterSpacing), e.centerY, e.text, colors.eyebrow, e.fontSize, 0.5, e.maxWidth, { bold: true });
   eyebrow.setLetterSpacing(e.letterSpacing);
   eyebrow.setName('leaderboard-mode-eyebrow');
-  const caption = host.addText(c.left, c.centerY, c.text, colors.caption, c.fontSize, 0, c.maxWidth);
+  const caption = host.addText(c.centerX, c.centerY, c.text, colors.caption, c.fontSize, 0.5, c.maxWidth);
   caption.setName('leaderboard-mode-caption');
-  return { caption, eyebrow };
+  // Measure after letter-spacing (and any fit-to-width shrink) so the rules hug the real glyphs.
+  const glyphWidth = Math.max(0, eyebrow.width - (host.textPadX * 2) - e.letterSpacing);
+  const layout = layoutLegacyLeaderboardHeaderRule({
+    glyphWidth,
+    gap: r.gap,
+    left: r.left,
+    minLength: r.minLength,
+    right: r.right
+  });
+  const rules = host.addGraphics().setName('leaderboard-mode-rules');
+  rules.lineStyle(1, colors.rule, colors.ruleAlpha);
+  for (const line of [layout.leftRule, layout.rightRule]) {
+    if (line !== null) {
+      rules.lineBetween(line.x1, r.centerY, line.x2, r.centerY);
+    }
+  }
+  rules.setData('rules', { left: layout.leftRule, right: layout.rightRule, y: r.centerY });
+  return { caption, eyebrow, rules };
 };
 
 /** The one "● 12 online" counter on the sheet. Create once per sheet build; call `refresh` every presence tick. */
@@ -88,10 +112,10 @@ export class LeaderboardOnlineCounterView {
   ): LeaderboardOnlineCounterView {
     const dot = host.addGraphics().setName(`${LEGACY_LEADERBOARD_ONLINE_NAME}-dot`);
     // Placeholders: positions and the number are set on the first refresh; nothing shows until a count is known.
-    const number = host.addText(slot.right, slot.centerY, '0', colors.number, slot.fontSize, 0, slot.maxWidth, { bold: true })
+    const number = host.addText(slot.centerX, slot.centerY, '0', colors.number, slot.fontSize, 0, slot.maxWidth, { bold: true })
       .setName(`${LEGACY_LEADERBOARD_ONLINE_NAME}-number`)
       .setVisible(false);
-    const word = host.addText(slot.right, slot.centerY, LEGACY_LEADERBOARD_ONLINE_WORD, colors.word, slot.fontSize, 0, slot.maxWidth)
+    const word = host.addText(slot.centerX, slot.centerY, LEGACY_LEADERBOARD_ONLINE_WORD, colors.word, slot.fontSize, 0, slot.maxWidth)
       .setName(`${LEGACY_LEADERBOARD_ONLINE_NAME}-word`)
       .setVisible(false);
     return new LeaderboardOnlineCounterView(slot, dot, number, word, host.textPadX, colors.dot);
@@ -128,7 +152,7 @@ export class LeaderboardOnlineCounterView {
       centerY: this.slot.centerY,
       maxWidth: this.slot.maxWidth,
       numberWidth: Math.max(0, this.number.width - (pad * 2)),
-      right: this.slot.right,
+      centerX: this.slot.centerX,
       wordWidth: Math.max(0, this.word.width - (pad * 2))
     });
     drawPresenceDot(this.dot, this.dotColor, layout.dot.centerX, layout.dot.centerY, layout.dot.radius, dotAlpha, true);

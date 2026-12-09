@@ -39,15 +39,17 @@ The first presence sync arrives before this tab has joined and reports 0; it is 
 ## Where it is now (2026-12-08)
 The header counter described under "Look" and "Header order" below is history. 2026-12-03 moved the count into the main-menu
 Menu dropdown as its last row; Zac's picks of 2026-12-08 (1B + 2B) moved it again, to the **Leaderboard sheet**. It is now the
-ONE counter in the app, at the right end of the sheet's header block (under `Back to menu`), on the line of the mode eyebrow:
+ONE counter in the app. Position corrected 2026-12-09 (real-phone check): it is centred in its own row ABOVE the centred
+mode title, in the sheet's header block (under `Back to menu`):
 
 ```
-ENDLESS                                 ● 12 online
-Highest level reached
+                ● 12 online
+       ------------ ENDLESS ------------
+             Highest level reached
 ```
 
 - Dot (8 px, the same `drawPresenceDot`, pulsing; steady under Reduce Motion), bold 12 px number, muted 12 px `online`,
-  right-aligned to the card's inner edge. A count too wide for its 96 px reserve drops the word, never grows into the eyebrow.
+  centred as one group on the card centre. A group wider than the row (never in practice) drops the word.
 - Global, not per mode: the same count on every mode tab. Shown only on a loaded board body; hidden while signed out, on the
   username gate and on the loading, empty and failure bodies. Never `0` or unknown (the display model's ease, fade and 5 s grace).
 - Repaints in place on the presence tick; the sheet is never rebuilt for a count step. Presence keeps running while the sheet is

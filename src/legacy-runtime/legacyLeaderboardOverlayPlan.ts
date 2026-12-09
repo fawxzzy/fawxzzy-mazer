@@ -8,7 +8,8 @@
  *   card (centred, shrinks to its content, never taller than the panel)
  *     title
  *     exit row            primary `Back to menu`, pinned (>= 48 px)
- *     header block        ENDLESS eyebrow + "Highest level reached" left, "● 12 online" right (2026-12-08)
+ *     header block        "● 12 online" centred, then ENDLESS centred between two rules, then "Highest level reached"
+ *                         centred (owner correction 2026-12-09; the 2026-12-08 left-anchored version is retired)
  *     column header       # | PLAYER | LEVEL, pinned
  *     list viewport       the top N rows, the only part that scrolls
  *     You row             pinned under the list, always visible
@@ -67,21 +68,31 @@ export const LEGACY_LEADERBOARD_SHEET_SIZES = Object.freeze({
   /** Estimated glyph width used to size the state body (the painter wraps for real). */
   stateBodyCharWidth: 8,
   /**
-   * Header block under the exit row (Zac's picks 1B + 2B + D's under-text, 2026-12-08). LEFT: the mode name as a
-   * letter-spaced uppercase mint eyebrow (bold 12 px, letter-spacing 2, no hairlines because it is left-aligned) and one
-   * muted 12 px line under it. RIGHT: the one "● 12 online" counter, on the eyebrow's centre line, ending at the card's
-   * inner right edge. Two text lines, 34 px (the centred chip it replaced was 28 px).
+   * Header block under the exit row (owner correction 2026-12-09 on the 2026-12-08 picks). All three lines are
+   * horizontally CENTRED on the card: the one "● 12 online" counter on top, then the mode name as a letter-spaced
+   * uppercase mint eyebrow (bold 12 px, letter-spacing 2) sitting in the middle of a hairline rule (a rule on each side,
+   * equal length), then one muted 12 px line under it. The counter row exists only when the counter can show (a loaded
+   * board), so the other bodies have no gap where it would be; the counter's own text still repaints in place.
    */
   modeEyebrowFontSize: 12,
   modeEyebrowLetterSpacing: 2,
-  modeEyebrowHeight: 18,
+  modeEyebrowHeight: 16,
   modeCaptionFontSize: 12,
-  modeCaptionHeight: 16,
-  /** Room kept free for the counter at the eyebrow's right ("● 9.9k online" at 12 px is about 90 px). */
-  onlineReserveWidth: 96,
-  /** Smallest gap between the eyebrow and the counter. */
-  onlineGap: 12,
-  onlineFontSize: 12
+  modeCaptionHeight: 14,
+  /** The counter row above the eyebrow (one 12 px line). */
+  onlineRowHeight: 14,
+  /**
+   * With the counter row the block is 10 px taller than the old two-line block, so the gaps above and below it shrink
+   * from the section gap (12) to this, which keeps the list at 5 rows at 320x568 (the sheet's phone-size floor).
+   */
+  modeCounterGap: 8,
+  onlineFontSize: 12,
+  /** Gap between the eyebrow's glyphs and each rule. */
+  modeRuleGap: 12,
+  /** A rule shorter than this is dropped on both sides together (never one side). */
+  modeRuleMinLength: 16,
+  /** The sheet's own hairline: same 1 px stroke and alpha as the pinned column header's rule. */
+  ruleAlpha: 0.4
 });
 
 export interface LegacyLeaderboardPlanRow {
@@ -128,21 +139,24 @@ export interface LegacyLeaderboardOverlayPlan {
   exit: LegacyLeaderboardPlanRect;
   exitLabel: string;
   /**
-   * Header block under the exit row: the selected mode's eyebrow and its one-line meaning, left-aligned. Null for the
-   * signed-out and username-gate bodies (no mode is shown when the board itself is not).
+   * Header block under the exit row: the selected mode's eyebrow (between two rules) and its one-line meaning, all
+   * centred on the card. `rect` covers the counter row too when there is one. Null for the signed-out and
+   * username-gate bodies (no mode is shown when the board itself is not).
    */
   modeHeader: {
     accessibilityLabel: string;
-    caption: { centerY: number; fontSize: number; left: number; maxWidth: number; text: string };
-    eyebrow: { centerY: number; fontSize: number; left: number; letterSpacing: number; maxWidth: number; text: string };
+    caption: { centerX: number; centerY: number; fontSize: number; maxWidth: number; text: string };
+    eyebrow: { centerX: number; centerY: number; fontSize: number; letterSpacing: number; maxWidth: number; text: string };
+    /** The line the eyebrow sits in: spans the card's inner width at the eyebrow's centre line; the view cuts the gap. */
+    rule: { centerY: number; gap: number; left: number; minLength: number; right: number };
     rect: LegacyLeaderboardPlanRect;
   } | null;
   /**
-   * The ONE online counter slot ("● 12 online", global, identical for every mode): right-aligned at `right`, on the
-   * eyebrow's centre line. Null unless the view shows a loaded board (view.showsOnlineCount). The scene paints the live
+   * The ONE online counter slot ("● 12 online", global, identical for every mode): centred on `centerX`, in its own row
+   * ABOVE the eyebrow. Null unless the view shows a loaded board (view.showsOnlineCount). The scene paints the live
    * count into it in place and draws nothing while the count is unknown.
    */
-  online: { centerY: number; fontSize: number; maxWidth: number; right: number } | null;
+  online: { centerX: number; centerY: number; fontSize: number; maxWidth: number } | null;
   columnHeader: {
     centerY: number;
     levelRight: number;
@@ -223,10 +237,14 @@ export const buildLegacyLeaderboardOverlayPlan = (
   const hasSelf = view.selfRow !== null && view.rows.length > 0;
 
   const exitHeight = s.actionHeight;
-  const modeHeaderHeight = z.modeEyebrowHeight + z.modeCaptionHeight;
-  const modeBlock = view.modeHeader === null ? 0 : z.sectionGap + modeHeaderHeight;
+  // The counter gets its own row above the eyebrow only on a loaded board; every other body keeps the two-line block.
+  const onlineRowHeight = view.modeHeader !== null && view.showsOnlineCount ? z.onlineRowHeight : 0;
+  const modeHeaderHeight = onlineRowHeight + z.modeEyebrowHeight + z.modeCaptionHeight;
+  // Gap above and below the block: the section gap, or a tighter one when the counter row makes the block taller.
+  const modeGap = onlineRowHeight > 0 ? z.modeCounterGap : z.sectionGap;
+  const modeBlock = view.modeHeader === null ? 0 : modeGap + modeHeaderHeight;
   const headBlock = (cardPadding * 2) + titleHeight + titleGap + exitHeight + modeBlock;
-  const colBlock = hasColumns ? z.sectionGap + z.columnHeaderHeight : 0;
+  const colBlock = hasColumns ? modeGap + z.columnHeaderHeight : 0;
   const hasSelfHint = hasSelf && view.selfNameHint !== null;
   const selfBlock = (hasSelf ? z.selfRowGap + z.selfRowHeight : 0)
     + (hasSelfHint ? z.selfHintGap + z.selfHintHeight : 0);
@@ -260,39 +278,49 @@ export const buildLegacyLeaderboardOverlayPlan = (
   const exitTop = cardTop + cardPadding + titleHeight + titleGap;
   const exit = rectOf(innerLeft, exitTop, innerWidth, exitHeight);
   const afterExit = exitTop + exitHeight + modeBlock;
-  const modeTop = exitTop + exitHeight + z.sectionGap;
-  const showsOnline = view.modeHeader !== null && view.showsOnlineCount;
-  const eyebrowCenterY = modeTop + Math.round(z.modeEyebrowHeight / 2);
+  const modeTop = exitTop + exitHeight + modeGap;
+  const showsOnline = onlineRowHeight > 0;
+  const headerCenterX = innerLeft + (innerWidth / 2);
+  const onlineCenterY = modeTop + Math.round(onlineRowHeight / 2);
+  const eyebrowTop = modeTop + onlineRowHeight;
+  const eyebrowCenterY = eyebrowTop + Math.round(z.modeEyebrowHeight / 2);
   const modeHeader: LegacyLeaderboardOverlayPlan['modeHeader'] = view.modeHeader === null
     ? null
     : {
       accessibilityLabel: view.modeHeader.accessibilityLabel,
       caption: {
-        centerY: modeTop + z.modeEyebrowHeight + Math.round(z.modeCaptionHeight / 2),
+        centerX: headerCenterX,
+        centerY: eyebrowTop + z.modeEyebrowHeight + Math.round(z.modeCaptionHeight / 2),
         fontSize: z.modeCaptionFontSize,
-        left: innerLeft,
-        // The counter sits on the eyebrow line, so the meaning line below may use the whole width.
         maxWidth: innerWidth,
         text: view.modeHeader.caption
       },
       eyebrow: {
+        centerX: headerCenterX,
         centerY: eyebrowCenterY,
         fontSize: z.modeEyebrowFontSize,
-        left: innerLeft,
         letterSpacing: z.modeEyebrowLetterSpacing,
-        maxWidth: Math.max(40, innerWidth - (showsOnline ? z.onlineReserveWidth + z.onlineGap : 0)),
+        // Room for the glyphs: the whole width less a minimum rule and gap on each side.
+        maxWidth: Math.max(40, innerWidth - (2 * (z.modeRuleGap + z.modeRuleMinLength))),
         text: view.modeHeader.eyebrow
       },
-      rect: rectOf(innerLeft, modeTop, innerWidth, modeHeaderHeight)
+      rect: rectOf(innerLeft, modeTop, innerWidth, modeHeaderHeight),
+      rule: {
+        centerY: eyebrowCenterY,
+        gap: z.modeRuleGap,
+        left: innerLeft,
+        minLength: z.modeRuleMinLength,
+        right: innerLeft + innerWidth
+      }
     };
   const online: LegacyLeaderboardOverlayPlan['online'] = showsOnline
-    ? { centerY: eyebrowCenterY, fontSize: z.onlineFontSize, maxWidth: z.onlineReserveWidth, right: innerLeft + innerWidth }
+    ? { centerX: headerCenterX, centerY: onlineCenterY, fontSize: z.onlineFontSize, maxWidth: innerWidth }
     : null;
 
   let columnHeader: LegacyLeaderboardOverlayPlan['columnHeader'] = null;
   if (hasColumns) {
     const cols = resolveColumns(innerWidth);
-    const top = afterExit + z.sectionGap;
+    const top = afterExit + modeGap;
     columnHeader = {
       centerY: top + Math.round(z.columnHeaderHeight / 2) - 1,
       levelRight: innerLeft + cols.levelRight,

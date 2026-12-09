@@ -653,6 +653,7 @@ import {
   type LegacyLeaderboardSelfRank
 } from '../legacy-runtime/legacyLeaderboard';
 import {
+  LEGACY_LEADERBOARD_SHEET_SIZES,
   buildLegacyLeaderboardOverlayPlan,
   resolveLegacyLeaderboardRowScreenRect,
   type LegacyLeaderboardOverlayPlan
@@ -13159,7 +13160,7 @@ export class MenuScene extends Phaser.Scene {
       plan.stateBlock?.action != null ? 'secondary' : 'primary'
     ));
 
-    // Header block (2026-12-08): ENDLESS eyebrow + meaning line left, the one online counter right (render module).
+    // Header block (corrected 2026-12-09): online counter row, ENDLESS between two rules, meaning line, all centred (render module).
     this.leaderboardOnlineCounter = null;
     if (plan.modeHeader !== null) {
       const host = this.resolveLegacyLeaderboardHeaderHost();
@@ -13216,7 +13217,15 @@ export class MenuScene extends Phaser.Scene {
 
   private resolveLegacyLeaderboardHeaderColors(): Parameters<typeof paintLeaderboardModeHeader>[2] {
     const rail = cyberArcadeMaterial.rail;
-    return { caption: rail.muted, dot: LEGACY_PRESENCE_CHIP_FILL, eyebrow: rail.mint, number: rail.white, word: rail.muted };
+    return {
+      caption: rail.muted,
+      dot: LEGACY_PRESENCE_CHIP_FILL,
+      eyebrow: rail.mint,
+      number: rail.white,
+      rule: LEGACY_CYBER_PANEL_STROKE_ALT,
+      ruleAlpha: LEGACY_LEADERBOARD_SHEET_SIZES.ruleAlpha,
+      word: rail.muted
+    };
   }
 
   private paintLegacyLeaderboardColumnHeader(
@@ -13243,7 +13252,7 @@ export class MenuScene extends Phaser.Scene {
         header.rect.width
       );
     }
-    this.overlayGraphics.lineStyle(1, LEGACY_CYBER_PANEL_STROKE_ALT, 0.4);
+    this.overlayGraphics.lineStyle(1, LEGACY_CYBER_PANEL_STROKE_ALT, LEGACY_LEADERBOARD_SHEET_SIZES.ruleAlpha);
     this.overlayGraphics.lineBetween(header.rect.left, header.ruleY, header.rect.left + header.rect.width, header.ruleY);
   }
 
