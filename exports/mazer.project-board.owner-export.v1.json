@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_97e0ca8a5ea4",
+  "export_id": "pbe_mazer_owner_registry_416011530a79",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:97e0ca8a5ea46501c7bf00b2f92f33f7333a2bea8719fb3b09e9efc89d3fef7b",
-  "generated_at": "2026-12-09T02:21:40.000Z",
+  "source_revision": "sha256:416011530a79f9df7dada07d2194f845ae1bf65f11389d2655007e5a20105f45",
+  "generated_at": "2026-12-09T17:33:25.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:f045224274fd6666f869e9a085ee30c1964812b86a80c5476ef05399dbce242b",
-      "observed_at": "2026-12-09T02:21:40.000Z"
+      "revision": "sha256:50801fea0d99d78cc5e75550cd006cf57345e9ba2afbeae962caf5b49c176334",
+      "observed_at": "2026-12-09T17:33:25.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:0711eac40bfefe3b09ad1ca24a6d7087edb11c3ba3ee305077327ea4d9cb0fbc",
-      "observed_at": "2026-12-09T02:21:40.000Z"
+      "observed_at": "2026-12-09T17:33:25.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-09T02:21:40.000Z"
+      "observed_at": "2026-12-09T17:33:25.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-09T02:21:40.000Z"
+      "observed_at": "2026-12-09T17:33:25.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-09T02:21:40.000Z"
+      "observed_at": "2026-12-09T17:33:25.000Z"
     }
   ],
   "cards": [
@@ -1589,7 +1589,7 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Verify the before-user-created auth hook is registered at the provider",
-        "description": "UNKNOWN: whether the before-user-created hook that calls the new username guard is registered at the auth provider. It needs an owner dashboard read or a live probe. Checked 2026-11-12 on production: the hook function reads the Mazer profile table as the auth admin role, which has a column grant on username plus a row-level access policy, so the Mazer branch should work if the hook is registered (read from the grants, not proven by a live sign-up). Registration itself is still not confirmed. Not started. Re-checked 2026-11-13: still UNKNOWN. It needs an owner look at the auth provider dashboard hook list; nothing was changed. Board update 2026-11-15: Verified 2026-11-14 in the Supabase dashboard (Auth, Hooks): the Before User Created hook is ENABLED and points at the Postgres function mazer.mazer_before_user_created. Headless dashboard read, no change made. Deployed: production build none. No device surface.",
+        "description": "UNKNOWN: whether the before-user-created hook that calls the new username guard is registered at the auth provider. It needs an owner dashboard read or a live probe. Checked 2026-11-12 on production: the hook function reads the Mazer profile table as the auth admin role, which has a column grant on username plus a row-level access policy, so the Mazer branch should work if the hook is registered (read from the grants, not proven by a live sign-up). Registration itself is still not confirmed. Not started. Re-checked 2026-11-13: still UNKNOWN. It needs an owner look at the auth provider dashboard hook list; nothing was changed. Board update 2026-11-15: Verified 2026-11-14 in the Supabase dashboard (Auth, Hooks): the Before User Created hook is ENABLED and points at the Postgres function mazer.mazer_before_user_created. Headless dashboard read, no change made. Deployed: production build none. No device surface. Board update 2026-12-09: Resolved by an owner dashboard read on 2026-12-09 (signed-in, read-only): the Before User Created hook is registered and ENABLED at the auth provider, pointing to the Postgres function mazer.mazer_before_user_created. Not tested: a real production sign-up that the hook rejects for a taken username. The project is on the Free plan. Unit tests only: no browser or phone check.",
         "card_type": "reliability",
         "lifecycle": "review",
         "priority": "medium",
@@ -1598,7 +1598,7 @@
           "MAZER-ACCT-007"
         ],
         "board_version": 1,
-        "updated_at": "2026-11-15T00:19:01.000Z",
+        "updated_at": "2026-12-09T06:06:30.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-ACCT-028",
         "extensions": {
           "owner_status": "review",
@@ -1609,11 +1609,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-ACCT-028",
         "source_status": "current",
-        "source_updated_at": "2026-11-15T00:19:01.000Z"
+        "source_updated_at": "2026-12-09T06:06:30.000Z"
       },
       "content": {
-        "summary": "UNKNOWN: whether the before-user-created hook that calls the new username guard is registered at the auth provider. It needs an owner dashboard read or a live probe. Checked 2026-11-12 on production: the hook function reads the Mazer profile table as the auth admin role, which has a column grant on username plus a row-level access policy, so the Mazer branch should work if the hook is registered (read from the grants, not proven by a live sign-up). Registration itself is still not confirmed. Not started. Re-checked 2026-11-13: still UNKNOWN. It needs an owner look at the auth provider dashboard hook list; nothing was changed. Board update 2026-11-15: Verified 2026-11-14 in the Supabase dashboard (Auth, Hooks): the Before User Created hook is ENABLED and points at the Postgres function mazer.mazer_before_user_created. Headless dashboard read, no change made. Deployed: production build none. No device surface.",
-        "objective": "UNKNOWN: whether the before-user-created hook that calls the new username guard is registered at the auth provider. It needs an owner dashboard read or a live probe. Checked 2026-11-12 on production: the hook function reads the Mazer profile table as the auth admin role, which has a column grant on username plus a row-level access policy, so the Mazer branch should work if the hook is registered (read from the grants, not proven by a live sign-up). Registration itself is still not confirmed. Not started. Re-checked 2026-11-13: still UNKNOWN. It needs an owner look at the auth provider dashboard hook list; nothing was changed. Board update 2026-11-15: Verified 2026-11-14 in the Supabase dashboard (Auth, Hooks): the Before User Created hook is ENABLED and points at the Postgres function mazer.mazer_before_user_created. Headless dashboard read, no change made. Deployed: production build none. No device surface.",
+        "summary": "UNKNOWN: whether the before-user-created hook that calls the new username guard is registered at the auth provider. It needs an owner dashboard read or a live probe. Checked 2026-11-12 on production: the hook function reads the Mazer profile table as the auth admin role, which has a column grant on username plus a row-level access policy, so the Mazer branch should work if the hook is registered (read from the grants, not proven by a live sign-up). Registration itself is still not confirmed. Not started. Re-checked 2026-11-13: still UNKNOWN. It needs an owner look at the auth provider dashboard hook list; nothing was changed. Board update 2026-11-15: Verified 2026-11-14 in the Supabase dashboard (Auth, Hooks): the Before User Created hook is ENABLED and points at the Postgres function mazer.mazer_before_user_created. Headless dashboard read, no change made. Deployed: production build none. No device surface. Board update 2026-12-09: Resolved by an owner dashboard read on 2026-12-09 (signed-in, read-only): the Before User Created hook is registered and ENABLED at the auth provider, pointing to the Postgres function mazer.mazer_before_user_created. Not tested: a real production sign-up that the hook rejects for a taken username. The project is on the Free plan. Unit tests only: no browser or phone check.",
+        "objective": "UNKNOWN: whether the before-user-created hook that calls the new username guard is registered at the auth provider. It needs an owner dashboard read or a live probe. Checked 2026-11-12 on production: the hook function reads the Mazer profile table as the auth admin role, which has a column grant on username plus a row-level access policy, so the Mazer branch should work if the hook is registered (read from the grants, not proven by a live sign-up). Registration itself is still not confirmed. Not started. Re-checked 2026-11-13: still UNKNOWN. It needs an owner look at the auth provider dashboard hook list; nothing was changed. Board update 2026-11-15: Verified 2026-11-14 in the Supabase dashboard (Auth, Hooks): the Before User Created hook is ENABLED and points at the Postgres function mazer.mazer_before_user_created. Headless dashboard read, no change made. Deployed: production build none. No device surface. Board update 2026-12-09: Resolved by an owner dashboard read on 2026-12-09 (signed-in, read-only): the Before User Created hook is registered and ENABLED at the auth provider, pointing to the Postgres function mazer.mazer_before_user_created. Not tested: a real production sign-up that the hook rejects for a taken username. The project is on the Free plan. Unit tests only: no browser or phone check.",
         "acceptance_criteria": [
           "Registration of the hook is confirmed or ruled out and written down",
           "If registered, a sign-up from the Mazer namespace is probed and does not error",
@@ -8652,7 +8652,7 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail: send help or feedback, case receipt and case thread",
-        "description": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone.",
+        "description": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Correction: the Mail sheet tab and head fix (PR 799) is now live in production build 2cmqzkq9f (main 11ba9562). Headless only; the Help list flag stays off; no phone check. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "high",
@@ -8662,7 +8662,7 @@
           "MAZER-MSG-004"
         ],
         "board_version": 1,
-        "updated_at": "2026-12-09T01:35:00.000Z",
+        "updated_at": "2026-12-09T04:58:35.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-005",
         "extensions": {
           "owner_status": "review",
@@ -8673,11 +8673,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-005",
         "source_status": "current",
-        "source_updated_at": "2026-12-09T01:35:00.000Z"
+        "source_updated_at": "2026-12-09T04:58:35.000Z"
       },
       "content": {
-        "summary": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone.",
-        "objective": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone.",
+        "summary": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Correction: the Mail sheet tab and head fix (PR 799) is now live in production build 2cmqzkq9f (main 11ba9562). Headless only; the Help list flag stays off; no phone check. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Correction: the Mail sheet tab and head fix (PR 799) is now live in production build 2cmqzkq9f (main 11ba9562). Headless only; the Help list flag stays off; no phone check. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Submitting creates a Received message with a case id shown once and never as red inline text",
           "Replied and Resolved appear in the same thread; a reply to a Resolved case reopens it",
@@ -12404,14 +12404,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Browser response headers and robots.txt for the live site",
-        "description": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "description": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Live in production build 2cmqzkq9f (main 11ba9562, deployed 2026-12-09 02:18 UTC). Header probe on the live site: nosniff, Referrer-Policy, SAMEORIGIN and Permissions-Policy are served on the app page, service worker, release marker and robots.txt; the content policy is served Report-Only only; cache rules unchanged. Headless boot (Chrome and WebKit emulation) reaches the sign-in screen; no content-policy violation logged on the Mazer origin (WebKit prints two informational report-only notes). Not verified: signed-in game boot under the headers, a phone. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Signed-in boot checked headless in production build 2cmqzkq9f (Chrome and WebKit emulation, standalone, standing QA account, nothing played or submitted): sign-in handoff, session refresh and data reads all returned 200 with the new headers; menu and maze render in both engines; zero content-policy violation events. WebKit prints informational Report-Only notes only. Not verified: a real phone, the home-screen app, a second WebKit note whose text was cut off in capture. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
         "card_type": "reliability",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-09T02:21:40.000Z",
+        "updated_at": "2026-12-09T05:19:30.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-SEC-001",
         "extensions": {
           "owner_status": "review",
@@ -12422,11 +12422,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-SEC-001",
         "source_status": "current",
-        "source_updated_at": "2026-12-09T02:21:40.000Z"
+        "source_updated_at": "2026-12-09T05:19:30.000Z"
       },
       "content": {
-        "summary": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
-        "objective": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "summary": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Live in production build 2cmqzkq9f (main 11ba9562, deployed 2026-12-09 02:18 UTC). Header probe on the live site: nosniff, Referrer-Policy, SAMEORIGIN and Permissions-Policy are served on the app page, service worker, release marker and robots.txt; the content policy is served Report-Only only; cache rules unchanged. Headless boot (Chrome and WebKit emulation) reaches the sign-in screen; no content-policy violation logged on the Mazer origin (WebKit prints two informational report-only notes). Not verified: signed-in game boot under the headers, a phone. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Signed-in boot checked headless in production build 2cmqzkq9f (Chrome and WebKit emulation, standalone, standing QA account, nothing played or submitted): sign-in handoff, session refresh and data reads all returned 200 with the new headers; menu and maze render in both engines; zero content-policy violation events. WebKit prints informational Report-Only notes only. Not verified: a real phone, the home-screen app, a second WebKit note whose text was cut off in capture. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Live in production build 2cmqzkq9f (main 11ba9562, deployed 2026-12-09 02:18 UTC). Header probe on the live site: nosniff, Referrer-Policy, SAMEORIGIN and Permissions-Policy are served on the app page, service worker, release marker and robots.txt; the content policy is served Report-Only only; cache rules unchanged. Headless boot (Chrome and WebKit emulation) reaches the sign-in screen; no content-policy violation logged on the Mazer origin (WebKit prints two informational report-only notes). Not verified: signed-in game boot under the headers, a phone. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Signed-in boot checked headless in production build 2cmqzkq9f (Chrome and WebKit emulation, standalone, standing QA account, nothing played or submitted): sign-in handoff, session refresh and data reads all returned 200 with the new headers; menu and maze render in both engines; zero content-policy violation events. WebKit prints informational Report-Only notes only. Not verified: a real phone, the home-screen app, a second WebKit note whose text was cut off in capture. Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "After deploy, curl -I on the unaliased build shows nosniff, Referrer-Policy, X-Frame-Options and Permissions-Policy on the app page.",
           "The content policy appears only in its Report-Only form; no enforced content policy is served.",
@@ -15590,6 +15590,159 @@
           "The selector title reads Choose a maze and the mode names and BACK are drawn as rainbow chip-glyph words, with locked names flat and dim.",
           "The Play button reads ENTER, no mode shows a second line of text, and the Endless emblem is the infinity sign alone.",
           "The main menu TAP TO PLAY word sits in the same rainbow glass border as the selector Play button, and Reduce Motion keeps it still."
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-ui-111_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-UI-111",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Dropdown header: Guide and Sound icon buttons, Help under Settings, ghosted title",
+        "description": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-09T17:33:25.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-111",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-111",
+        "source_status": "current",
+        "source_updated_at": "2026-12-09T17:33:25.000Z"
+      },
+      "content": {
+        "summary": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X.",
+        "objective": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X.",
+        "acceptance_criteria": [
+          "The dropdown header shows Guide and Sound icon buttons and the Sound icon tint follows the Sound setting.",
+          "Help sits under Settings with a hairline above Settings; the in-game bar shows only the X.",
+          "The main menu shows a ghosted wordmark with Tap to Play; Reduce Motion keeps it still."
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-ui-112_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-UI-112",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Menu holds the game still: freeze everything behind an open dropdown",
+        "description": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix).",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-09T17:33:25.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-112",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-112",
+        "source_status": "current",
+        "source_updated_at": "2026-12-09T17:33:25.000Z"
+      },
+      "content": {
+        "summary": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix).",
+        "objective": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix).",
+        "acceptance_criteria": [
+          "While a dropdown is open, world animations, timers and the star field hold still and the run timer does not advance.",
+          "Closing the dropdown resumes the game from the held moment with no jump.",
+          "The dropdown itself still slides, fades and presses on the real clock while the world is frozen."
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-ui-113_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-UI-113",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Leaderboard header centred with a rule either side and the counter above",
+        "description": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109.",
+        "card_type": "bug",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-09T17:33:25.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-113",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-113",
+        "source_status": "current",
+        "source_updated_at": "2026-12-09T17:33:25.000Z"
+      },
+      "content": {
+        "summary": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109.",
+        "objective": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109.",
+        "acceptance_criteria": [
+          "Title and caption are centred on the card with an equal rule on each side of the title.",
+          "The online counter sits centred above the title row; loading, empty, error and signed-out states keep the two-line block.",
+          "Five list rows still fit at 320x568."
         ],
         "discoveries": [],
         "next_actions": [],
@@ -18997,6 +19150,57 @@
       }
     },
     {
+      "idempotency_key": "pbk_mazer_mazer-vis-071_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-VIS-071",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mode selector no longer jitters at rest",
+        "description": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged.",
+        "card_type": "bug",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-09T17:33:25.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-071",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-071",
+        "source_status": "current",
+        "source_updated_at": "2026-12-09T17:33:25.000Z"
+      },
+      "content": {
+        "summary": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged.",
+        "objective": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged.",
+        "acceptance_criteria": [
+          "After a swipe settles, the centred mode does not move between frames (measured per-frame at 390x844).",
+          "The selector look and transforms are unchanged.",
+          "A regression test pins the snap-slot pattern and the same-class sweep result."
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
       "idempotency_key": "pbk_mazer_mazer-world-001_v1",
       "record_kind": "project-work",
       "record_status": "active",
@@ -19052,9 +19256,9 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 365,
-    "exported_public_card_count": 365,
-    "exported_open_card_count": 143,
+    "stable_identity_count": 369,
+    "exported_public_card_count": 369,
+    "exported_open_card_count": 147,
     "exported_completed_card_count": 90,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,
