@@ -166,11 +166,13 @@ describe('next-gem mini ping', () => {
 });
 
 describe('HUD chip', () => {
-  test('one slot per key up to the cap, filled as collected; the taken/total count is always there; past the cap one slot', () => {
+  test('one slot per key at every count, filled as collected; the taken/total count is always there', () => {
     expect(resolveShardHudModel(1, 0)).toEqual({ pips: [false], label: '0/1' });
     expect(resolveShardHudModel(3, 1)).toEqual({ pips: [true, false, false], label: '1/3' });
     expect(resolveShardHudModel(3, 9)).toEqual({ pips: [true, true, true], label: '3/3' });
-    expect(resolveShardHudModel(SHARD_HUD_MAX_PIPS + 1, 2)).toEqual({ pips: null, label: `2/${SHARD_HUD_MAX_PIPS + 1}` });
+    // Above the one-row cap every key still has its own slot (the two-row counter, keyCounterLook.ts).
+    expect(resolveShardHudModel(SHARD_HUD_MAX_PIPS + 1, 2)).toEqual({ pips: [true, true, false, false, false], label: `2/${SHARD_HUD_MAX_PIPS + 1}` });
+    expect(resolveShardHudModel(7, 3).pips).toHaveLength(7);
   });
 
   test('a missing slot is a solid outline, never dots', () => {
@@ -202,10 +204,10 @@ describe('HUD chip', () => {
     expect(resolveShardHudPill(resolveShardHudModel(3, 1), frame, 80).width).toBe(three.width + 40);
     // The default (left-aligned) frame still starts at its left edge.
     expect(resolveShardHudPill(resolveShardHudModel(3, 1), { left: 20, top: 8, size: 22 }, 40).left).toBe(20);
-    const many = resolveShardHudPill(resolveShardHudModel(SHARD_HUD_MAX_PIPS + 4, 2), frame, 30);
-    expect(many.gems).toHaveLength(1);
-    expect(many.textX).not.toBeNull();
-    expect(many.textX! + 30).toBeLessThanOrEqual(many.left + many.width);
+    const four = resolveShardHudPill(resolveShardHudModel(SHARD_HUD_MAX_PIPS, 2), frame, 30);
+    expect(four.gems).toHaveLength(SHARD_HUD_MAX_PIPS);
+    expect(four.textX).not.toBeNull();
+    expect(four.textX! + 30).toBeLessThanOrEqual(four.left + four.width);
     // A cramped slot shrinks the pill and the gems, never past the slot.
     const tight = resolveShardHudPill(resolveShardHudModel(2, 0), { left: 4, top: 4, size: 12 }, 0);
     expect(tight.height).toBe(12);
