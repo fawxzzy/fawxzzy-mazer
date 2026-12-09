@@ -83,6 +83,11 @@ export interface ModeSelectRailHandle {
   destroy: () => void;
 }
 
+/** Sets a custom property only when its value changed, so an unchanged scroll position makes no style write. */
+const setStyleOnChange = (node: HTMLElement, name: string, value: string): void => {
+  if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value);
+};
+
 const make = <K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tag: K,
@@ -137,9 +142,16 @@ export const createModeSelectRail = (options: ModeSelectRailOptions): ModeSelect
     if (!mode.playable) emblem.append(createModeSelectLock(doc));
     item.append(emblem, make(doc, 'span', 'mms-name', mode.label));
     if (!mode.playable) item.append(make(doc, 'span', 'mms-sub', options.comingSoonLabel));
-    return item;
+    // The scroll-snap target is the slot, never the card: a card is turned and pushed back by transforms that follow the
+    // scroll position (--d / --ad below), and a snap target that moves with the scroll position is a feedback loop (the rail
+    // re-snaps, the card turns, the target moves). The slot is plain layout and never transformed.
+    const slot = make(doc, 'div', 'mms-slot');
+    slot.setAttribute('role', 'presentation');
+    slot.append(item);
+    return { item, slot };
   });
-  track.append(...items);
+  const slots = items.map((entry) => entry.slot);
+  track.append(...slots);
   rail.append(track);
   actions.append(play, back);
   root.append(kicker, rail, tagline, chips, actions);
@@ -147,11 +159,13 @@ export const createModeSelectRail = (options: ModeSelectRailOptions): ModeSelect
   let current = -1;
   let destroyed = false;
 
+  const cards = items.map((entry) => entry.item);
+
   const apply = (index: number): void => {
     if (index === current || modes.length === 0) return;
     current = index;
     const mode = modes[index]!;
-    items.forEach((item, i) => {
+    cards.forEach((item, i) => {
       item.setAttribute('aria-selected', String(i === index));
       item.classList.toggle('is-active', i === index);
     });
@@ -160,32 +174,39 @@ export const createModeSelectRail = (options: ModeSelectRailOptions): ModeSelect
     const action = options.resolvePlay(mode);
     play.textContent = action.label;
     play.disabled = action.disabled;
-    rail.setAttribute('aria-activedescendant', items[index]!.id);
+    rail.setAttribute('aria-activedescendant', cards[index]!.id);
     options.onSelect?.(index);
   };
 
-  const boxes = () => items.map((item) => ({ left: item.offsetLeft, width: item.offsetWidth }));
+  // A slot's exact box inside the scrolled track (fractional css px, the same geometry the browser snaps to). offsetLeft and
+  // offsetWidth round to whole px, so a scroll target built from them could miss the snap point by up to a pixel.
+  const slotBox = (slot: HTMLElement): { left: number; width: number } => {
+    const box = slot.getBoundingClientRect();
+    return { left: box.left - rail.getBoundingClientRect().left + rail.scrollLeft, width: box.width };
+  };
+  const boxes = () => slots.map(slotBox);
 
   const measure = (): void => {
     if (destroyed || items.length === 0) return;
     const railWidth = rail.clientWidth;
-    const first = items[0]!;
+    const first = slots[0]!;
     const margin = Number.parseFloat(win.getComputedStyle(first).marginLeft) || 0;
     track.style.setProperty('--mms-pad', `${resolveModeSelectRailEdgePad(railWidth, first.offsetWidth, margin)}px`);
     const scrollLeft = rail.scrollLeft;
-    items.forEach((item) => {
-      const depth = resolveModeSelectRailDepth({ left: item.offsetLeft, width: item.offsetWidth }, scrollLeft, railWidth);
-      item.style.setProperty('--d', depth.toFixed(3));
-      item.style.setProperty('--ad', Math.min(2, Math.abs(depth)).toFixed(3));
+    const placed = boxes();
+    cards.forEach((card, i) => {
+      const depth = resolveModeSelectRailDepth(placed[i]!, scrollLeft, railWidth);
+      setStyleOnChange(card, '--d', depth.toFixed(3));
+      setStyleOnChange(card, '--ad', Math.min(2, Math.abs(depth)).toFixed(3));
     });
     options.onScroll?.(scrollLeft);
-    apply(resolveModeSelectRailNearestIndex(boxes(), scrollLeft, railWidth));
+    apply(resolveModeSelectRailNearestIndex(placed, scrollLeft, railWidth));
   };
 
   const scrollToIndex = (index: number, instant = false): void => {
     if (items.length === 0) return;
-    const item = items[clampModeSelectIndex(index, items.length)]!;
-    const left = resolveModeSelectRailScrollFor({ left: item.offsetLeft, width: item.offsetWidth }, rail.clientWidth);
+    const slot = slots[clampModeSelectIndex(index, items.length)]!;
+    const left = resolveModeSelectRailScrollFor(slotBox(slot), rail.clientWidth);
     rail.scrollTo({ behavior: instant || reducedMotion ? 'auto' : 'smooth', left });
   };
 

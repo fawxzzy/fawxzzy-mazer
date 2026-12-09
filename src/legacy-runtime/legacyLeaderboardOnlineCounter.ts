@@ -1,10 +1,11 @@
 /**
- * The ONE "online now" counter, on the Leaderboard sheet (Zac's picks 1B + 2B, 2026-12-08). It moved out of the main
- * Menu dropdown (where it was the last row, pick C of 2026-12-03) and sits at the right end of the sheet's header block,
- * on the mode eyebrow's centre line:
+ * The ONE "online now" counter, on the Leaderboard sheet (Zac's picks 1B + 2B, 2026-12-08; position corrected
+ * 2026-12-09). It moved out of the main Menu dropdown (where it was the last row, pick C of 2026-12-03) and sits
+ * centred in its own row ABOVE the mode title, which is centred between two rules:
  *
- *   ENDLESS                                 ● 12 online
- *   Highest level reached
+ *                 ● 12 online
+ *        ------------ ENDLESS ------------
+ *              Highest level reached
  *
  * Rules:
  *  - Global, not per mode: the same count on every mode tab (presence counts players in the game, not on a board).
@@ -64,11 +65,11 @@ export interface LegacyLeaderboardOnlineCounterLayout {
 }
 
 /**
- * Right-aligned layout: dot, number, word, ending exactly at `right`. When the whole group is wider than `maxWidth`
- * the word is dropped (dot + number stay), so the counter never grows into the eyebrow on its left.
+ * Centred layout: dot, number, word as one group centred on `centerX` (whole px). When the group is wider than
+ * `maxWidth` the word is dropped (dot + number stay), so the counter never overflows its row.
  */
 export const layoutLegacyLeaderboardOnlineCounter = (input: {
-  readonly right: number;
+  readonly centerX: number;
   readonly centerY: number;
   readonly maxWidth: number;
   readonly numberWidth: number;
@@ -81,13 +82,13 @@ export const layoutLegacyLeaderboardOnlineCounter = (input: {
   const showWord = withWord <= input.maxWidth;
   const total = showWord ? withWord : diameter + LEGACY_PRESENCE_DOT_GAP_PX + numberWidth;
   // Whole css px: the texts are Images under roundPixels (floored), the dot is Graphics (exact).
-  const left = Math.round(input.right - total);
+  const left = Math.round(input.centerX - (total / 2));
   const numberLeft = left + diameter + LEGACY_PRESENCE_DOT_GAP_PX;
   return {
     dot: { centerX: left + (diameter / 2), centerY: input.centerY, radius: diameter / 2 },
     left,
     numberLeft,
-    right: Math.round(input.right),
+    right: left + Math.round(total),
     wordLeft: showWord ? Math.round(numberLeft + numberWidth + LEGACY_LEADERBOARD_ONLINE_WORD_GAP_PX) : null
   };
 };

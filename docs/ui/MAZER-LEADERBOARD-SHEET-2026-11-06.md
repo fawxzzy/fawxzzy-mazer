@@ -15,8 +15,9 @@ title slot, 48 px primary `Back to menu` row, masked scroll body and rail in the
 ```
 Leaderboard                      title (shared createOverlayTitle)
 [ Back to menu ]                 primary exit row, pinned (same row as Settings)
-ENDLESS            ● 12 online   header block (2026-12-08): mode eyebrow + the one online counter
-Highest level reached            meaning line, muted, plain text (not tappable)
+          ● 12 online            header block (corrected 2026-12-09), all centred: the one online counter row on top
+ ------- ENDLESS -------        mode eyebrow centred between two hairlines
+     Highest level reached       meaning line, muted, plain text (not tappable)
  #      PLAYER           LEVEL   column header, pinned
  1      nova              259    top 3: themed accent bar + tint + bold (gold / cyan / mint), not medals
  2      qa-player [YOU]   255    own row in the list: mint tint + keyline + YOU tag
@@ -26,11 +27,16 @@ Highest level reached            meaning line, muted, plain text (not tappable)
 [ 57   YOU / qa-player    68 ]   pinned You row, always visible under the list (even outside the top N)
 ```
 
-- Header block (Zac's picks 1B + 2B, 2026-12-08; replaces the display-only `Endless` chip strip): the selected mode from
-  `legacyLeaderboardModeTabs.ts` as a letter-spaced uppercase mint eyebrow (bold 12 px, letter-spacing 2, no hairlines) with
-  `Highest level reached` under it (muted 12 px). On a loaded board the ONE `● N online` counter sits at its right end, on the
-  eyebrow's line (global, never 0, repainted in place; hidden on signed-out, gate, loading, empty and failure bodies; see
-  `MAZER-ONLINE-COUNTER-2026-11-13.md`). The header shows on every board body, the counter only on a loaded one.
+- Header block (Zac's picks 1B + 2B, 2026-12-08; replaces the display-only `Endless` chip strip; layout corrected
+  2026-12-09 after a real-phone check: "title and description centred, a line on either side of the title, the online counter
+  above that"): everything is horizontally centred on the card. The selected mode (from `legacyLeaderboardModeTabs.ts`) is a letter-spaced uppercase mint eyebrow (bold 12 px, letter-spacing 2) sitting in the middle
+  of a 1 px rule (the pinned column header's stroke colour and alpha; equal-length lines each side, 12 px from the glyphs, both
+  dropped together if the title leaves under 16 px), with `Highest level reached` centred under it (muted 12 px). On a loaded
+  board the ONE `● N online` counter is centred in its own 14 px row ABOVE the eyebrow (global, never 0, repainted in place;
+  hidden on signed-out, gate, loading, empty and failure bodies; see `MAZER-ONLINE-COUNTER-2026-11-13.md`). The counter row is
+  part of the plan only when it can show, so the other bodies have no empty row; with it the gaps above and below the block are
+  8 px (not 12) so 320x568 keeps five list rows. Geometry: `legacyLeaderboardOverlayPlan.ts`, `legacyLeaderboardHeaderRule.ts`,
+  `render/leaderboardSheetHeaderView.ts`.
 - Top N = 50 in one request (`LEGACY_LEADERBOARD_TOP_N`, RPC cap is 100); no pager, no offset state.
 - Vocabulary: columns `#` (position, a plain number), `PLAYER`, `LEVEL` (standing = level); empty state `No scores yet`; row labels `Position N` (2026-11-26: the word rank is gone from this sheet). The letter rank (E..S)
   still has no player surface (see `legacy-rank-vocabulary-guard.test.ts`); the unresolved "Rank vs Place" naming (audit G6) is
