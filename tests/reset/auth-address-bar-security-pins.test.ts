@@ -85,13 +85,15 @@ describe('index.html referrer and CSP posture', () => {
     }
   });
 
-  // Mazer declares no Content-Security-Policy today (no meta in index.html, no headers block in vercel.json; the
-  // live response carried none on 2026-11-15). This pin keeps that posture from changing as a side effect: adding a
-  // CSP is a deliberate security change that must update this test in the same PR.
-  test('the CSP posture is unchanged: no CSP meta and no response headers block', () => {
-    expect(html.toLowerCase()).not.toContain('content-security-policy');
-    const vercel = JSON.parse(read('vercel.json')) as Record<string, unknown>;
-    expect(vercel.headers).toBeUndefined();
-    expect(Object.keys(vercel).sort()).toEqual(['$schema', 'git', 'redirects', 'rewrites']);
+  // MAZER-SEC-001 (2026-12-08): vercel.json now carries a response-headers block, but the CSP is Report-Only and
+  // index.html still has no CSP meta. Enforcing a CSP is a separate deliberate change and must update this test. The
+  // exact header set is pinned in tests/config/vercel-security-headers.test.ts.
+  test("the CSP posture: no CSP meta, no enforced CSP header (Report-Only only)", () => {
+    expect(html.toLowerCase()).not.toContain("content-security-policy");
+    const vercel = JSON.parse(read("vercel.json")) as { headers?: Array<{ headers: Array<{ key: string }> }> };
+    const keys = (vercel.headers ?? []).flatMap((rule) => rule.headers.map((entry) => entry.key.toLowerCase()));
+    expect(keys).not.toContain("content-security-policy");
+    expect(keys).toContain("content-security-policy-report-only");
+    expect(Object.keys(vercel).sort()).toEqual(["$schema", "git", "headers", "redirects", "rewrites"]);
   });
 });
