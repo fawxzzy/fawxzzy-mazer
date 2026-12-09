@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   LEGACY_HELP_MENU_ROW_ID,
   LEGACY_MAIN_MENU_ROW_IDS,
+  LEGACY_MENU_QUICK_IDS,
   LEGACY_PLAY_MENU_ROW_IDS,
   LEGACY_SHARED_MENU_ROW_IDS,
   LEGACY_UPDATE_MENU_ROW_ID,
@@ -25,15 +26,18 @@ describe('menu row icons (menuRowIcons.ts)', () => {
     ...LEGACY_PLAY_MENU_ROW_IDS,
     LEGACY_HELP_MENU_ROW_ID,
     LEGACY_UPDATE_MENU_ROW_ID,
-    LEGACY_MAIL_MENU_ROW_ID
+    LEGACY_MAIL_MENU_ROW_ID,
+    // Sound and Guide are header chips now, but they draw the same row icons (host.drawIcon).
+    ...LEGACY_MENU_QUICK_IDS
   ])];
 
   test('every row of either dropdown has exactly one icon source, and the shared rows draw the same icon on both', () => {
     expect(Object.keys(MENU_ROW_ICON_SOURCES).sort()).toEqual([...allIds].sort());
-    // Shared rows (Settings, Guide, Sound) are looked up by the same id on both screens, so they cannot differ.
-    for (const id of LEGACY_SHARED_MENU_ROW_IDS) {
-      expect(LEGACY_MAIN_MENU_ROW_IDS).toContain(id);
-      expect(LEGACY_PLAY_MENU_ROW_IDS).toContain(id);
+    // Settings is the one shared row; Guide and Sound are header chips on both screens. All are looked up by the same id, so they cannot differ.
+    expect(LEGACY_MAIN_MENU_ROW_IDS).toContain('settings');
+    expect(LEGACY_PLAY_MENU_ROW_IDS).toContain('settings');
+    for (const id of LEGACY_MENU_QUICK_IDS) {
+      expect(LEGACY_SHARED_MENU_ROW_IDS).toContain(id);
     }
   });
 

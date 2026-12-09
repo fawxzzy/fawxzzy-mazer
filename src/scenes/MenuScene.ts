@@ -396,7 +396,6 @@ import {
   LEGACY_PLAY_MENU_DIM_ALPHA,
   LEGACY_PLAY_MENU_PANEL_WIDTH_PX,
   LEGACY_PLAY_MENU_RESUME_ACTION,
-  LEGACY_PLAY_MENU_RESUME_LABEL,
   LEGACY_PLAY_MENU_TOGGLE_ACTION,
   buildLegacyPlayMenuRows,
   resolveLegacyPlayMenuBack,
@@ -407,6 +406,8 @@ import {
   type LegacyPlayMenuView
 } from '../legacy-runtime/legacyPlayMenu';
 import { MENU_ROW_ICON_SOURCES, drawMenuRowVectorIcon } from '../render/menuRowIcons';
+import { resolveLegacyMenuTitleDimAlpha } from '../legacy-runtime/legacyMenuQuickButtons';
+import { buildMenuQuickInput } from '../render/menuQuickButtonInput';
 import {
   clearMazerPendingAccountAction,
   peekMazerPendingAccountAction,
@@ -9179,8 +9180,14 @@ export class MenuScene extends Phaser.Scene {
     return sweepFrame.phase === 'filling' ? edgeAmount : 1 - edgeAmount;
   }
 
+  /** The wordmark and Tap to Play ghost together (one floor, one driver) while the dropdown is open, so nothing sits behind the header chips. */
+  private resolveLegacyMenuHeaderGhostAlpha(time: number): number {
+    return resolveLegacyMenuTitleDimAlpha(this.menuDropdown.openProgress(time));
+  }
+
   private drawLegacyMenuPathTitle(time: number): void {
     this.titleGraphics.clear();
+    this.titleGraphics.setAlpha(this.resolveLegacyMenuHeaderGhostAlpha(time));
     // The eight edge diamonds (4 corners + 4 edge midpoints) are a screen-wide
     // ambient decoration, not really part of the title itself -- they render
     // in play mode too (still gated off during most overlays), in their own
@@ -14431,7 +14438,10 @@ export class MenuScene extends Phaser.Scene {
           const revealProgress = this.drawLegacyMenuFrontDoorGlyphButton(
             panel, glyphLayout!, time, primaryButtonActive, attention.sweepCenter, playBorder
           );
-          playLabelGlow.setAlpha(attention.glowAlpha * revealProgress);
+          // Ghosts with the wordmark while the dropdown is open (same floor and driver), so it never sits behind the header chips.
+          const ghost = this.resolveLegacyMenuHeaderGhostAlpha(time);
+          panel.setAlpha(ghost);
+          playLabelGlow.setAlpha(attention.glowAlpha * revealProgress * ghost);
         }
         : undefined,
       destroy: () => {
@@ -14492,8 +14502,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   // L6 "Menu A: Dropdown panel" (owner pick 2026-11-19). The controller owns the toggle, panel, rows and scrim; the
-  // scene only supplies the shared host and what each row does. MAZER-UI-096: Guide and Sound are rows here too (out
-  // of Settings), the same as in a game; no pause, so the X just closes.
+  // scene only supplies the shared host and what each row does. MAZER-UI-096: the same panel as in a game. Guide and
+  // Sound are header icon buttons left of the toggle (2026-12-09), not rows; no pause, so the X just closes.
   private createLegacyMenuDropdown(): LegacyMenuDropdownController<LegacyMainMenuRowId> {
     let profileShown = true;
     return new LegacyMenuDropdownController<LegacyMainMenuRowId>({
@@ -14684,11 +14694,11 @@ export class MenuScene extends Phaser.Scene {
         soundEnabled: this.settings.soundEnabled
       }),
       panelWidth: LEGACY_PLAY_MENU_PANEL_WIDTH_PX,
+      quick: buildMenuQuickInput<LegacyPlayMenuRowId>({ soundEnabled: this.settings.soundEnabled }),
       safeArea: { left: safeArea.left, right: safeArea.right },
       toggle: {
         closedAction: LEGACY_PLAY_MENU_TOGGLE_ACTION,
-        openAction: LEGACY_PLAY_MENU_RESUME_ACTION,
-        openLabel: LEGACY_PLAY_MENU_RESUME_LABEL
+        openAction: LEGACY_PLAY_MENU_RESUME_ACTION
       },
       toggleFrame: this.resolveLegacyPlayMenuToggleFrame(pause),
       toggleHit: createVisualRect(pause.left, pause.top, pause.width, pause.height),
@@ -14769,6 +14779,7 @@ export class MenuScene extends Phaser.Scene {
     });
     return this.menuDropdown.buildButtons({
       items,
+      quick: buildMenuQuickInput<LegacyMainMenuRowId>({ soundEnabled: this.settings.soundEnabled }),
       toggle: { mailPulseStart: (timeMs) => this.mailHook.pulseStart(timeMs), mailSymbol: this.mailHook.symbol(), updateBadge: this.menuUpdateReadyShown }, // MAIL HOOK
       safeArea: this.layout.headerSafeInset,
       toggleFrame: frame,

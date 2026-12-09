@@ -12,8 +12,9 @@
  *      and leaderboard corner icons are not built while the dropdown is closed;
  *   3. no counter on the main screen: with `__MAZER_QA__.setPresenceCount(7)` and the dropdown closed there is no
  *      "online" text anywhere;
- *   4. the dropdown, opened by a real click with the count still set, reads top to bottom Sound, Profile, Leaderboard,
- *      Guide, (Help), Settings and has NO "online" row; every row is inside the viewport;
+ *   4. the dropdown, opened by a real click with the count still set, reads the Guide and Sound header icon buttons
+ *      (left of the toggle), then Mail, Profile, Leaderboard, Settings, (Help) and has NO "online" row; every row is inside
+ *      the viewport;
  *   5. a real click on Leaderboard opens the sheet: the eyebrow "ENDLESS", the line "Highest level reached" and exactly
  *      one counter reading "7" + "online"; the eyebrow's glyphs, the caption and the counter group are each centred on the
  *      sheet centre (within 1 px), the two rules are equal in length (within 1 px) and end 12 px from the glyphs, and the
@@ -44,10 +45,12 @@ const LAYOUTS = [
   { name: 'desktop-1280', viewport: { width: 1280, height: 720 }, mobile: false }
 ];
 
-// Help (flagged on by default since 2026-11-28) sits right after Guide when it is listed; the order test below
-// accepts it there and nowhere else.
-const EXPECTED_ROWS = ['Sound', 'Profile', 'Leaderboard', 'Guide', 'Settings'];
-const withHelp = (rows) => (rows.includes('Help') ? [...EXPECTED_ROWS.slice(0, 4), 'Help', 'Settings'] : EXPECTED_ROWS);
+// Guide and Sound are header icon buttons left of the toggle (2026-12-09 picks): they read top to bottom first, Guide then
+// Sound ("Sound: On/Off" folds to "Sound"). Help (flagged on by default since 2026-11-28) sits directly under Settings when
+// it is listed; the order test below accepts it there and nowhere else.
+const EXPECTED_ROWS = ['Guide', 'Sound', 'Mail', 'Profile', 'Leaderboard', 'Settings'];
+const withHelp = (rows) => (rows.includes('Help') ? [...EXPECTED_ROWS, 'Help'] : EXPECTED_ROWS);
+const rowName = (text) => (/^Sound\b/.test(text ?? '') ? 'Sound' : text);
 const COUNTER = 'leaderboard-online-counter';
 const WAIT_MS = 10_000;
 // Every sheet text carries 8 px of padding on each side (padLegacyCompactUiText); glyph edges are inside it.
@@ -130,9 +133,9 @@ const readDropdownRows = async (page) => {
   const buttons = (await readDiagnostics(page)).visual?.buttons ?? [];
   const names = new Set([...EXPECTED_ROWS, 'Help']);
   return buttons
-    .filter((button) => button?.active !== false && button?.bounds && (names.has(button.text) || /\bonline$/.test(button.text ?? '')))
-    .map((button) => ({ text: button.text, bounds: rectOf(button.bounds) }))
-    .sort((a, b) => a.bounds.top - b.bounds.top);
+    .filter((button) => button?.active !== false && button?.bounds && (names.has(rowName(button.text)) || /\bonline$/.test(button.text ?? '')))
+    .map((button) => ({ text: rowName(button.text), bounds: rectOf(button.bounds) }))
+    .sort((a, b) => (a.bounds.top - b.bounds.top) || (a.bounds.left - b.bounds.left));
 };
 
 const waitFor = async (read, predicate, what) => {
@@ -202,6 +205,13 @@ const main = async () => {
         await waitFor(() => readDropdownRows(page), (rows) => rows.some((row) => row.text === 'Settings'), `${name}: the dropdown rows`);
         await settle(page, 600);
         const rows = await readDropdownRows(page);
+        // Nothing may hide from the row probe: every active button except Tap to Play, the toggle and the scrim must be one
+        // of the expected rows. The Update ready row never shows in this fixture; if one ever does, add it here on purpose.
+        const everyButton = ((await readDiagnostics(page)).visual?.buttons ?? []).filter((button) => button?.active !== false && button?.bounds);
+        const dropdownTexts = everyButton
+          .map((button) => rowName(button.text))
+          .filter((text) => !/^(TAP TO PLAY|PRESS TO PLAY|Menu|Close menu)$/.test(text ?? ''));
+        assert.deepEqual([...dropdownTexts].sort(), [...withHelp(dropdownTexts)].sort(), `${name}: the active buttons are not exactly the expected rows: ${JSON.stringify(dropdownTexts)}`);
         const expectedRows = withHelp(rows.map((row) => row.text));
         assert.deepEqual(rows.map((row) => row.text), expectedRows, `${name}: rows are not ${JSON.stringify(expectedRows)} top to bottom (no online row)`);
         for (const row of rows) {

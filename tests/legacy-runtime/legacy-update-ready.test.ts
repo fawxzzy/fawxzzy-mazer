@@ -205,10 +205,10 @@ describe('?lab=update-ready switch (per page load, URL only)', () => {
 describe('"Update ready" menu row (A1)', () => {
   const full: LegacyMenuRowsState = { helpAvailable: true, profileAvailable: true, soundEnabled: true };
 
-  test('leads the MAIN dropdown only while ready, above Sound, with its own label and QA action', () => {
+  test('leads the MAIN dropdown only while ready, above Profile, with its own label and QA action', () => {
     const ids = resolveLegacyMenuRowIds('main', { ...full, updateReady: true });
     expect(ids[0]).toBe('update');
-    expect(ids[1]).toBe('sound');
+    expect(ids[1]).toBe('profile');
     expect(ids.slice(1)).toEqual(resolveLegacyMenuRowIds('main', full));
     const row = buildLegacyMenuRows('main', { ...full, updateReady: true })[0]!;
     expect(row).toMatchObject({ id: 'update', label: 'Update ready', notice: true, semanticAction: 'Update ready' });
@@ -235,12 +235,12 @@ describe('"Update ready" menu row (A1)', () => {
     expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.id)).not.toContain('update');
   });
 
-  test('6 and 7 rows (base, update + base) still fade to full brightness, the last row included', () => {
-    // 7 is the longest main menu since the online row moved to the Leaderboard sheet (2026-12-08).
+  test('4 and 5 rows (base, update + base) still fade to full brightness, the last row included', () => {
+    // 5 is the longest main menu since Sound and Guide became header chips (2026-12-09).
     const six = buildLegacyMenuRows('main', full);
     const seven = buildLegacyMenuRows('main', { ...full, updateReady: true });
-    expect(six).toHaveLength(6);
-    expect(seven).toHaveLength(7);
+    expect(six).toHaveLength(4);
+    expect(seven).toHaveLength(5);
     for (const rows of [six, seven]) {
       rows.forEach((_row, index) => {
         expect(resolveLegacyMenuDropdownRowAlpha(1, index, rows.length)).toBe(1);
