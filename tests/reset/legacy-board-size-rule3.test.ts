@@ -13,7 +13,8 @@ import {
   resolveLegacyBoardScaleForLevelRule3,
   resolveLegacyBoardDimensions,
   resolveLegacyBoardScaleForRule,
-  resolveLegacyBoardSizeRuleSpec
+  resolveLegacyBoardSizeRuleSpec,
+  type LegacyBoardSizeRule
 } from '../../src/legacy-runtime/legacyBoardScale';
 import { applyLegacyGridGrowth } from '../../src/legacy-runtime/legacyBoardFullHeight';
 import { planLegacyBoard } from '../../src/legacy-runtime/legacyBoardPlan';
@@ -78,8 +79,8 @@ const playPlan = (level: number, viewport: Viewport) => {
 // The board the player really gets: the play-start job input MenuScene posts (floating touch controls, full-height
 // growth), the grid the generator builds from it and the tile the play layout draws it at. The same reading as
 // scripts/analysis/measure-board-size-rule.ts, whose table is in the PR and PLAYBOOK_NOTES.
-const shippedBoard = (level: number, viewport: Viewport) => {
-  const input = createShippedPlayJobInput(level, viewport, 11);
+const shippedBoard = (level: number, viewport: Viewport, rule?: LegacyBoardSizeRule) => {
+  const input = createShippedPlayJobInput(level, viewport, 11, rule);
   const base = resolveLegacyBoardDimensions(input.scale, input.aspectRatio);
   const grid = applyLegacyGridGrowth(base, input.profile.gridGrowth ?? { rows: 0, cols: 0 }, input.profile.minGridAxis);
   const layout = resolveLegacyMenuLayout(viewport.width, viewport.height, 50, grid.width, grid.height, 'play', {
@@ -155,20 +156,38 @@ describe('board size rule 3: level curve', () => {
   });
 
   test('smaller for longer: under rule 2 from level 62 until rule 2 had been held at 88 for 237 levels', () => {
-    // Levels 41..61: the power-1.5 ease leaves level 40 a hair faster than rule 2's quadratic, by at most 0.07 scale
-    // (under a third of one 0.25 lattice step), so the board is the same; from level 62 to 487 rule 3 is smaller.
+    // Levels 41..61: the power-1.5 ease leaves level 40 up to 0.07 scale faster than rule 2's quadratic. Even that can
+    // flip a board (1440x900 level 57 grew 35x21 -> 35x23 in review), so rule 3 is held to rule 2's scale there: levels
+    // 1..61 are rule 2's scale exactly, and the next describe pins the shipped boards. From 62 to 487 rule 3 is smaller.
     for (let level = 1; level <= 61; level += 1) {
-      expect(resolveLegacyBoardScaleForLevelRule3(level) - resolveLegacyBoardScaleForLevelRule2(level)).toBeLessThan(0.07);
+      expect(resolveLegacyBoardScaleForLevelRule3(level)).toBe(resolveLegacyBoardScaleForLevelRule2(level));
     }
     for (let level = 62; level <= 487; level += 1) {
       expect(resolveLegacyBoardScaleForLevelRule3(level)).toBeLessThan(resolveLegacyBoardScaleForLevelRule2(level));
     }
-    // The max-112 curve's power-1.5 ease (lab curve D) stretched to level 600, exactly sizeCurve=D&capLevel=600.
+    // The max-112 curve's power-1.5 ease (lab curve D) stretched to level 600, the curve the owner previewed.
     expect(resolveLegacyBoardScaleForLevelRule3(100)).toBe(30.9459);
     expect(resolveLegacyBoardScaleForLevelRule3(200)).toBe(40.8285);
     expect(resolveLegacyBoardScaleForLevelRule3(300)).toBe(54.574);
     expect(resolveLegacyBoardScaleForLevelRule3(450)).toBe(80.6227);
   });
+});
+
+describe('board size rule 3: levels 1..61 are rule 2 on every screen (owner pick: early levels stay as they are)', () => {
+  // Pin for the review of #809: rule 3 once snapped small phones differently from rule 2 (320x568 at levels 3/30/35/36,
+  // 360x640 and 375x667 at levels 2/3/18/20/21, 15x29 -> 17x31) and 1440x900 at level 57 (35x21 -> 35x23). Any
+  // difference in the shipped board (scale, grid, tile, aspect, growth, profile, seed, felt targets) fails here.
+  test('the shipped play-start job input and board are identical under rules 2 and 3', () => {
+    for (const viewport of VIEWPORTS) {
+      for (let level = 1; level <= 61; level += 1) {
+        const rule2 = shippedBoard(level, viewport, 2);
+        const rule3 = shippedBoard(level, viewport, 3);
+        expect({ viewport: viewport.name, level, ...rule3 }).toEqual({ viewport: viewport.name, level, ...rule2 });
+        expect(JSON.stringify(createShippedPlayJobInput(level, viewport, 11, 3)))
+          .toBe(JSON.stringify(createShippedPlayJobInput(level, viewport, 11, 2)));
+      }
+    }
+  }, 240_000);
 });
 
 describe('board size rule 3: every board fits its screen', () => {

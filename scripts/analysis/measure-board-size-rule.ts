@@ -1,9 +1,10 @@
 // Board size rule probe (MAZER-UI-098 rule 3): the play board a level really gets on five reference devices (grid, scale,
 // tile px) and the node build time of the full play-start generation job (the worker job MenuScene posts).
 // Node timing on a desktop CPU, not a phone: use it to compare rules, never as a phone figure.
-// Run: npx vite-node scripts/analysis/measure-board-size-rule.ts [--table] [--timing] [--sweep=10] [--seeds=10]
+// Run: npx vite-node scripts/analysis/measure-board-size-rule.ts [--table] [--timing] [--sweep=10] [--seeds=10] [--rule=2]
+// --rule pins a size rule (default: the shipped one), so `--table --rule=2` prints the before table from this tree.
 import { applyLegacyGridGrowth } from '../../src/legacy-runtime/legacyBoardFullHeight';
-import { resolveLegacyBoardDimensions } from '../../src/legacy-runtime/legacyBoardScale';
+import { resolveLegacyBoardDimensions, type LegacyBoardSizeRule } from '../../src/legacy-runtime/legacyBoardScale';
 import { runLegacyMazeGenerationJobResponse } from '../../src/legacy-runtime/legacyMazeGenerationJob';
 import { resolveLegacyMenuLayout } from '../../src/legacy-runtime/legacyMenuLayout';
 import { createShippedPlayJobInput } from './lib/shardPlacementSweep';
@@ -21,8 +22,11 @@ const arg = (name: string, fallback: number): number => {
   return hit ? Number(hit.slice(name.length + 3)) : fallback;
 };
 
+const ruleArg = process.argv.find((entry) => entry.startsWith('--rule='));
+const RULE = ruleArg ? Number(ruleArg.slice(7)) as LegacyBoardSizeRule : undefined;
+
 const board = (level: number, device: typeof DEVICES[number]) => {
-  const input = createShippedPlayJobInput(level, device, 11);
+  const input = createShippedPlayJobInput(level, device, 11, RULE);
   const base = resolveLegacyBoardDimensions(input.scale, input.aspectRatio);
   const grid = applyLegacyGridGrowth(base, input.profile.gridGrowth ?? { rows: 0, cols: 0 }, input.profile.minGridAxis);
   const tile = resolveLegacyMenuLayout(device.width, device.height, 50, grid.width, grid.height, 'play', {
@@ -32,7 +36,7 @@ const board = (level: number, device: typeof DEVICES[number]) => {
 };
 
 const timeBuild = (level: number, device: typeof DEVICES[number], seed: number): number => {
-  const input = createShippedPlayJobInput(level, device, seed);
+  const input = createShippedPlayJobInput(level, device, seed, RULE);
   const t0 = performance.now();
   const response = runLegacyMazeGenerationJobResponse(1, input);
   const ms = performance.now() - t0;

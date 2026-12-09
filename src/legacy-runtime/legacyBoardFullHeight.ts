@@ -6,7 +6,7 @@
 // other three sides. The fix grows the GRID, not the tile: starting from the grid the scale and aspect ratio give,
 // add two rows at a time while the real layout still draws tiles at least as large as before, then two columns the
 // same way, and let the layout centre what is left over (legacyMenuLayout.ts). The tile never shrinks, so the
-// size curve (scale 88 cap, minTilePx) and the device tile floor keep holding.
+// size curve (the rule's top scale, minTilePx) and the device tile floor keep holding.
 //
 // Everything here runs the REAL layout functions (the same ones MenuScene draws with), so it cannot drift from the
 // shipped layout. The result is two even counts carried on the generation profile (profile.gridGrowth), which the

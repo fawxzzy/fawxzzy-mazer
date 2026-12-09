@@ -74,14 +74,16 @@ export const resolveLegacyBoardScaleForLevel = (level: number): number => {
 //   8  "max board size 112" (rule 2: 88; owner delegated the pick, decision recorded in the PR and PLAYBOOK_NOTES).
 // The tile floor stays 5.5 px. Every phone is held by that floor below 112 (a 390 px phone tops out at 65 x 145,
 // exactly the board max 100 would give it), so the bigger top only gives wide screens (tablet, laptop, desktop) more
-// room. The ease is the max-112 curve's own power-1.5 ease (t * sqrt(t), lab curve D) stretched to level 600: exactly
-// what the lab's sizeCurve=D&capLevel=600 built. A quadratic (t^2) was measured and lost: it keeps the boards of levels
+// room. The ease is the max-112 curve's own power-1.5 ease (t * sqrt(t), lab curve D) stretched to level 600: the
+// curve the owner previewed in the lab with the biggest size at level 600. A quadratic (t^2) was measured and lost: it keeps the boards of levels
 // 60 to 155 about 20 percent smaller than rule 2's (19 x 43 on a 390 px phone at level 120), where the felt ladder's
 // targets need room: 48 of 3,444 budget-level builds (1.4 percent) missed their felt window after all 24 bases, where
 // rule 2 missed 6 and power 1.5 misses 8 (scripts/analysis/measure-board-size-felt-fit.ts, 4 seeds x levels 2..288 x
-// phone, desktop, square; figures in PLAYBOOK_NOTES). Power 1.5 tracks rule 2 to about level 80 and stays smaller after it (level 200:
-// scale 40.8 vs 62.8; a 390 px phone 27 x 59). Both phases are strictly increasing, the ease starts with slope 0
-// at level 40 and its largest one-level step is at the cap (1.5 * 84 / 560 = 0.225 scale), so levels never jump.
+// phone, desktop, square; figures in PLAYBOOK_NOTES). Rule 3 is rule 2 exactly through level 61 (the ease is held to
+// rule 2 where it would run above it, and legacyBoardPlan.ts hands every scale up to 88 to rule 2's floor walk), so
+// every board of levels 1..61 is unchanged on every device; from level 62 it is smaller (level 200: scale 40.8 vs
+// 62.8; a 390 px phone 27 x 59) until level 488. Every phase is strictly increasing and its largest one-level step
+// is at the cap (1.5 * 84 / 560 = 0.225 scale), so levels never jump.
 export type LegacyBoardSizeRule = 1 | 2 | 3;
 export const LEGACY_BOARD_SIZE_RULE_LATEST: LegacyBoardSizeRule = 3;
 export const LEGACY_BOARD_SIZE_RULE2_RAMP: readonly (readonly [level: number, scale: number])[] = [
@@ -135,7 +137,11 @@ export const resolveLegacyBoardScaleForLevelRule3 = (level: number): number => {
   }
   const t = (ordinal - rampEndLevel) / (LEGACY_BOARD_SIZE_RULE3_CAP_LEVEL - rampEndLevel);
   const raw = rampEndScale + ((LEGACY_BOARD_SIZE_RULE3_CAP_SCALE - rampEndScale) * t * Math.sqrt(t));
-  return Math.min(LEGACY_BOARD_SIZE_RULE3_CAP_SCALE, Math.round(raw * 10000) / 10000);
+  const eased = Math.min(LEGACY_BOARD_SIZE_RULE3_CAP_SCALE, Math.round(raw * 10000) / 10000);
+  // Never above rule 2 while rule 2 still grows: the power-1.5 ease runs up to 0.07 above rule 2's quadratic at
+  // levels 41..61, which would change boards players already know there. The minimum of two rising curves rises,
+  // so levels 1..61 are rule 2's exactly and the ease takes over at level 62, where it is already the smaller one.
+  return ordinal < LEGACY_BOARD_SIZE_RULE2_CAP_LEVEL ? Math.min(resolveLegacyBoardScaleForLevelRule2(ordinal), eased) : eased;
 };
 
 export const resolveLegacyBoardScaleForRule = (level: number, rule: LegacyBoardSizeRule): number => {

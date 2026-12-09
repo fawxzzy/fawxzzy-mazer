@@ -8,6 +8,7 @@
 // browser-mobile parity off (a node run has no window). Keep in sync if those resolvers change.
 import { createLegacyGenerationRequest } from '../../../src/legacy-runtime/legacyGenerationLifecycle';
 import { resolveLegacyFullHeightGrowth } from '../../../src/legacy-runtime/legacyBoardFullHeight';
+import type { LegacyBoardSizeRule } from '../../../src/legacy-runtime/legacyBoardScale';
 import { GEOMETRY_BUDGET_SATURATION_LEVEL } from '../../../src/legacy-runtime/legacyGeometryBudget';
 import { createLegacyHazardGateController } from '../../../src/legacy-runtime/legacyHazardGateController';
 import type { LegacyMazeSnapshot } from '../../../src/legacy-runtime/legacyMaze';
@@ -43,13 +44,15 @@ const BOARD_SCALE_SETTING = 50;
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
 /** The play-start generation job MenuScene builds for `level` on `viewport` with `seed` (hazard layer on). */
-export const createShippedPlayJobInput = (level: number, viewport: ShardSweepViewport, seed: number) => {
+// `sizeRule` pins a board size rule (default: the shipped one, LEGACY_BOARD_SIZE_RULE_LATEST).
+export const createShippedPlayJobInput = (level: number, viewport: ShardSweepViewport, seed: number, sizeRule?: LegacyBoardSizeRule) => {
   const track = trackForLevel(level);
   const scaleOptions = {
+    sizeRule,
     surface: 'play' as const,
     viewport: { width: viewport.width, height: viewport.height, useFloatingTouchControls: true }
   };
-  const { scale, fraction, sizeRule } = resolveLegacyProgressionScaleDetail(BOARD_SCALE_SETTING, track, scaleOptions);
+  const { scale, fraction, sizeRule: rule } = resolveLegacyProgressionScaleDetail(BOARD_SCALE_SETTING, track, scaleOptions);
   const layoutOptions = {
     browserMobileParity: false,
     knownCellScale: scale,
@@ -70,7 +73,7 @@ export const createShippedPlayJobInput = (level: number, viewport: ShardSweepVie
   );
   const aspectRatio = probe.boardWidth <= 0 || probe.boardHeight <= 0 ? seedAspect : clamp(probe.boardWidth / probe.boardHeight, 0.45, 2.2);
   // MenuScene.resolveLegacyMazeGenerationProfileForMode('play').
-  const profile = resolveLegacyMazeGenerationProfileForProgression(track, { fraction, sizeRule });
+  const profile = resolveLegacyMazeGenerationProfileForProgression(track, { fraction, sizeRule: rule });
   const gridGrowth = resolveLegacyFullHeightGrowth({
     viewport: { width: viewport.width, height: viewport.height, browserMobileParity: false },
     scale,
