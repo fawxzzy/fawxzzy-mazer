@@ -249,3 +249,50 @@ describe('hazard schedule manifest v3 (shards only, from level 10)', () => {
     expect(read(v3.contract.doc)).toBe(doc);
   });
 });
+
+describe('hazard schedule manifest v4 (keys locked from 30, key schedule C, keys behind Switches)', () => {
+  const MANIFEST_V3 = 'docs/contracts/mazer-hazard-schedule.v3.json';
+  const MANIFEST_V4 = 'docs/contracts/mazer-hazard-schedule.v4.json';
+  const SCHEMA_V4 = 'docs/contracts/mazer-hazard-schedule.v4.schema.json';
+  const v3 = readJson(MANIFEST_V3);
+  const v4 = readJson(MANIFEST_V4);
+  const schemaV4 = readJson(SCHEMA_V4);
+
+  test('the v4 manifest satisfies its schema, and the validator still rejects a broken one', () => {
+    expect(validate(schemaV4, v4)).toEqual([]);
+    const broken = JSON.parse(JSON.stringify(v4));
+    broken.forever.shardCountSchedule.readsSaturation = true;
+    delete broken.gatedKeys;
+    broken.version = 3;
+    expect(validate(schemaV4, broken).length).toBeGreaterThanOrEqual(3);
+  });
+
+  test('v4 changes only the lock curve end, the key count and the gated-key rule; v1..v3 stay the signed history', () => {
+    expect(v4.supersedes).toBe(MANIFEST_V3);
+    expect(v4.shardLock).toEqual({ ...v3.shardLock, decision: v4.shardLock.decision, fullFromLevel: 30, lockLevelsBelowFull: 14 });
+    expect(v3.shardLock.fullFromLevel).toBe(100);
+    expect(v4.forever.shardsOnEveryLevelFrom).toBe(v4.shardLock.fullFromLevel);
+    expect(v4.forever.shardCountSchedule).toEqual({
+      name: 'C',
+      keysOnLockLevel: 1,
+      addOneAtLevels: [80, 170, 280, 420, 600, 820],
+      maxKeys: 7,
+      readsSaturation: false
+    });
+    expect('shardCountGrowsEveryLevels' in v4.forever).toBe(false);
+    expect(v4.gatedKeys.flag).toBe('none');
+    for (const key of ['manifestId', 'status', 'flag', 'liveKinds', 'clock', 'contact', 'kinds', 'intro', 'dormantIntro', 'tail', 'caps', 'fairness', 'exposure', 'rejected']) {
+      expect(v4[key], key).toEqual(v3[key]);
+    }
+    expect(v4.flag.buildDefaultEnabled).toBe(HAZARD_LAYER_BUILD_DEFAULT);
+  });
+
+  test('v4 is signed by the 2026-12-09 picks and the product contract carries the amendment', () => {
+    expect(v4.contract.signedBy).toContain('Zac, 2026-12-09');
+    expect(v4.contract.signedWords).toContain('key-locked from level 30');
+    const doc = read(PRODUCT_CONTRACT);
+    expect(doc).toContain('## Amendment 2026-12-09, manifest v4 (keys locked from 30, key schedule C, keys behind Switches)');
+    expect(doc).toContain(MANIFEST_V4);
+    expect(read(v4.contract.doc)).toBe(doc);
+  });
+});

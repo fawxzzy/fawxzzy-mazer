@@ -245,9 +245,11 @@ describe('placement contract v2 on the shipped play board', () => {
     // The HUD keep-out (top-right, under the Menu button) is a soft rule: when the only qualifying dead end sits inside it
     // the key takes the best clear corridor cell rather than hiding under the counter. L30 phone (seed 0) is such a board:
     // its one qualifying dead end is in the zone. The sweep pins the aggregate (about 99% dead ends before L288).
+    // One-key levels (schedule C, manifest v4, adds keys from 80; several keys share the detour budget, which the
+    // placement sweep and tests/core/hazards/shard-placement-rules.test.ts pin).
     let keys = 0;
     let deadEnds = 0;
-    for (const level of [30, 100, 200]) {
+    for (const level of [30, 60, 75]) {
       for (const boardIndex of [0, 1]) {
         const { viewport, maze } = shipped(level, boardIndex);
         const info = installShardsLikePlay(maze, level).run.describe();

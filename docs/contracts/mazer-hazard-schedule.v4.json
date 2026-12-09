@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 4,
+  "manifestId": "mazer-hazard-schedule",
+  "version": 4,
+  "status": "signed-not-wired",
+  "supersedes": "docs/contracts/mazer-hazard-schedule.v3.json",
+  "contract": {
+    "doc": "docs/architecture/MAZER-HAZARD-PRODUCT-CONTRACT.md",
+    "graphContract": "docs/architecture/MAZER-HAZARD-GRAPH-CONTRACT.md",
+    "signedBy": "Zac, 2026-12-09 final keys picks (1B key lock from level 30, 2C key count schedule C, 3C keys behind Switches), via the coordinator brief",
+    "signedWords": "the star is key-locked from level 30; one key until level 80, then keys 2 to 7 at levels 80, 170, 280, 420, 600 and 820; on Switch levels key i sits behind Switch i, the next Switch inside the previous key's cut-off pocket where possible, extra keys on ordinary dead ends, a lit-state solver proves every board finishable, the star has no lock of its own"
+  },
+  "flag": {
+    "buildDefaultEnabled": true,
+    "labSwitch": "?lab=hazards",
+    "note": "Slice H1 replaces the dormant literal LEGACY_HAZARD_LAYER_ENABLED with resolveHazardLayerEnabled(); slice H9 flips the build default after the owner's phone sign-off. This manifest enables nothing."
+  },
+  "liveKinds": [
+    "shard"
+  ],
+  "clock": {
+    "tickSource": "repeatIntervalMs",
+    "startsOn": "first-input",
+    "stopsOn": [
+      "pause",
+      "overlay",
+      "visibilitychange",
+      "blur"
+    ],
+    "catchUp": false
+  },
+  "contact": {
+    "consequence": "rewind-to-last-trail-junction",
+    "rewindMs": 250,
+    "invulnerableTicksPlay": 4,
+    "invulnerableTicksValidator": 2,
+    "runtimeFallback": [
+      "witness-a-star",
+      "previous-trail-junction",
+      "validated-start"
+    ],
+    "gateCloseOnPlayer": "eject-one-cell-back-no-contact",
+    "hunterBurnoutContacts": 3,
+    "penalty": "time-and-distance-only"
+  },
+  "kinds": {
+    "pulseGate": {
+      "class": "obstacle",
+      "graphKind": "timedGate",
+      "firstEncounterTier": 0
+    },
+    "sentry": {
+      "class": "enemy",
+      "graphKind": "patrol",
+      "firstEncounterRouteCells": 3
+    },
+    "hunter": {
+      "class": "enemy",
+      "engine": "chaserEngine",
+      "speedDivisorAtIntro": 3,
+      "speedDivisorFloor": 2
+    },
+    "shard": {
+      "class": "objective",
+      "locksStar": true
+    }
+  },
+  "intro": [
+    {
+      "level": 10,
+      "unit": "shard",
+      "firstEncounter": {
+        "shards": 1,
+        "starLockedUntilCollected": true,
+        "onFirstLockLevel": true
+      }
+    }
+  ],
+  "dormantIntro": [
+    {
+      "level": 10,
+      "unit": "pulseGate",
+      "firstEncounter": {
+        "gates": 1,
+        "openFraction": "3/4",
+        "maxWaitTicks": 1,
+        "clearStepsAround": 2
+      }
+    },
+    {
+      "level": 20,
+      "unit": "sentry",
+      "firstEncounter": {
+        "sentries": 1,
+        "routeCells": 3,
+        "safePocket": true,
+        "gatesKeptAway": true
+      }
+    },
+    {
+      "level": 35,
+      "unit": "hunter",
+      "firstEncounter": {
+        "hunters": 1,
+        "speedDivisor": 3,
+        "denMinRouteFraction": 0.6,
+        "outOfSightOfStart": true
+      }
+    }
+  ],
+  "shardLock": {
+    "curve": "A",
+    "decision": "docs/design/MAZER-FIRST-TIME-CARDS-SPEC-2026-11-26.md section 3 (shape), compressed by the 2026-11-29 shards-first decision (v3 amendment) and the 2026-12-09 key lock pick (v4 amendment) in docs/architecture/MAZER-HAZARD-PRODUCT-CONTRACT.md",
+    "roll": "lowbias32(level ^ salt) / 2^32 < chance, keyed on the level only",
+    "salt": "0x4c4f434b",
+    "chanceBelowEntry": 0,
+    "entryLevel": 10,
+    "entryAlwaysLocks": true,
+    "chanceAtEntry": 0.7,
+    "fullFromLevel": 30,
+    "chanceShape": "entry level always locks; 0.7 at the level after it rising linearly to 1 at fullFromLevel, then held at 1",
+    "firstLockLevel": 10,
+    "lockLevelsBelowFull": 14,
+    "firstEncounterOn": "first-lock-level-at-or-after-stage"
+  },
+  "tail": {
+    "fromLevel": 36,
+    "untilLevel": "geometry-saturation",
+    "everyLevels": 15,
+    "unitsPerStep": 1,
+    "pricedBy": "loadout.ts convex-price tape",
+    "blockersRemoved": true
+  },
+  "caps": {
+    "gates": 6,
+    "sentries": 4,
+    "hunters": 2,
+    "enemiesTotal": 5,
+    "shards": "tail-rule"
+  },
+  "fairness": {
+    "escapeSlackRatioMin": 0.9,
+    "noFragileStepInFirstWitnessSteps": 10,
+    "unknownVerdictCountsAsFail": true,
+    "neverShipUnsolvable": true
+  },
+  "exposure": {
+    "stages": {
+      "min": 0,
+      "max": 1
+    },
+    "rule": "the live schedule has one kind, the shard: stage 0 = not met, 1 = met; a player behind the schedule meets the shard on the first lock level at or after reaching it, with that level's own allocation (one shard, locked star)",
+    "newPlayerStageEqualsSchedule": true
+  },
+  "forever": {
+    "axis": "shard-route-target",
+    "fromLevel": "geometry-saturation",
+    "minRiseTicksPerLevel": 1,
+    "shardCountSchedule": {
+      "name": "C",
+      "keysOnLockLevel": 1,
+      "addOneAtLevels": [
+        80,
+        170,
+        280,
+        420,
+        600,
+        820
+      ],
+      "maxKeys": 7,
+      "readsSaturation": false
+    },
+    "shardsOnEveryLevelFrom": 30
+  },
+  "rejected": {
+    "draftUnlockLevels": [
+      6,
+      11,
+      16
+    ],
+    "staticBlocker": "dropped from the menu",
+    "items": "no items in this roadmap (HAZ-006 rejected for now)",
+    "dormantKinds": [
+      "interceptor",
+      "wall-follower"
+    ]
+  },
+  "gatedKeys": {
+    "rule": "on a level whose maze carries Switches, key i sits behind Switch i: one added wall strands a pocket reachable only through that Switch's wrap, and the key waits in it",
+    "chain": "Switch i+1 sits inside key i's pocket where a tile there works, so the order is forced",
+    "extraKeys": "keys beyond the gated ones go on ordinary dead ends reachable with every Switch unlit, collected first",
+    "proof": "lit-state solver: every key in order and then the star are reachable for some Switch order, key i needs Switch i, no Switch deadlocked",
+    "starLock": "none of its own: the star opens when the last key is taken",
+    "switchCount": "unchanged: the plan moves the board's own Switches and adds none",
+    "fallback": "a board with no valid cut keeps ordinary key placement and its Switch stays a shortcut",
+    "flag": "none"
+  }
+}

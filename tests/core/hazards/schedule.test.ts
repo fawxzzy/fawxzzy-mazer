@@ -11,7 +11,7 @@ import {
   HAZARD_SCHEDULE_MANIFEST_ID,
   HAZARD_SCHEDULE_VERSION,
   HAZARD_SHARD_ENTRY_LEVEL,
-  HAZARD_SHARD_GROWTH_LEVELS,
+  HAZARD_SHARD_COUNT_THRESHOLDS,
   HAZARD_SHARD_LOCK,
   HAZARD_TAIL,
   HUNTER_SPEED_DIVISORS,
@@ -28,17 +28,13 @@ import {
   type HazardUnitKind
 } from '../../../src/mazer-core/hazards';
 
-const manifest = JSON.parse(readFileSync(new URL('../../../docs/contracts/mazer-hazard-schedule.v3.json', import.meta.url), 'utf8'));
+const manifest = JSON.parse(readFileSync(new URL('../../../docs/contracts/mazer-hazard-schedule.v4.json', import.meta.url), 'utf8'));
 
 /*
- * Golden (manifest v3, curve A compressed): every level in 10..99 whose lock roll says "lock", level 10 always. From 100
- * every level locks. A change here changes which levels lock their star; the 79 are pinned in the manifest too.
+ * Golden (manifest v4, curve A compressed to 30): every level in 10..29 whose lock roll says "lock", level 10 always. From
+ * 30 every level locks. A change here changes which levels lock their star; the 14 are pinned in the manifest too.
  */
-const LOCK_LEVELS_BELOW_FULL = [
-  10, 11, 12, 14, 16, 17, 18, 19, 21, 22, 24, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 43, 44, 45, 46, 47,
-  48, 49, 50, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80,
-  81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99
-];
+const LOCK_LEVELS_BELOW_FULL = [10, 11, 12, 14, 16, 17, 18, 19, 21, 22, 24, 26, 28, 29];
 const SATURATION = 288;
 const DORMANT_ENEMIES: readonly HazardUnitKind[] = ['pulseGate', 'sentry', 'hunter'];
 const allocate = (level: number, exposureStage?: number): HazardAllocation => (
@@ -49,11 +45,11 @@ const allocateDormant = (level: number, exposureStage?: number): HazardAllocatio
   allocateHazardUnits(level, { saturationLevel: SATURATION, exposureStage, liveKinds: DORMANT_ENEMIES })
 );
 
-describe('hazard schedule (slice H2) follows manifest v3 (shards-only live schedule)', () => {
+describe('hazard schedule (slice H2) follows manifest v4 (shards-only live schedule, keys locked from 30, schedule C)', () => {
   test('constants are the signed manifest values', () => {
     expect(HAZARD_SCHEDULE_MANIFEST_ID).toBe(manifest.manifestId);
     expect(HAZARD_SCHEDULE_VERSION).toBe(manifest.version);
-    expect(manifest.version).toBe(3);
+    expect(manifest.version).toBe(4);
     expect([...HAZARD_LIVE_UNIT_KINDS]).toEqual(manifest.liveKinds);
     expect(HAZARD_INTRO_SCHEDULE.map((entry) => [entry.level, entry.unit])).toEqual(
       manifest.intro.map((entry: { level: number; unit: string }) => [entry.level, entry.unit])
@@ -80,7 +76,8 @@ describe('hazard schedule (slice H2) follows manifest v3 (shards-only live sched
     expect(HAZARD_FAIRNESS.noFragileStepInFirstWitnessSteps).toBe(manifest.fairness.noFragileStepInFirstWitnessSteps);
     expect([HAZARD_EXPOSURE_STAGE_MIN, HAZARD_EXPOSURE_STAGE_MAX]).toEqual([manifest.exposure.stages.min, manifest.exposure.stages.max]);
     expect(HAZARD_EXPOSURE_STAGE_MAX).toBe(1);
-    expect(HAZARD_SHARD_GROWTH_LEVELS).toBe(manifest.forever.shardCountGrowsEveryLevels);
+    expect([...HAZARD_SHARD_COUNT_THRESHOLDS]).toEqual(manifest.forever.shardCountSchedule.addOneAtLevels);
+    expect(1 + HAZARD_SHARD_COUNT_THRESHOLDS.length).toBe(manifest.forever.shardCountSchedule.maxKeys);
     expect(HUNTER_SPEED_DIVISORS[0]).toBe(manifest.kinds.hunter.speedDivisorAtIntro);
     expect(HUNTER_SPEED_DIVISORS[HUNTER_SPEED_DIVISORS.length - 1]).toBe(manifest.kinds.hunter.speedDivisorFloor);
     expect(HAZARD_SHARD_LOCK.salt).toBe(Number.parseInt(manifest.shardLock.salt, 16));
@@ -93,39 +90,43 @@ describe('hazard schedule (slice H2) follows manifest v3 (shards-only live sched
     expect(LOCK_LEVELS_BELOW_FULL).toHaveLength(manifest.shardLock.lockLevelsBelowFull);
   });
 
-  test('curve A (compressed): 0 below 10, the entry level always locks, 70% at 10 rising linearly to 100% at 100, held', () => {
+  test('curve A (compressed): 0 below 10, the entry level always locks, 70% at 10 rising linearly to 100% at 30, held', () => {
     expect(resolveShardLockChance(9)).toBe(0);
     expect(resolveShardLockChance(1)).toBe(0);
     expect(resolveShardLockChance(10)).toBeCloseTo(0.7, 12);
-    expect(resolveShardLockChance(55)).toBeCloseTo(0.85, 12);
-    expect(resolveShardLockChance(99)).toBeCloseTo(0.7 + (0.3 * 89) / 90, 12);
+    expect(resolveShardLockChance(20)).toBeCloseTo(0.85, 12);
+    expect(resolveShardLockChance(29)).toBeCloseTo(0.7 + (0.3 * 19) / 20, 12);
+    expect(resolveShardLockChance(30)).toBe(1);
     expect(resolveShardLockChance(100)).toBe(1);
     expect(resolveShardLockChance(5000)).toBe(1);
-    for (let level = 10; level < 100; level += 1) {
+    for (let level = 10; level < 30; level += 1) {
       expect(resolveShardLockChance(level + 1)).toBeGreaterThan(resolveShardLockChance(level));
     }
     expect(isShardLockLevel(10)).toBe(true);
   });
 
-  test('golden: the lock levels in 10..99, all levels from 100, none below 10', () => {
+  test('golden: the lock levels in 10..29, all levels from 30, none below 10', () => {
     const locked: number[] = [];
-    for (let level = 1; level <= 99; level += 1) {
+    for (let level = 1; level <= 29; level += 1) {
       if (isShardLockLevel(level)) locked.push(level);
     }
     expect(locked).toEqual(LOCK_LEVELS_BELOW_FULL);
     expect(locked.slice(0, 5)).toEqual([10, 11, 12, 14, 16]);
-    // The owner's capture levels: 10, 12, 30 lock their star; 120 is past the roll (every level locks).
+    // The owner's capture levels: 10, 12 lock their star; from 30 every level locks (Zac 2026-12-09, pick 1B).
     for (const level of [10, 12, 30, 39]) expect(isShardLockLevel(level), `L${level}`).toBe(true);
     const band = (from: number, to: number): number => locked.filter((level) => level >= from && level <= to).length;
-    expect([band(10, 19), band(20, 29), band(30, 49), band(50, 99)]).toEqual([8, 6, 18, 47]);
-    for (let level = 100; level <= 3000; level += 1) expect(isShardLockLevel(level), `L${level}`).toBe(true);
+    // The same 14 levels v3 locked in 10..29 (the hash is unchanged and the chance only rose).
+    expect([band(10, 19), band(20, 29)]).toEqual([8, 6]);
+    for (let level = 30; level <= 3000; level += 1) expect(isShardLockLevel(level), `L${level}`).toBe(true);
     // Never two unlocked levels in a row after the entry level: a player sees a locked star at least every other level.
-    for (let level = 11; level <= 99; level += 1) {
+    for (let level = 11; level <= 29; level += 1) {
       expect(isShardLockLevel(level) || isShardLockLevel(level + 1), `L${level}/L${level + 1}`).toBe(true);
     }
     expect(resolveShardFirstLockLevel()).toBe(10);
     expect(resolveShardFirstLockLevel(13)).toBe(14);
     expect(resolveShardFirstLockLevel(100)).toBe(100);
+    expect(resolveShardFirstLockLevel(27)).toBe(28);
+    expect(resolveShardFirstLockLevel(30)).toBe(30);
     expect(resolveShardFirstLockLevel(1)).toBe(10);
   });
 
@@ -157,30 +158,48 @@ describe('hazard schedule (slice H2) follows manifest v3 (shards-only live sched
     expect(allocate(13)).toMatchObject({ firstEncounter: null, shards: 0 });
     expect(allocate(20)).toMatchObject({ firstEncounter: null, sentries: 0, gates: 0 });
     expect(allocate(35)).toMatchObject({ firstEncounter: null, hunters: 0 });
-    expect(allocate(100)).toMatchObject({ firstEncounter: null, shards: 1 });
-    expect(allocate(120)).toMatchObject({ firstEncounter: null, shards: 1, gates: 0, sentries: 0, hunters: 0 });
+    expect(allocate(30)).toMatchObject({ firstEncounter: null, shards: 1 });
+    expect(allocate(79)).toMatchObject({ firstEncounter: null, shards: 1 });
+    // Schedule C (v4): the second key from level 80.
+    expect(allocate(100)).toMatchObject({ firstEncounter: null, shards: 2 });
+    expect(allocate(120)).toMatchObject({ firstEncounter: null, shards: 2, gates: 0, sentries: 0, hunters: 0 });
     expect(allocatedKindsOf(allocate(10))).toEqual(['shard']);
   });
 
-  test('levels only ever add (shards only from 100): the shard count never falls past the roll', () => {
+  test('levels only ever add (shards on every level from 30): the shard count never falls past the roll', () => {
     let previous = allocate(1);
     for (let level = 2; level <= 700; level += 1) {
       const a = allocate(level);
-      // v3: a level carries shards exactly when it rolls a lock; from 100 every level does and the count never falls.
+      // v4: a level carries shards exactly when it rolls a lock; from 30 every level does and the count never falls.
       expect(a.shards > 0, `L${level} shards`).toBe(isShardLockLevel(level));
       if (level > HAZARD_SHARD_LOCK.fullFromLevel) expect(a.shards, `L${level} shards`).toBeGreaterThanOrEqual(previous.shards);
       previous = a;
     }
   });
 
-  test('past saturation only the shard count grows, one every 50 levels', () => {
+  test('past saturation only the shard count grows, on key schedule C', () => {
     const atSaturation = allocate(SATURATION);
     for (const level of [289, 337, 338, 388, 1000]) {
       const a = allocate(level);
       expect({ ...a, level: 0, allocationLevel: 0, shards: 0 }).toEqual({ ...atSaturation, level: 0, allocationLevel: 0, shards: 0, saturated: true });
-      expect(a.shards).toBe(1 + Math.floor((level - SATURATION) / 50));
     }
     expect(allocate(287).saturated).toBe(false);
+  });
+
+  test('key schedule C (Zac 2026-12-09, pick 2C): 1 key until 80, then keys 2..7 at 80, 170, 280, 420, 600, 820', () => {
+    const steps: Array<[number, number]> = [
+      [30, 1], [79, 1], [80, 2], [169, 2], [170, 3], [279, 3], [280, 4], [419, 4], [420, 5], [599, 5], [600, 6], [819, 6],
+      [820, 7], [5000, 7], [1_000_000, 7]
+    ];
+    for (const [level, keys] of steps) expect(allocate(level).shards, `L${level}`).toBe(keys);
+    // The count never reads the saturation level any more.
+    for (const saturationLevel of [100, 288, 400, 900]) {
+      for (const level of [79, 80, 420, 820]) {
+        expect(allocateHazardUnits(level, { saturationLevel }).shards, `L${level} sat ${saturationLevel}`).toBe(allocate(level).shards);
+      }
+    }
+    // Below 30 a lock level carries one key (the first threshold is 80).
+    for (const level of LOCK_LEVELS_BELOW_FULL) expect(allocate(level).shards, `L${level}`).toBe(1);
   });
 
   test('the exposure stage can only slow the schedule down, never speed it up', () => {

@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
-  HAZARD_SHARD_GROWTH_LEVELS,
+  resolveShardCountForLevel,
   SHARD_ROUTE_BASE,
   SHARD_ROUTE_STEP,
   SHARD_ROUTE_BAND,
@@ -29,7 +29,8 @@ import {
   verifyShardWitness,
   type HazardCellId,
   type HazardGraph,
-  type HazardSpec
+  type HazardSpec,
+  resolveShardPlacementProfile
 } from '../../../src/mazer-core/hazards';
 import { createLegacyMaze } from '../../../src/legacy-runtime/legacyMaze';
 import { createLegacyMazeHazardGraph } from '../../../src/legacy-runtime/legacyHazardGraphAdapter';
@@ -297,7 +298,9 @@ describe('placement', () => {
 
   test('a strict miss is failed by default; onStrictMiss nearest ships the nearest verified route', () => {
     // L288 on a 31x31 maze: a 160-tick detour is more than its deepest branch adds, so no attempt can hit the band.
-    const options = { start, goal, mazeSeed: 4242, level: 288, saturationLevel: 288, specs: [] as HazardSpec[] };
+    // One key (the count this case was written for; schedule C would give four at L288).
+    const profile = { ...resolveShardPlacementProfile('play', graph), maxCount: 1 };
+    const options = { start, goal, mazeSeed: 4242, level: 288, saturationLevel: 288, specs: [] as HazardSpec[], profile };
     const strict = computeShardLayer(graph, options);
     expect(strict).toMatchObject({ status: 'failed', inBand: false, shards: [], routeTicks: null, digest: '' });
     const nearest = computeShardLayer(graph, { ...options, onStrictMiss: 'nearest' });
@@ -332,11 +335,14 @@ describe('tail route-target schedule', () => {
         expect(plan.target === null).toBe(level < saturationLevel);
       }
     }
-    // Manifest v3: shards from the entry level 10 (always a lock), open levels in between, every level from 100.
+    // Manifest v4: shards from the entry level 10 (always a lock), open levels in between, every level from 30, a
+    // second key from 80 (schedule C).
     expect(resolveShardRoutePlan(10, { saturationLevel: 288 }).count).toBe(1);
     expect(resolveShardRoutePlan(13, { saturationLevel: 288 }).count).toBe(0);
-    expect(resolveShardRoutePlan(101, { saturationLevel: 288 }).count).toBe(1);
-    expect(resolveShardRoutePlan(103, { saturationLevel: 288 }).count).toBe(1);
+    expect(resolveShardRoutePlan(31, { saturationLevel: 288 }).count).toBe(1);
+    expect(resolveShardRoutePlan(79, { saturationLevel: 288 }).count).toBe(1);
+    expect(resolveShardRoutePlan(101, { saturationLevel: 288 }).count).toBe(2);
+    expect(resolveShardRoutePlan(170, { saturationLevel: 288 }).count).toBe(3);
   });
 
   test('strict per-level rise with disjoint bands from saturation to L2000', () => {
@@ -355,7 +361,9 @@ describe('tail route-target schedule', () => {
         previousCount = plan.count;
       }
       const tail = resolveShardRoutePlan(2000, { saturationLevel });
-      expect(tail.count).toBe(1 + Math.floor((2000 - saturationLevel) / HAZARD_SHARD_GROWTH_LEVELS));
+      // Schedule C (manifest v4): seven keys from level 820, whatever the saturation level.
+      expect(tail.count).toBe(resolveShardCountForLevel(2000));
+      expect(tail.count).toBe(7);
     }
   });
 });

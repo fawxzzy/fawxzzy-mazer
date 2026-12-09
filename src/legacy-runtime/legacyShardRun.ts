@@ -30,6 +30,7 @@ import {
   type ShardPlacementProfileId
 } from '../mazer-core/hazards/shardPlacementRules';
 import { advanceShardProgress, computeShardLayer, isStarUnlocked, shardFloorDistances, type ShardLayerStatus } from '../mazer-core/hazards/shards';
+import { resolveLegacyGatedKeyDigest, resolveLegacyGatedKeyPinnedCells } from './legacyGatedKeyRun';
 import { createLegacyMazeHazardGraph } from './legacyHazardGraphAdapter';
 import type { LegacyMazeSnapshot, LegacyPoint } from './legacyMaze';
 
@@ -174,6 +175,18 @@ export class LegacyShardRun {
       return { status: 'off', count: 0 };
     }
     const startedAt = now();
+    // Keys behind Switches (manifest v4, legacyGatedKeyRun.ts): a play maze cut by the gated-key plan already knows its
+    // keys, proved by the lit-state solver. They ship as-is; the placer below walls every gated wrap and could not.
+    const pinned = options.mode === 'play' ? resolveLegacyGatedKeyPinnedCells(maze) : undefined;
+    if (pinned !== undefined && pinned.length > 0) {
+      this.width = maze.width;
+      this.status = 'placed';
+      this.cells = [...pinned];
+      this.digest = resolveLegacyGatedKeyDigest(maze) ?? 'gated';
+      this.computeMs = Math.max(0, now() - startedAt);
+      this.changes += 1;
+      return { status: this.status, count: this.cells.length };
+    }
     try {
       // Every gate starts unlit (new maze, Pause > Reset level), so the wrap behind it counts as blocked: the
       // adapter walls it for any maze that carries `bleedGates` (slice 5, adapter-wide).
