@@ -1,7 +1,8 @@
 /**
  * Coach mark: a reusable first-time pointer at one spot on the board. A pulsing dotted ring round the
  * spot (board space, so it tracks the tile at any zoom) and a small label pill beside it (screen space,
- * so the text stays a readable caption size). No copy lives here: the caller passes the label.
+ * so the text stays a readable caption size). No copy lives here: the caller passes the label. `ring: false` draws the
+ * pill alone (the Switch / wrap edge coach, 2026-12-09).
  *
  * First user: the shard first-time hint (legacyShardHint.ts). The planned first-time card system can
  * reuse it unchanged: give it an anchor, a label, an accent and whether to show it.
@@ -47,6 +48,11 @@ export interface CoachMarkProps {
   readonly iconEnv?: MechanicIconEnv;
   /** Optional screen box the pill must not cover when the other side of the ring is clear (the player). */
   readonly avoid?: CoachMarkRect | null;
+  /**
+   * False: the label pill only, no dotted ring (the Switch / wrap edge coach, Zac's pick 2026-12-09). The pill keeps the
+   * place it would have beside the ring. Omitted: true.
+   */
+  readonly ring?: boolean;
 }
 
 /** A screen rect (CSS px). */
@@ -173,13 +179,17 @@ export class CoachMarkView {
       this.labelText.setVisible(false);
       return;
     }
-    const pulse = resolveCoachMarkPulse(props.nowMs, props.reducedMotion);
-    const radius = props.ringRadius * pulse.scale;
-    ring.setVisible(true);
-    ring.fillStyle(props.accent, Math.min(1, props.alpha * pulse.alpha));
-    for (let i = 0; i < COACH_MARK.dots; i += 1) {
-      const a = (i / COACH_MARK.dots) * Math.PI * 2;
-      ring.fillCircle(props.anchor.x + (Math.cos(a) * radius), props.anchor.y + (Math.sin(a) * radius), props.dotRadius);
+    if (props.ring === false) {
+      ring.setVisible(false);
+    } else {
+      const pulse = resolveCoachMarkPulse(props.nowMs, props.reducedMotion);
+      const radius = props.ringRadius * pulse.scale;
+      ring.setVisible(true);
+      ring.fillStyle(props.accent, Math.min(1, props.alpha * pulse.alpha));
+      for (let i = 0; i < COACH_MARK.dots; i += 1) {
+        const a = (i / COACH_MARK.dots) * Math.PI * 2;
+        ring.fillCircle(props.anchor.x + (Math.cos(a) * radius), props.anchor.y + (Math.sin(a) * radius), props.dotRadius);
+      }
     }
     if (props.label === '') {
       this.labelText.setVisible(false);

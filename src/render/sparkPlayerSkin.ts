@@ -25,7 +25,7 @@
  * Pure: no Date, no Math.random. The draw is a function of (geometry, angle, colours, timeMs, pingStartMs, reducedMotion).
  */
 import { BOARD_TILE_GEOMETRY, boardMaterial, clampBoardDevicePixelRatio, snapLineWidth } from './boardTileStyle';
-import { PLAYER_LOCATOR, resolvePingRingProgress, resolvePlayerLocatorMetrics } from './playerLocator';
+import { PLAYER_LOCATOR, resolvePingRingProgress, resolvePlayerLocatorMetrics, resolveScaledPingTravel } from './playerLocator';
 import { samplePlayerColour } from './playerColour';
 import { PALETTE_WHITE, mixPaletteRgb, type IridescentTrailSample, type TrailPaletteHeadSample } from './trailPalette';
 import type { StartDirection } from './startDirection';
@@ -289,6 +289,8 @@ export interface SparkDrawInput {
   reducedMotion: boolean;
   /** Multiplier (0..1, default 1) on the facet fills only: below 1 over the goal star so the star shows through. */
   coreAlphaScale?: number;
+  /** Multiplier on the ping's reach (playerLocatorPingScale.ts: a bit further on big boards). Omitted: 1. */
+  pingTravelScale?: number;
 }
 
 /** Paints the ping (behind), the keyline, then the four facets. The shadowBlur glow is a canvas the scene puts under it. */
@@ -305,6 +307,7 @@ const drawSparkPlayerImpl = (g: SparkGraphics, f: SparkFrame, input: SparkDrawIn
     const metrics = resolvePlayerLocatorMetrics(input.tileSize, input.devicePixelRatio, f.reachCss, LOCATOR_METRICS);
     const inner = (input.tileSize / 2) * 0.9;
     const elapsed = input.timeMs - input.pingStartMs;
+    const travel = resolveScaledPingTravel(metrics.pingTravelHalfCss, input.pingTravelScale);
     const cos = Math.cos(f.angle);
     const sin = Math.sin(f.angle);
     for (let i = 0; i < PLAYER_LOCATOR.pingCount; i += 1) {
@@ -313,7 +316,7 @@ const drawSparkPlayerImpl = (g: SparkGraphics, f: SparkFrame, input: SparkDrawIn
         continue;
       }
       const eased = 1 - ((1 - t) * (1 - t));
-      const radius = inner + ((metrics.pingTravelHalfCss - inner) * eased);
+      const radius = inner + ((travel - inner) * eased);
       const fade = PLAYER_LOCATOR.pingPeakAlpha * (1 - t) * alpha;
       g.lineStyle(PLAYER_LOCATOR.pingStrokeCss + PLAYER_LOCATOR.pingKeylineExtraCss, boardMaterial.void, fade * 0.7);
       pingKitePath(g, f.centerX, f.centerY, radius, cos, sin);

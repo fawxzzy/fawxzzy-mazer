@@ -58,7 +58,7 @@ export type FirstTimeCoachTarget =
   | 'next-untaken-shard'
   | 'touched-pulse-gate'
   | 'opened-border-cell'
-  /** The open edge cell the player just walked off (the wrap card, Zac 2026-11-27: keep the dotted ring). */
+  /** The open edge cell the player just walked off (the wrap card; no ring since 2026-12-09, see FirstTimeCoachMark.ring). */
   | 'wrapped-edge-cell'
   | 'goal-stars';
 
@@ -78,8 +78,11 @@ export interface FirstTimeNoticeCopy {
 export interface FirstTimeCoachMark {
   readonly target: FirstTimeCoachTarget;
   readonly label: string;
-  /** The coach mark is the pulsing dotted ring (src/render/coachMarkView.ts). */
-  readonly ring: 'dotted';
+  /**
+   * 'dotted': the pulsing dotted ring plus the label pill (src/render/coachMarkView.ts). 'none': the label pill only, no
+   * ring (the Switch and wrap cards, Zac's pick 2026-12-09: the edge coach is the 'Open edge' pill alone).
+   */
+  readonly ring: 'dotted' | 'none';
 }
 
 export interface FirstTimeCard {
@@ -138,7 +141,9 @@ const mechanicToken = (id: FirstTimeCardId, event: string, priority: number): Tu
   })
 });
 
-const coach = (target: FirstTimeCoachTarget, label: string): FirstTimeCoachMark => Object.freeze({ target, label, ring: 'dotted' });
+const coach = (target: FirstTimeCoachTarget, label: string, ring: FirstTimeCoachMark['ring'] = 'dotted'): FirstTimeCoachMark => (
+  Object.freeze({ target, label, ring })
+);
 
 const shardRow = resolveLegacyGuideHazardRow('shard');
 const pulseGateRow = resolveLegacyGuideHazardRow('pulseGate');
@@ -208,7 +213,8 @@ export const LEGACY_FIRST_TIME_CARDS: readonly FirstTimeCard[] = Object.freeze([
       body: guideRow('bleed-gate').text,
       actionLabel: ACTION
     }),
-    coach: coach('opened-border-cell', 'Open edge'),
+    // The pill alone (no dotted ring) on the opened edge (Zac 2026-12-09).
+    coach: coach('opened-border-cell', 'Open edge', 'none'),
     guideRowId: 'bleed-gate'
   }),
   Object.freeze({
@@ -224,8 +230,9 @@ export const LEGACY_FIRST_TIME_CARDS: readonly FirstTimeCard[] = Object.freeze([
       body: guideRow('wrap').text,
       actionLabel: ACTION
     }),
-    // No label: the card alone explains it (options page, open question kept as is); the ring marks the edge used.
-    coach: coach('wrapped-edge-cell', ''),
+    // No label and, since the edge coach went pill-only (Zac 2026-12-09), no ring: the card alone explains it. The mark is
+    // kept (drawing nothing) so the card still keeps clear of the edge cell the player walked off.
+    coach: coach('wrapped-edge-cell', '', 'none'),
     guideRowId: 'wrap'
   }),
   Object.freeze({

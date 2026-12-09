@@ -30,7 +30,7 @@ import { MazeIconReveal, type MazeIconSet } from '../render/mazeIconReveal';
 import { centerOfCell, drawBoardMarkers, type BoardTileDock } from '../render/boardTileBake';
 import { resolvePlayerCoreAlphaScale, shouldDrawEndpointMarker } from '../render/endpointMarkerLayering';
 import { isGoalStarSpinning, resolveGoalStarRotation } from '../render/goalStarSpin';
-import { drawLegacyBleedGateLayer } from '../render/bleedGateSceneLayer';
+import { drawLegacyBleedGateLayer, hasLegacyBleedGateLayerMotion } from '../render/bleedGateSceneLayer';
 import { BLEED_GATE_LIT, drawBleedGatePlan, resolveBleedGateDrawPlan } from '../render/bleedGateRenderer';
 import { MECHANIC_ICON_ACCENT, drawMechanicIconGlyph } from '../render/mechanicIcons';
 import type { IconGraphics } from '../render/iconGraphics';
@@ -77,6 +77,7 @@ import { resolveUiTransitionPlan, type UiTransitionKind } from '../render/uiTran
 import { UiTransitionGhost } from '../render/uiTransitionGhost';
 import { UiEntranceDriver } from '../render/uiEntranceDriver';
 import { PlayerLocatorState } from '../render/playerLocator';
+import { resolvePlayerLocatorPingScale } from '../render/playerLocatorPingScale';
 import { stepTrailColourRedraw } from '../render/trailColourRedraw';
 import {
   resolvePlayerMarkerCenter,
@@ -8556,6 +8557,9 @@ export class MenuScene extends Phaser.Scene {
     } else if (!reducedMotion && readLegacyBleedGateTriggeredKeys(this.maze).size > 0
       && this.isLegacyColourRedrawDue(time)) {
       this.boardDynamicDirty = true;
+    } else if (hasLegacyBleedGateLayerMotion(this.maze, time, reducedMotion) && this.isLegacyColourRedrawDue(time)) {
+      // An asleep Switch's halo / guide line, or a lit one's beams: same colour cadence, no schedule of their own.
+      this.boardDynamicDirty = true;
     }
   }
 
@@ -9780,7 +9784,11 @@ export class MenuScene extends Phaser.Scene {
         reducedMotion: this.prefersLegacyReducedMotion(),
         fieldColor: this.settings.darkMode ? SHARED_BACKDROP_PHASER : resolveLegacyMenuBackdropPalette(this.settings.darkMode).fieldColor,
         isVisible: (point) => this.isLegacyMenuPointVisibleInStaticDraw(point),
-        brackets: this.boardTileLayer.snappedOrigin && { origin: this.boardTileLayer.snappedOrigin, plans: this.boardTileLayer.bleedGateBrackets }
+        brackets: this.boardTileLayer.snappedOrigin && { origin: this.boardTileLayer.snappedOrigin, plans: this.boardTileLayer.bleedGateBrackets },
+        // Switch beams (play only) in the player colour, like the edge lasers.
+        beams: this.mode === 'play'
+          ? { colour: resolvePlayerColour(this.trailPaletteHead, time, this.prefersLegacyReducedMotion()), devicePixelRatio: this.resolveBoardTileBackingScale() }
+          : null
       });
     }
     this.drawLegacyProgressionBadge();
@@ -11148,6 +11156,7 @@ export class MenuScene extends Phaser.Scene {
         this.maze.goal ? resolveEndpointRingBlend(point.x, point.y, this.maze.goal, reducedMotion) : 0
       ),
       pingStartMs: this.playerLocatorState.activePingStartMs,
+      pingTravelScale: resolvePlayerLocatorPingScale(this.maze.width, this.maze.height).travelScale,
       reducedMotion
     });
   }
@@ -11671,7 +11680,9 @@ export class MenuScene extends Phaser.Scene {
       && this.overlay === 'none'
       && (this.menuStaticDrawLifecyclePhase === 'idle' || this.menuStaticDrawLifecyclePhase === 'settled')
       && this.resolveLegacyPlayerSpawnBurstState(time).markerRevealAlpha >= 1;
-    this.playerLocatorState.update(time, live, this.player?.x ?? -1, this.player?.y ?? -1, this.prefersLegacyReducedMotion());
+    // Idle repeats come sooner on bigger boards (playerLocatorPingScale.ts); the first ping still waits 5 s.
+    const repeatMs = this.maze ? resolvePlayerLocatorPingScale(this.maze.width, this.maze.height).repeatMs : undefined;
+    this.playerLocatorState.update(time, live, this.player?.x ?? -1, this.player?.y ?? -1, this.prefersLegacyReducedMotion(), repeatMs);
   }
 
   private hasLegacyPlayTrailPulsePendingFrame(time: number): boolean {

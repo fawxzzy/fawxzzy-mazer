@@ -48,6 +48,7 @@ import {
   FIRST_TIME_AUTO_DISMISS_MS,
   FIRST_TIME_COACH_LINGER_MS,
   LEGACY_FIRST_TIME_LIVE_CARD_IDS,
+  resolveFirstTimeCard,
   type FirstTimeCard,
   type FirstTimeCardId,
   type FirstTimeCoachTarget,
@@ -345,7 +346,10 @@ export interface LegacyFirstTimeFrameInput {
   readonly shards?: LegacyFirstTimeShardView | null;
 }
 
-/** What the scene draws this frame: the dotted ring on `anchor`, with `label` (empty = ring only). */
+/**
+ * What the scene draws this frame: the dotted ring on `anchor`, with `label` (empty = ring only). A card whose coach ring is
+ * 'none' (the Switch and wrap cards) draws the label pill alone.
+ */
 export interface LegacyFirstTimeCoachDraw {
   readonly cardId: FirstTimeCardId;
   readonly anchor: LegacyPoint;
@@ -823,6 +827,8 @@ const installSceneHost = (scene: Phaser.Scene): SceneHost | null => {
       ringRadius: local.tile * SHARD_COACH_RING_OF_TILE,
       dotRadius: Math.max(SHARD_LOOK.cage.minDotRadiusCss, local.tile * SHARD_LOOK.cage.dotRadiusOfTile),
       label: resolveLegacyFirstTimeCoachLabel(draw.label, cellScreen(draw.anchor)?.y ?? null, noticeTop),
+      // The Switch and wrap cards: the pill only, no dotted ring (FirstTimeCoachMark.ring).
+      ring: resolveFirstTimeCard(draw.cardId).coach?.ring !== 'none',
       accent: coachTone ?? COACH_ACCENT[draw.cardId] ?? phaserMaterialAliases['semantic.info'],
       nowMs: time,
       reducedMotion,
