@@ -4708,11 +4708,26 @@
             "repo": "fawxzzy/mazer",
             "number": 696,
             "mergedSha": "f035d40a9e6d144462d4236f6c60df2333d5b8d4"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 796,
+            "mergedSha": "34c2fed4b1cbc14f816a7a33615c8ee377027e2b"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 798,
+            "mergedSha": "2d8907439d040b78b89016f8bb9ae6587e84315b"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 794,
+            "mergedSha": "165427338ea570d60fe3907e8fdf66441bb8c9e8"
           }
         ],
         "headless": true,
         "deviceChecked": false,
-        "deployedBuild": "main-D4otmjLQ"
+        "deployedBuild": "2cmqzkq9f"
       },
       "blocker": null,
       "verify": [],
@@ -4926,11 +4941,16 @@
             "repo": "fawxzzy/mazer",
             "number": 648,
             "mergedSha": "244741fd4b078a06a5c05951e31171e004dc8f68"
+          },
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 794,
+            "mergedSha": "165427338ea570d60fe3907e8fdf66441bb8c9e8"
           }
         ],
         "headless": true,
         "deviceChecked": false,
-        "deployedBuild": "main-Dzf78yJ-"
+        "deployedBuild": "2cmqzkq9f"
       },
       "blocker": null,
       "verify": [],
@@ -5591,8 +5611,9 @@
           }
         ],
         "headless": true,
-        "deviceChecked": false,
-        "deployedBuild": "8h35m1sxt"
+        "deviceChecked": true,
+        "deployedBuild": "8h35m1sxt",
+        "checkedOn": "iPhone installed app, owner-reported 2026-12-08"
       },
       "blocker": null,
       "verify": [],
@@ -5923,8 +5944,9 @@
           }
         ],
         "headless": true,
-        "deviceChecked": false,
-        "deployedBuild": "ohxqfcj4e"
+        "deviceChecked": true,
+        "deployedBuild": "ohxqfcj4e",
+        "checkedOn": "iPhone installed app, owner-reported 2026-12-08"
       },
       "blocker": null,
       "verify": [],
@@ -6056,8 +6078,9 @@
           }
         ],
         "headless": true,
-        "deviceChecked": false,
-        "deployedBuild": "9nzdg0o14"
+        "deviceChecked": true,
+        "deployedBuild": "9nzdg0o14",
+        "checkedOn": "iPhone installed app, owner-reported 2026-12-08"
       },
       "blocker": null,
       "verify": [],
@@ -6081,7 +6104,17 @@
       "filesHint": []
     },
     "MAZER-MSG-005": {
-      "evidence": null,
+      "evidence": {
+        "prs": [
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 799,
+            "mergedSha": "b053e79da47668e834dafb77fa0c96dae52a90a3"
+          }
+        ],
+        "headless": true,
+        "deviceChecked": false
+      },
       "blocker": null,
       "verify": [],
       "lane": null,
@@ -6111,8 +6144,9 @@
           }
         ],
         "headless": true,
-        "deviceChecked": false,
-        "deployedBuild": "41g8tpr0l"
+        "deviceChecked": true,
+        "deployedBuild": "41g8tpr0l",
+        "checkedOn": "iPhone installed app, owner-reported 2026-12-08"
       },
       "blocker": null,
       "verify": [],
@@ -6129,8 +6163,9 @@
           }
         ],
         "headless": true,
-        "deviceChecked": false,
-        "deployedBuild": "kxto8n1pl"
+        "deviceChecked": true,
+        "deployedBuild": "kxto8n1pl",
+        "checkedOn": "iPhone installed app, owner-reported 2026-12-08"
       },
       "blocker": null,
       "verify": [],
@@ -6161,8 +6196,9 @@
           }
         ],
         "headless": true,
-        "deviceChecked": false,
-        "deployedBuild": "l9ggaq3r1"
+        "deviceChecked": true,
+        "deployedBuild": "l9ggaq3r1",
+        "checkedOn": "iPhone installed app, owner-reported 2026-12-08"
       },
       "blocker": null,
       "verify": [],
@@ -6193,8 +6229,63 @@
           }
         ],
         "headless": true,
+        "deviceChecked": true,
+        "deployedBuild": "jnum793ec",
+        "checkedOn": "iPhone installed app, owner-reported 2026-12-08"
+      },
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-SEC-001": {
+      "evidence": {
+        "prs": [
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 800,
+            "mergedSha": "c33a97fdd7e3ede093a483edc640ccd6b14b8bed"
+          }
+        ],
+        "headless": true,
         "deviceChecked": false,
-        "deployedBuild": "jnum793ec"
+        "deployedBuild": "2cmqzkq9f"
+      },
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-UI-110": {
+      "evidence": {
+        "prs": [
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 795,
+            "mergedSha": "c8feb893a10a7956aa45d3a96828a68d60ef7930"
+          }
+        ],
+        "headless": true,
+        "deviceChecked": false,
+        "deployedBuild": "9nzdg0o14"
+      },
+      "blocker": null,
+      "verify": [],
+      "lane": null,
+      "filesHint": []
+    },
+    "MAZER-VIS-070": {
+      "evidence": {
+        "prs": [
+          {
+            "repo": "fawxzzy/mazer",
+            "number": 794,
+            "mergedSha": "165427338ea570d60fe3907e8fdf66441bb8c9e8"
+          }
+        ],
+        "headless": true,
+        "deviceChecked": false,
+        "deployedBuild": "2cmqzkq9f"
       },
       "blocker": null,
       "verify": [],

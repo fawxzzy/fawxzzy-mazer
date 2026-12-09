@@ -3,35 +3,35 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-08T22:54:41.000Z",
+    "registryUpdatedAt": "2026-12-09T02:21:40.000Z",
     "boardSync": {
-      "at": "2026-12-08T22:54:41.000Z",
-      "appliedEventCount": 626,
-      "lastEventId": "5bafb43a28ee"
+      "at": "2026-12-09T02:21:40.000Z",
+      "appliedEventCount": 640,
+      "lastEventId": "4e02a6fc4e0c"
     }
   },
   "counters": {
-    "total": 362,
+    "total": 365,
     "open": 143,
-    "completed": 195,
+    "completed": 198,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 86,
+      "in-review": 87,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
-      "unclassified": 15,
+      "unclassified": 14,
       "deferred": 24,
-      "completed": 195
+      "completed": 198
     },
     "needsYou": {
       "decisions": 5,
       "checks": 27
     },
     "completedByTier": {
-      "device": 3,
-      "headless": 103,
+      "device": 7,
+      "headless": 102,
       "source-only": 35,
       "no-device-surface": 54,
       "unrecorded": 0
@@ -755,6 +755,50 @@
   "completed": {
     "device": [
       {
+        "id": "MAZER-FB-002",
+        "title": "Help sheet redesign with a reference code and an automatic owner alert",
+        "status": "completed",
+        "priority": "high",
+        "date": "2026-12-09",
+        "tier": "device",
+        "prs": "#776, #787, #790, #793",
+        "deployedBuild": "l9ggaq3r1",
+        "updatedAt": "2026-12-09T01:09:54.000Z"
+      },
+      {
+        "id": "MAZER-MODE-002",
+        "title": "Mode-select sheet after Play, Endless only",
+        "status": "completed",
+        "priority": "medium",
+        "date": "2026-12-09",
+        "tier": "device",
+        "prs": "#695, #786",
+        "deployedBuild": "8h35m1sxt",
+        "updatedAt": "2026-12-09T01:09:54.000Z"
+      },
+      {
+        "id": "MAZER-MSG-003",
+        "title": "Mail row, Menu notification symbol and inbox screen",
+        "status": "completed",
+        "priority": "high",
+        "date": "2026-12-09",
+        "tier": "device",
+        "prs": "#792",
+        "deployedBuild": "9nzdg0o14",
+        "updatedAt": "2026-12-09T01:09:54.000Z"
+      },
+      {
+        "id": "MAZER-UI-109",
+        "title": "Leaderboard header block with the one live online counter; Menu online row removed",
+        "status": "completed",
+        "priority": "medium",
+        "date": "2026-12-09",
+        "tier": "device",
+        "prs": "#791",
+        "deployedBuild": "jnum793ec",
+        "updatedAt": "2026-12-09T01:09:54.000Z"
+      },
+      {
         "id": "MAZER-FLOW-018",
         "title": "Menu demo starts at player level; tap anywhere to play",
         "status": "archived",
@@ -789,17 +833,6 @@
       }
     ],
     "headless": [
-      {
-        "id": "MAZER-UI-109",
-        "title": "Leaderboard header block with the one live online counter; Menu online row removed",
-        "status": "completed",
-        "priority": "medium",
-        "date": "2026-12-08",
-        "tier": "headless",
-        "prs": "#791",
-        "deployedBuild": "jnum793ec",
-        "updatedAt": "2026-12-08T20:40:44.000Z"
-      },
       {
         "id": "MAZER-AI-003",
         "title": "Menu demo AI prices the Switch and touches it at the cheapest moment",
@@ -2942,14 +2975,6 @@
       "note": ""
     },
     {
-      "id": "MAZER-FB-002",
-      "title": "Help sheet redesign with a reference code and an automatic owner alert",
-      "status": "review",
-      "priority": "high",
-      "prs": "#776, #787, #790, #793",
-      "note": ""
-    },
-    {
       "id": "MAZER-GEN-021",
       "title": "Make generated mazes feel like a real maze",
       "status": "review",
@@ -2974,19 +2999,19 @@
       "note": ""
     },
     {
-      "id": "MAZER-MSG-003",
-      "title": "Mail row, Menu notification symbol and inbox screen",
-      "status": "review",
-      "priority": "high",
-      "prs": "#792",
-      "note": ""
-    },
-    {
       "id": "MAZER-MSG-004",
       "title": "Mail: case tables and send/read functions (database proposal)",
       "status": "review",
       "priority": "high",
       "prs": "#782",
+      "note": ""
+    },
+    {
+      "id": "MAZER-MSG-005",
+      "title": "Mail: send help or feedback, case receipt and case thread",
+      "status": "review",
+      "priority": "high",
+      "prs": "#799",
       "note": ""
     },
     {
@@ -3194,7 +3219,7 @@
       "title": "Bleed gates: a Pulse ring tile that opens a wrap",
       "status": "review",
       "priority": "medium",
-      "prs": "#648",
+      "prs": "#648, #794",
       "note": ""
     },
     {
@@ -3251,14 +3276,6 @@
       "status": "review",
       "priority": "medium",
       "prs": "#655",
-      "note": ""
-    },
-    {
-      "id": "MAZER-MODE-002",
-      "title": "Mode-select sheet after Play, Endless only",
-      "status": "review",
-      "priority": "medium",
-      "prs": "#695, #786",
       "note": ""
     },
     {
@@ -3342,6 +3359,14 @@
       "note": ""
     },
     {
+      "id": "MAZER-SEC-001",
+      "title": "Browser response headers and robots.txt for the live site",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#800",
+      "note": ""
+    },
+    {
       "id": "MAZER-UI-013",
       "title": "Off-theme colour ratchet landed: new stray colour literals now fail, no source edits",
       "status": "review",
@@ -3406,6 +3431,14 @@
       "note": ""
     },
     {
+      "id": "MAZER-UI-110",
+      "title": "Mode selector polish: chip-glyph title, names and BACK, ENTER, shared Play border",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#795",
+      "note": ""
+    },
+    {
       "id": "MAZER-VIS-030",
       "title": "Edge diamonds fill on beam contact, drain on release: merged and live, phone check pending",
       "status": "review",
@@ -3459,6 +3492,14 @@
       "status": "review",
       "priority": "medium",
       "prs": "#676",
+      "note": ""
+    },
+    {
+      "id": "MAZER-VIS-070",
+      "title": "Maze icons appear on their own edge-star beam after the player lands",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#794",
       "note": ""
     },
     {
@@ -3546,7 +3587,7 @@
       "title": "Update the in-app guide for hazards and menu changes",
       "status": "review",
       "priority": "low",
-      "prs": "#662, #696",
+      "prs": "#662, #696, #796, #798, #794",
       "note": ""
     },
     {
@@ -3898,13 +3939,6 @@
     }
   ],
   "unclassified": [
-    {
-      "id": "MAZER-MSG-005",
-      "title": "Mail: send help or feedback, case receipt and case thread",
-      "status": "planning",
-      "priority": "high",
-      "lane": null
-    },
     {
       "id": "MAZER-GOV-013",
       "title": "Dispatch the Board sync workflow once on GitHub and record the run",
@@ -5326,8 +5360,8 @@
       "sub": null
     },
     "MAZER-MODE-002": {
-      "bucket": "in-review",
-      "sub": null
+      "bucket": "completed",
+      "sub": "device"
     },
     "MAZER-FB-001": {
       "bucket": "in-review",
@@ -5410,15 +5444,15 @@
       "sub": null
     },
     "MAZER-MSG-003": {
-      "bucket": "in-review",
-      "sub": null
+      "bucket": "completed",
+      "sub": "device"
     },
     "MAZER-MSG-004": {
       "bucket": "in-review",
       "sub": null
     },
     "MAZER-MSG-005": {
-      "bucket": "unclassified",
+      "bucket": "in-review",
       "sub": null
     },
     "MAZER-MSG-006": {
@@ -5438,8 +5472,8 @@
       "sub": null
     },
     "MAZER-FB-002": {
-      "bucket": "in-review",
-      "sub": null
+      "bucket": "completed",
+      "sub": "device"
     },
     "MAZER-FB-003": {
       "bucket": "unclassified",
@@ -5451,7 +5485,19 @@
     },
     "MAZER-UI-109": {
       "bucket": "completed",
-      "sub": "headless"
+      "sub": "device"
+    },
+    "MAZER-SEC-001": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-UI-110": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-VIS-070": {
+      "bucket": "in-review",
+      "sub": null
     }
   }
 }

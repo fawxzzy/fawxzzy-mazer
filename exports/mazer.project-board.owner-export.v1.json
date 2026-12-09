@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_366378f21d61",
+  "export_id": "pbe_mazer_owner_registry_97e0ca8a5ea4",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:366378f21d610ead6bec9907079875f8ce3fb658ff4fdcbd07aaf968aebd86b4",
-  "generated_at": "2026-12-08T22:54:41.000Z",
+  "source_revision": "sha256:97e0ca8a5ea46501c7bf00b2f92f33f7333a2bea8719fb3b09e9efc89d3fef7b",
+  "generated_at": "2026-12-09T02:21:40.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:609446644dffe1a739cae9562cd512bf213a364725cfbd937b85d1db80ee8d62",
-      "observed_at": "2026-12-08T22:54:41.000Z"
+      "revision": "sha256:f045224274fd6666f869e9a085ee30c1964812b86a80c5476ef05399dbce242b",
+      "observed_at": "2026-12-09T02:21:40.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:0711eac40bfefe3b09ad1ca24a6d7087edb11c3ba3ee305077327ea4d9cb0fbc",
-      "observed_at": "2026-12-08T22:54:41.000Z"
+      "observed_at": "2026-12-09T02:21:40.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-08T22:54:41.000Z"
+      "observed_at": "2026-12-09T02:21:40.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-08T22:54:41.000Z"
+      "observed_at": "2026-12-09T02:21:40.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-08T22:54:41.000Z"
+      "observed_at": "2026-12-09T02:21:40.000Z"
     }
   ],
   "cards": [
@@ -4241,17 +4241,17 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Help sheet redesign with a reference code and an automatic owner alert",
-        "description": "The Help sheet was rebuilt around four topic tiles and a message-first form, and now ends in a receipt that shows a reference code. Messages save through a second database call that also records the device type, whether the app is installed or in a browser tab, the screen size, the build, the level and the mode, and every saved message triggers an alert to the owner so nobody has to ask about it. The first save call stays in place for builds still cached on phones. The Privacy text names what travels with a message and who processes it. Board update 2026-12-08: Help form polish: topic chips stay inside their pill, form title is one line (Contact us); merged and live, headless check only, phone check pending PR #790 merged (2b985236). Deployed: production build bf9bud6wp. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Help form drops the address box and the sent-with line; replies use the account address; live, phone check pending PR #793 merged (077d1c30). Deployed: production build l9ggaq3r1. Checked only in headless Chromium, not on a real phone.",
+        "description": "The Help sheet was rebuilt around four topic tiles and a message-first form, and now ends in a receipt that shows a reference code. Messages save through a second database call that also records the device type, whether the app is installed or in a browser tab, the screen size, the build, the level and the mode, and every saved message triggers an alert to the owner so nobody has to ask about it. The first save call stays in place for builds still cached on phones. The Privacy text names what travels with a message and who processes it. Board update 2026-12-08: Help form polish: topic chips stay inside their pill, form title is one line (Contact us); merged and live, headless check only, phone check pending PR #790 merged (2b985236). Deployed: production build bf9bud6wp. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Help form drops the address box and the sent-with line; replies use the account address; live, phone check pending PR #793 merged (077d1c30). Deployed: production build l9ggaq3r1. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: Help sheet and form reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "card_type": "feature",
-        "lifecycle": "review",
+        "lifecycle": "completed",
         "priority": "high",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T22:32:14.000Z",
+        "updated_at": "2026-12-09T01:09:54.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-FB-002",
         "extensions": {
-          "owner_status": "review",
+          "owner_status": "completed",
           "public_safe": true
         }
       },
@@ -4259,11 +4259,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-FB-002",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T22:32:14.000Z"
+        "source_updated_at": "2026-12-09T01:09:54.000Z"
       },
       "content": {
-        "summary": "The Help sheet was rebuilt around four topic tiles and a message-first form, and now ends in a receipt that shows a reference code. Messages save through a second database call that also records the device type, whether the app is installed or in a browser tab, the screen size, the build, the level and the mode, and every saved message triggers an alert to the owner so nobody has to ask about it. The first save call stays in place for builds still cached on phones. The Privacy text names what travels with a message and who processes it. Board update 2026-12-08: Help form polish: topic chips stay inside their pill, form title is one line (Contact us); merged and live, headless check only, phone check pending PR #790 merged (2b985236). Deployed: production build bf9bud6wp. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Help form drops the address box and the sent-with line; replies use the account address; live, phone check pending PR #793 merged (077d1c30). Deployed: production build l9ggaq3r1. Checked only in headless Chromium, not on a real phone.",
-        "objective": "The Help sheet was rebuilt around four topic tiles and a message-first form, and now ends in a receipt that shows a reference code. Messages save through a second database call that also records the device type, whether the app is installed or in a browser tab, the screen size, the build, the level and the mode, and every saved message triggers an alert to the owner so nobody has to ask about it. The first save call stays in place for builds still cached on phones. The Privacy text names what travels with a message and who processes it. Board update 2026-12-08: Help form polish: topic chips stay inside their pill, form title is one line (Contact us); merged and live, headless check only, phone check pending PR #790 merged (2b985236). Deployed: production build bf9bud6wp. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Help form drops the address box and the sent-with line; replies use the account address; live, phone check pending PR #793 merged (077d1c30). Deployed: production build l9ggaq3r1. Checked only in headless Chromium, not on a real phone.",
+        "summary": "The Help sheet was rebuilt around four topic tiles and a message-first form, and now ends in a receipt that shows a reference code. Messages save through a second database call that also records the device type, whether the app is installed or in a browser tab, the screen size, the build, the level and the mode, and every saved message triggers an alert to the owner so nobody has to ask about it. The first save call stays in place for builds still cached on phones. The Privacy text names what travels with a message and who processes it. Board update 2026-12-08: Help form polish: topic chips stay inside their pill, form title is one line (Contact us); merged and live, headless check only, phone check pending PR #790 merged (2b985236). Deployed: production build bf9bud6wp. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Help form drops the address box and the sent-with line; replies use the account address; live, phone check pending PR #793 merged (077d1c30). Deployed: production build l9ggaq3r1. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: Help sheet and form reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
+        "objective": "The Help sheet was rebuilt around four topic tiles and a message-first form, and now ends in a receipt that shows a reference code. Messages save through a second database call that also records the device type, whether the app is installed or in a browser tab, the screen size, the build, the level and the mode, and every saved message triggers an alert to the owner so nobody has to ask about it. The first save call stays in place for builds still cached on phones. The Privacy text names what travels with a message and who processes it. Board update 2026-12-08: Help form polish: topic chips stay inside their pill, form title is one line (Contact us); merged and live, headless check only, phone check pending PR #790 merged (2b985236). Deployed: production build bf9bud6wp. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Help form drops the address box and the sent-with line; replies use the account address; live, phone check pending PR #793 merged (077d1c30). Deployed: production build l9ggaq3r1. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: Help sheet and form reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "acceptance_criteria": [
           "The Help sheet opens on topic tiles and a message form, and a send ends in a receipt showing a reference code and the text that was sent",
           "Each message saves with the reference code and the device context through the new save call, while the old call keeps working for builds cached on phones",
@@ -5852,14 +5852,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Bleed gates: a Pulse ring tile that opens a wrap",
-        "description": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first.",
+        "description": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-11-19T06:02:44.032Z",
+        "updated_at": "2026-12-09T02:21:11.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-023",
         "extensions": {
           "owner_status": "review",
@@ -5870,11 +5870,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-023",
         "source_status": "current",
-        "source_updated_at": "2026-11-19T06:02:44.032Z"
+        "source_updated_at": "2026-12-09T02:21:11.000Z"
       },
       "content": {
-        "summary": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first.",
-        "objective": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first.",
+        "summary": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "A gated wrap stays closed until the player walks over its ring, then draws in at both board edges, and resets every attempt.",
           "The ring sits at least 8 steps or 15 percent of the route from its wrap and is never adjacent.",
@@ -7759,19 +7759,19 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mode-select sheet after Play, Endless only",
-        "description": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone.",
+        "description": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: mode selector reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "card_type": "feature",
-        "lifecycle": "review",
+        "lifecycle": "completed",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [
           "MAZER-MODE-001"
         ],
         "board_version": 1,
-        "updated_at": "2026-12-08T07:47:23.000Z",
+        "updated_at": "2026-12-09T01:09:54.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MODE-002",
         "extensions": {
-          "owner_status": "review",
+          "owner_status": "completed",
           "public_safe": true
         }
       },
@@ -7779,11 +7779,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MODE-002",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T07:47:23.000Z"
+        "source_updated_at": "2026-12-09T01:09:54.000Z"
       },
       "content": {
-        "summary": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone.",
-        "objective": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone.",
+        "summary": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: mode selector reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
+        "objective": "Play on the main menu opens a Choose a mode sheet with Endless (data unchanged) and a plain More soon slot. Stack layout up to 3 entries, Tiles past 3. No database change; Hazards stays dormant. Board update 2026-12-08: Mode selector redesign live: real starfield and glow, Back pill top right, Play in the TAP TO PLAY look, Chip-tile pictures, Level chip in the chip-glyph look (look only; headless Chromium only) PR #786 merged (6a447f66). Deployed: production build 8h35m1sxt. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: mode selector reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "acceptance_criteria": [
           "Play opens a mode sheet listing Endless and a locked More soon slot",
           "Endless starts through the existing run path and existing progress is untouched",
@@ -8548,19 +8548,19 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail row, Menu notification symbol and inbox screen",
-        "description": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row. Board update 2026-12-08: Mail row, Menu envelope and Updates inbox open for review; focus and account-switch fixes in; independent re-review and owner tap-through pending PR #792 open. Board update 2026-12-08: Mail row, Menu envelope and the Updates inbox are merged and live; the Help list stays off until the case send lands; phone check pending PR #792 merged (3639ce81). Deployed: production build 9nzdg0o14. Checked only in headless Chromium, not on a real phone.",
+        "description": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row. Board update 2026-12-08: Mail row, Menu envelope and Updates inbox open for review; focus and account-switch fixes in; independent re-review and owner tap-through pending PR #792 open. Board update 2026-12-08: Mail row, Menu envelope and the Updates inbox are merged and live; the Help list stays off until the case send lands; phone check pending PR #792 merged (3639ce81). Deployed: production build 9nzdg0o14. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: Mail row, Menu envelope and Updates inbox reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "card_type": "feature",
-        "lifecycle": "review",
+        "lifecycle": "completed",
         "priority": "high",
         "owner": "mazer",
         "dependencies": [
           "MAZER-MSG-001"
         ],
         "board_version": 1,
-        "updated_at": "2026-12-08T22:54:35.000Z",
+        "updated_at": "2026-12-09T01:09:54.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-003",
         "extensions": {
-          "owner_status": "review",
+          "owner_status": "completed",
           "public_safe": true
         }
       },
@@ -8568,11 +8568,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-003",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T22:54:35.000Z"
+        "source_updated_at": "2026-12-09T01:09:54.000Z"
       },
       "content": {
-        "summary": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row. Board update 2026-12-08: Mail row, Menu envelope and Updates inbox open for review; focus and account-switch fixes in; independent re-review and owner tap-through pending PR #792 open. Board update 2026-12-08: Mail row, Menu envelope and the Updates inbox are merged and live; the Help list stays off until the case send lands; phone check pending PR #792 merged (3639ce81). Deployed: production build 9nzdg0o14. Checked only in headless Chromium, not on a real phone.",
-        "objective": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row. Board update 2026-12-08: Mail row, Menu envelope and Updates inbox open for review; focus and account-switch fixes in; independent re-review and owner tap-through pending PR #792 open. Board update 2026-12-08: Mail row, Menu envelope and the Updates inbox are merged and live; the Help list stays off until the case send lands; phone check pending PR #792 merged (3639ce81). Deployed: production build 9nzdg0o14. Checked only in headless Chromium, not on a real phone.",
+        "summary": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row. Board update 2026-12-08: Mail row, Menu envelope and Updates inbox open for review; focus and account-switch fixes in; independent re-review and owner tap-through pending PR #792 open. Board update 2026-12-08: Mail row, Menu envelope and the Updates inbox are merged and live; the Help list stays off until the case send lands; phone check pending PR #792 merged (3639ce81). Deployed: production build 9nzdg0o14. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: Mail row, Menu envelope and Updates inbox reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
+        "objective": "A Mail row in the dropdown that lights up when something is unread, a notification symbol on the Menu button that follows the same unread state, and an inbox listing update messages. One shared unread marker drives both. Picked on a live options page before it ships; the Guide gets a Mail row. Board update 2026-12-08: Mail row, Menu envelope and Updates inbox open for review; focus and account-switch fixes in; independent re-review and owner tap-through pending PR #792 open. Board update 2026-12-08: Mail row, Menu envelope and the Updates inbox are merged and live; the Help list stays off until the case send lands; phone check pending PR #792 merged (3639ce81). Deployed: production build 9nzdg0o14. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: Mail row, Menu envelope and Updates inbox reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "acceptance_criteria": [
           "Menu button symbol and highlighted Mail row appear for unread mail and clear once read, with reduced-motion respected",
           "Inbox lists update messages newest first and opens one entry as a themed card",
@@ -8645,16 +8645,16 @@
     {
       "idempotency_key": "pbk_mazer_mazer-msg-005_v1",
       "record_kind": "project-work",
-      "record_status": "candidate",
+      "record_status": "active",
       "record": {
         "contract_version": "atlas.card-record.v2",
         "card_id": "MAZER-MSG-005",
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mail: send help or feedback, case receipt and case thread",
-        "description": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work.",
+        "description": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
-        "lifecycle": "planning",
+        "lifecycle": "review",
         "priority": "high",
         "owner": "mazer",
         "dependencies": [
@@ -8662,10 +8662,10 @@
           "MAZER-MSG-004"
         ],
         "board_version": 1,
-        "updated_at": "2026-12-08T03:40:04.000Z",
+        "updated_at": "2026-12-09T01:35:00.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-005",
         "extensions": {
-          "owner_status": "planning",
+          "owner_status": "review",
           "public_safe": true
         }
       },
@@ -8673,11 +8673,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-MSG-005",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T03:40:04.000Z"
+        "source_updated_at": "2026-12-09T01:35:00.000Z"
       },
       "content": {
-        "summary": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work.",
-        "objective": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work.",
+        "summary": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Help and feedback create a case with a receipt message and case id, then a Replied and Resolved thread in Mail. Signed-in players are never asked for contact details. Follows the Help sheet redesign and the database work. Board update 2026-12-09: PR 799 merged (b053e79d): Mail sheet keeps the tapped tab selected and the sheet head no longer jumps between lists. Headless-checked in Chrome and WebKit emulation; merged, not deployed; Help list flag stays off; no phone check. PR #799 merged (b053e79d). Merged, not deployed. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Submitting creates a Received message with a case id shown once and never as red inline text",
           "Replied and Resolved appear in the same thread; a reply to a Resolved case reopens it",
@@ -11424,14 +11424,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "iOS launch image is a flat dark panel: no icon-only screen, no flicker",
-        "description": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone.",
+        "description": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: launch screens reported good on an iPhone installed app; the signed-out hand-off to the account host loader is not covered, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "card_type": "bug",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T03:58:26.000Z",
+        "updated_at": "2026-12-09T01:09:54.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-008",
         "extensions": {
           "owner_status": "review",
@@ -11442,11 +11442,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-008",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T03:58:26.000Z"
+        "source_updated_at": "2026-12-09T01:09:54.000Z"
       },
       "content": {
-        "summary": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone.",
-        "objective": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone.",
+        "summary": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: launch screens reported good on an iPhone installed app; the signed-out hand-off to the account host loader is not covered, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
+        "objective": "The installed iPhone app showed an icon-only launch image, then flickered to the loading screen with the MAZER word and a shifted icon. The launch images are now one flat page-colour panel for 13 iPhone sizes, so the icon and MAZER appear once. Board update 2026-12-04: Live at mern7gfqe (main a167fc52); headless WebKit only. Needs a check on an installed iPhone; iOS may keep the cached launch image until the Home Screen icon is re-added. PR #764 merged (b0076a9d). Deployed: production build mern7gfqe. Checked only in headless Chromium, not on a real phone. Board update 2026-12-08: Second fix live at ohxqfcj4e (main 83e84b5e): the loader cover now copies the splash label, glow, size and colour at the hand-off, so the two loading screens read as one. Headless emulation only. Needs a check on an installed iPhone; the signed-out hand-off to the account host loader is not covered. PR #774 merged (b2248581). Deployed: production build ohxqfcj4e. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: launch screens reported good on an iPhone installed app; the signed-out hand-off to the account host loader is not covered, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "acceptance_criteria": [
           "Every listed iPhone launch image is one flat page-colour panel at the device pixel size, with no icon and no words",
           "The installed app shows one continuous loading screen: plain dark first, then the icon and MAZER appear once and stay in place until the game loads",
@@ -11529,14 +11529,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Update ready path proven and hardened",
-        "description": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone.",
+        "description": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: update path reported good on an iPhone installed app; a real two-build update signal on a phone is not separately recorded, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "card_type": "reliability",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T07:53:49.000Z",
+        "updated_at": "2026-12-09T01:09:54.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-010",
         "extensions": {
           "owner_status": "review",
@@ -11547,11 +11547,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-PWA-010",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T07:53:49.000Z"
+        "source_updated_at": "2026-12-09T01:09:54.000Z"
       },
       "content": {
-        "summary": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone.",
-        "objective": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone.",
+        "summary": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: update path reported good on an iPhone installed app; a real two-build update signal on a phone is not separately recorded, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
+        "objective": "Prove and harden the update ready path so an open installed app gets new builds without a relaunch Board update 2026-12-08: PR 783 merged and live; two-build headless proof in Chromium and WebKit; stale lazy chunk after an update now recovers or shows Update ready; not device-checked PR #783 merged (17c36ebd). Deployed: production build kxto8n1pl. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: update path reported good on an iPhone installed app; a real two-build update signal on a phone is not separately recorded, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "acceptance_criteria": [
           "An installed app left open on the main menu shows the Update ready row and badge after a new build ships, without closing the app",
           "A lazy screen chunk missing after an update reloads into the new build from the bare menu or shows Update ready, and never reloads in a loop",
@@ -12380,6 +12380,58 @@
           "One panel shows run status on all surfaces",
           "The panel respects the UI standards",
           "Visual proof is recorded"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-sec-001_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-SEC-001",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Browser response headers and robots.txt for the live site",
+        "description": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "card_type": "reliability",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-09T02:21:40.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-SEC-001",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-SEC-001",
+        "source_status": "current",
+        "source_updated_at": "2026-12-09T02:21:40.000Z"
+      },
+      "content": {
+        "summary": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The live site sets only the HSTS header. Add nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy as enforced headers, ship a content policy header in Report-Only mode only, and publish robots.txt. Follow-ups after a clean report-only run on production: enforce the content policy, then replace unsafe-inline with hashes or nonces. Board update 2026-12-09: Response headers are live on production (content policy in report-only mode, the rest enforced); report-only output not yet reviewed PR #800 merged (c33a97fd). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "acceptance_criteria": [
+          "After deploy, curl -I on the unaliased build shows nosniff, Referrer-Policy, X-Frame-Options and Permissions-Policy on the app page.",
+          "The content policy appears only in its Report-Only form; no enforced content policy is served.",
+          "The service worker and release marker files keep their existing cache behavior after deploy (checked with curl -I).",
+          "A headless boot of the deployed build shows the game canvas and zero content-policy console messages; sign-in still reaches the account host and returns."
         ],
         "discoveries": [],
         "next_actions": [],
@@ -14491,14 +14543,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Update the in-app guide for hazards and menu changes",
-        "description": "The in-app guide and its icons must match the game: add hazards when they ship by default, and the tap-anywhere menu behavior. Board update 2026-11-19: Guide copy synced: twin stars, edge stars take your colour, Endless mode. Deployed to production; headless-only, phone check pending PR #662 merged (19fe3365). Deployed: production build main-BxI0SzG9. Checked only in headless Chromium, not on a real phone. Board update 2026-11-24: Guide redesigned as an icon glossary with a new In a maze row; merged and deployed; emulated chromium and webkit only, awaiting phone check PR #696 merged (f035d40a). Deployed: production build main-D4otmjLQ. Checked only in headless Chromium, not on a real phone.",
+        "description": "The in-app guide and its icons must match the game: add hazards when they ship by default, and the tap-anywhere menu behavior. Board update 2026-11-19: Guide copy synced: twin stars, edge stars take your colour, Endless mode. Deployed to production; headless-only, phone check pending PR #662 merged (19fe3365). Deployed: production build main-BxI0SzG9. Checked only in headless Chromium, not on a real phone. Board update 2026-11-24: Guide redesigned as an icon glossary with a new In a maze row; merged and deployed; emulated chromium and webkit only, awaiting phone check PR #696 merged (f035d40a). Deployed: production build main-D4otmjLQ. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Guide now has a Locked star row and a Wrap icon drawn like the board dock; live, phone check pending PR #796 merged (34c2fed4), PR #798 merged (2d890743), PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
         "card_type": "documentation",
         "lifecycle": "review",
         "priority": "low",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-11-24T15:22:31.000Z",
+        "updated_at": "2026-12-09T02:21:11.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-090",
         "extensions": {
           "owner_status": "review",
@@ -14509,11 +14561,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-090",
         "source_status": "current",
-        "source_updated_at": "2026-11-24T15:22:31.000Z"
+        "source_updated_at": "2026-12-09T02:21:11.000Z"
       },
       "content": {
-        "summary": "The in-app guide and its icons must match the game: add hazards when they ship by default, and the tap-anywhere menu behavior. Board update 2026-11-19: Guide copy synced: twin stars, edge stars take your colour, Endless mode. Deployed to production; headless-only, phone check pending PR #662 merged (19fe3365). Deployed: production build main-BxI0SzG9. Checked only in headless Chromium, not on a real phone. Board update 2026-11-24: Guide redesigned as an icon glossary with a new In a maze row; merged and deployed; emulated chromium and webkit only, awaiting phone check PR #696 merged (f035d40a). Deployed: production build main-D4otmjLQ. Checked only in headless Chromium, not on a real phone.",
-        "objective": "The in-app guide and its icons must match the game: add hazards when they ship by default, and the tap-anywhere menu behavior. Board update 2026-11-19: Guide copy synced: twin stars, edge stars take your colour, Endless mode. Deployed to production; headless-only, phone check pending PR #662 merged (19fe3365). Deployed: production build main-BxI0SzG9. Checked only in headless Chromium, not on a real phone. Board update 2026-11-24: Guide redesigned as an icon glossary with a new In a maze row; merged and deployed; emulated chromium and webkit only, awaiting phone check PR #696 merged (f035d40a). Deployed: production build main-D4otmjLQ. Checked only in headless Chromium, not on a real phone.",
+        "summary": "The in-app guide and its icons must match the game: add hazards when they ship by default, and the tap-anywhere menu behavior. Board update 2026-11-19: Guide copy synced: twin stars, edge stars take your colour, Endless mode. Deployed to production; headless-only, phone check pending PR #662 merged (19fe3365). Deployed: production build main-BxI0SzG9. Checked only in headless Chromium, not on a real phone. Board update 2026-11-24: Guide redesigned as an icon glossary with a new In a maze row; merged and deployed; emulated chromium and webkit only, awaiting phone check PR #696 merged (f035d40a). Deployed: production build main-D4otmjLQ. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Guide now has a Locked star row and a Wrap icon drawn like the board dock; live, phone check pending PR #796 merged (34c2fed4), PR #798 merged (2d890743), PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The in-app guide and its icons must match the game: add hazards when they ship by default, and the tap-anywhere menu behavior. Board update 2026-11-19: Guide copy synced: twin stars, edge stars take your colour, Endless mode. Deployed to production; headless-only, phone check pending PR #662 merged (19fe3365). Deployed: production build main-BxI0SzG9. Checked only in headless Chromium, not on a real phone. Board update 2026-11-24: Guide redesigned as an icon glossary with a new In a maze row; merged and deployed; emulated chromium and webkit only, awaiting phone check PR #696 merged (f035d40a). Deployed: production build main-D4otmjLQ. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Guide now has a Locked star row and a Wrap icon drawn like the board dock; live, phone check pending PR #796 merged (34c2fed4), PR #798 merged (2d890743), PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Guide text covers hazards and menu tap-anywhere",
           "Guide icons match current visuals",
@@ -15460,14 +15512,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Leaderboard header block with the one live online counter; Menu online row removed",
-        "description": "Move the live online counter off the Menu dropdown onto the Leaderboard sheet. A header block under Back to menu shows the selected mode as a mint uppercase eyebrow with a muted caption, and the one global online counter right-aligned on the eyebrow line. The counter shows only on a loaded board, never shows zero or an unknown count, repaints in place on the presence tick and does not fade under Reduce Motion. The Menu online row is removed; the list, own-rank card and Back row are unchanged. Owner picks 1B + 2B with the D caption.",
+        "description": "Move the live online counter off the Menu dropdown onto the Leaderboard sheet. A header block under Back to menu shows the selected mode as a mint uppercase eyebrow with a muted caption, and the one global online counter right-aligned on the eyebrow line. The counter shows only on a loaded board, never shows zero or an unknown count, repaints in place on the presence tick and does not fade under Reduce Motion. The Menu online row is removed; the list, own-rank card and Back row are unchanged. Owner picks 1B + 2B with the D caption. Board update 2026-12-09: Owner phone pass 2026-12-08: leaderboard header and online counter reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "card_type": "feature",
         "lifecycle": "completed",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T20:40:44.000Z",
+        "updated_at": "2026-12-09T01:09:54.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-109",
         "extensions": {
           "owner_status": "completed",
@@ -15478,15 +15530,66 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-109",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T20:40:44.000Z"
+        "source_updated_at": "2026-12-09T01:09:54.000Z"
       },
       "content": {
-        "summary": "Move the live online counter off the Menu dropdown onto the Leaderboard sheet. A header block under Back to menu shows the selected mode as a mint uppercase eyebrow with a muted caption, and the one global online counter right-aligned on the eyebrow line. The counter shows only on a loaded board, never shows zero or an unknown count, repaints in place on the presence tick and does not fade under Reduce Motion. The Menu online row is removed; the list, own-rank card and Back row are unchanged. Owner picks 1B + 2B with the D caption.",
-        "objective": "Move the live online counter off the Menu dropdown onto the Leaderboard sheet. A header block under Back to menu shows the selected mode as a mint uppercase eyebrow with a muted caption, and the one global online counter right-aligned on the eyebrow line. The counter shows only on a loaded board, never shows zero or an unknown count, repaints in place on the presence tick and does not fade under Reduce Motion. The Menu online row is removed; the list, own-rank card and Back row are unchanged. Owner picks 1B + 2B with the D caption.",
+        "summary": "Move the live online counter off the Menu dropdown onto the Leaderboard sheet. A header block under Back to menu shows the selected mode as a mint uppercase eyebrow with a muted caption, and the one global online counter right-aligned on the eyebrow line. The counter shows only on a loaded board, never shows zero or an unknown count, repaints in place on the presence tick and does not fade under Reduce Motion. The Menu online row is removed; the list, own-rank card and Back row are unchanged. Owner picks 1B + 2B with the D caption. Board update 2026-12-09: Owner phone pass 2026-12-08: leaderboard header and online counter reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
+        "objective": "Move the live online counter off the Menu dropdown onto the Leaderboard sheet. A header block under Back to menu shows the selected mode as a mint uppercase eyebrow with a muted caption, and the one global online counter right-aligned on the eyebrow line. The counter shows only on a loaded board, never shows zero or an unknown count, repaints in place on the presence tick and does not fade under Reduce Motion. The Menu online row is removed; the list, own-rank card and Back row are unchanged. Owner picks 1B + 2B with the D caption. Board update 2026-12-09: Owner phone pass 2026-12-08: leaderboard header and online counter reported good on an iPhone installed app. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "acceptance_criteria": [
           "The Leaderboard sheet shows the mode eyebrow and caption under Back to menu, with exactly one online counter on the eyebrow line, the same for every mode",
           "The counter appears only on loaded boards, never shows zero or an unknown count, and updates in place without rebuilding the sheet",
           "The Menu dropdown no longer has an online row, and the Guide and a Mail release entry describe the new place"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-ui-110_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-UI-110",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Mode selector polish: chip-glyph title, names and BACK, ENTER, shared Play border",
+        "description": "Polish pass on the game mode selector from the owner picks: the title reads Choose a maze, mode names and BACK are rainbow chip-glyph words, the second line under a mode name is gone, the Play button reads ENTER, the Endless emblem is the infinity sign alone, and the main menu TAP TO PLAY word sits in the same rainbow glass border as the selector Play button.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-09T02:21:11.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-110",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-110",
+        "source_status": "current",
+        "source_updated_at": "2026-12-09T02:21:11.000Z"
+      },
+      "content": {
+        "summary": "Polish pass on the game mode selector from the owner picks: the title reads Choose a maze, mode names and BACK are rainbow chip-glyph words, the second line under a mode name is gone, the Play button reads ENTER, the Endless emblem is the infinity sign alone, and the main menu TAP TO PLAY word sits in the same rainbow glass border as the selector Play button.",
+        "objective": "Polish pass on the game mode selector from the owner picks: the title reads Choose a maze, mode names and BACK are rainbow chip-glyph words, the second line under a mode name is gone, the Play button reads ENTER, the Endless emblem is the infinity sign alone, and the main menu TAP TO PLAY word sits in the same rainbow glass border as the selector Play button.",
+        "acceptance_criteria": [
+          "The selector title reads Choose a maze and the mode names and BACK are drawn as rainbow chip-glyph words, with locked names flat and dim.",
+          "The Play button reads ENTER, no mode shows a second line of text, and the Endless emblem is the infinity sign alone.",
+          "The main menu TAP TO PLAY word sits in the same rainbow glass border as the selector Play button, and Reduce Motion keeps it still."
         ],
         "discoveries": [],
         "next_actions": [],
@@ -18801,14 +18904,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Locked end tile is a padlock, no ring, no ping, no turning",
-        "description": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
+        "description": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: padlock reported good on an iPhone installed app; the one-glint keep-or-remove question is still open, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "low",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-08T04:00:32.000Z",
+        "updated_at": "2026-12-09T01:09:54.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-069",
         "extensions": {
           "owner_status": "review",
@@ -18819,15 +18922,66 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-069",
         "source_status": "current",
-        "source_updated_at": "2026-12-08T04:00:32.000Z"
+        "source_updated_at": "2026-12-09T01:09:54.000Z"
       },
       "content": {
-        "summary": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
-        "objective": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone.",
+        "summary": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: padlock reported good on an iPhone installed app; the one-glint keep-or-remove question is still open, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
+        "objective": "The locked end star of a shard level shows a padlock over the dimmed still star instead of the dotted ring. Zac picked option B on 2026-12-07 with no inward ping and no rotating. One short glint across the padlock body stays; removing it is glintMs 0. Board update 2026-12-08: Padlock live: PR 777 merged and deployed; headless captures only, no real-phone check; glint kept as the one motion, owner to confirm PR #777 merged (83e84b5e). Deployed: production build 41g8tpr0l. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Owner phone pass 2026-12-08: padlock reported good on an iPhone installed app; the one-glint keep-or-remove question is still open, so the card stays in review. Checked on a real device: iPhone installed app, owner-reported 2026-12-08.",
         "acceptance_criteria": [
           "The locked end star of a shard level shows a padlock that fits inside the corridor floor, with no turning ring and no inward ping",
           "The Guide locked-star icon shows the same padlock",
           "Owner sees it on a real phone and says whether the short glint stays or goes"
+        ],
+        "discoveries": [],
+        "next_actions": [],
+        "blockers": [],
+        "evidence": [
+          "repos/mazer/config/mazer-owner-work-registry.json"
+        ]
+      },
+      "relationships": {
+        "parent_card_id": null,
+        "duplicate_of": null,
+        "superseded_by": null
+      }
+    },
+    {
+      "idempotency_key": "pbk_mazer_mazer-vis-070_v1",
+      "record_kind": "project-work",
+      "record_status": "active",
+      "record": {
+        "contract_version": "atlas.card-record.v2",
+        "card_id": "MAZER-VIS-070",
+        "project_id": "mazer",
+        "board_id": "discordos:project-feedback:mazer",
+        "title": "Maze icons appear on their own edge-star beam after the player lands",
+        "description": "After the player spawns, every maze icon (start, end or padlock, each key, the Switch with its arrows) appears only when its own beam from an edge star reaches it, in waves of up to eight beams, with a small ripple on contact. Render only: movement, keys and gates are unchanged. Reduce Motion draws the icons with the board and fires no beams.",
+        "card_type": "feature",
+        "lifecycle": "review",
+        "priority": "medium",
+        "owner": "mazer",
+        "dependencies": [],
+        "board_version": 1,
+        "updated_at": "2026-12-09T02:21:11.000Z",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-070",
+        "extensions": {
+          "owner_status": "review",
+          "public_safe": true
+        }
+      },
+      "source": {
+        "source_id": "mazer-owner-work-registry",
+        "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-070",
+        "source_status": "current",
+        "source_updated_at": "2026-12-09T02:21:11.000Z"
+      },
+      "content": {
+        "summary": "After the player spawns, every maze icon (start, end or padlock, each key, the Switch with its arrows) appears only when its own beam from an edge star reaches it, in waves of up to eight beams, with a small ripple on contact. Render only: movement, keys and gates are unchanged. Reduce Motion draws the icons with the board and fires no beams.",
+        "objective": "After the player spawns, every maze icon (start, end or padlock, each key, the Switch with its arrows) appears only when its own beam from an edge star reaches it, in waves of up to eight beams, with a small ripple on contact. Render only: movement, keys and gates are unchanged. Reduce Motion draws the icons with the board and fires no beams.",
+        "acceptance_criteria": [
+          "No icon, key glow, key sonar ring or padlock is drawn before its own beam lands; the Switch plate and its arrows appear together.",
+          "A star never fires two beams at once, a later wave leaves only after the earlier wave has ended, and at most eight beams are in flight.",
+          "With Reduce Motion there are no beams and the icons are drawn with the board; input, movement, key pickup and gates behave as before."
         ],
         "discoveries": [],
         "next_actions": [],
@@ -18898,10 +19052,10 @@
     }
   ],
   "extensions": {
-    "stable_identity_count": 362,
-    "exported_public_card_count": 362,
+    "stable_identity_count": 365,
+    "exported_public_card_count": 365,
     "exported_open_card_count": 143,
-    "exported_completed_card_count": 87,
+    "exported_completed_card_count": 90,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,
     "imported_research_candidate_count": 0,
