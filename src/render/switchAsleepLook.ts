@@ -19,9 +19,10 @@
 // passes the scene clock).
 
 import type { LegacyBleedGate } from '../legacy-runtime/legacyBleedGateState';
+import { BLEED_GATE_TILE_BRACKET } from './palette';
 
-/** Pale mint-white: the sleeping plate's family, so it reads as "this tile", not as the lit cyan. */
-export const SWITCH_ASLEEP_COLOR = 0xf2fbfa;
+/** Pale mint-white (the gate's own bracket tone): the sleeping plate's family, so it reads as "this tile", not as the lit cyan. */
+export const SWITCH_ASLEEP_COLOR = BLEED_GATE_TILE_BRACKET;
 
 export const SWITCH_ASLEEP = Object.freeze({
   halo: Object.freeze({
