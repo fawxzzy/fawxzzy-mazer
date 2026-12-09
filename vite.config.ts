@@ -84,6 +84,7 @@ export default defineConfig({
         globIgnores: [
           'sw.js',
           'release.json',
+          'robots.txt',
           'icons/mazer-app-icon.png',
           '{proof-surfaces,visual-proof,watch-pass-preview,watch-pass-paywall,watch-pass-setup,planet3d,future-phaser}.html',
           'assets/{proof-surfaces,visual-proof,watch-pass-preview,watch-pass-paywall,watch-pass-setup,planet3d,future-phaser}-*',
