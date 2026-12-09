@@ -2175,6 +2175,11 @@ export class MenuScene extends Phaser.Scene {
   private readonly mazeReveal = new MazeRevealDriver();
   // When the maze's icons appear: at the player spawn, each on contact with its own edge-star beam (mazeIconReveal.ts).
   private readonly iconReveal = new MazeIconReveal();
+  // Bound once so the per-frame icon-reveal calls allocate nothing: the icon list (asked once per maze, at the landing),
+  // the edge stars (asked once per maze, to give each beam its star) and the per-cell alpha the keys, padlock and Switch ask.
+  private readonly iconRevealSupply = (): MazeIconSet | null => this.collectLegacyMazeIcons();
+  private readonly iconRevealStations = (): ReadonlyArray<EdgeStation> => this.resolveLegacyEdgeStations();
+  private readonly iconRevealAlphaAt = (x: number, y: number): number => this.iconReveal.alphaAt(x, y);
   private boardTileDockMaze: LegacyMazeSnapshot | null = null;
   private boardTileDocks: BoardTileDock[] = [];
   private boardTileDockOwners: Uint8Array | null = null;
@@ -7191,13 +7196,15 @@ export class MenuScene extends Phaser.Scene {
   // stretching the intro, and the tile reveal, bleed docks, level digit,
   // spawn laser and input unlock can never drift apart.
   private advanceLegacyMenuStaticDrawStage(time: number): void {
-    if (this.mazeReveal.update(this.resolveLegacyMazeRevealClock(time))) {
+    const revealClock = this.resolveLegacyMazeRevealClock(time);
+    if (this.mazeReveal.update(revealClock)) {
       this.boardPathDirty = true;
       this.boardDynamicDirty = true;
     }
-    const iconTick = this.iconReveal.tick(this.resolveLegacyMazeRevealClock(time), time, () => this.collectLegacyMazeIcons());
+    const iconTick = this.iconReveal.tick(revealClock, time, this.iconRevealSupply);
     if (iconTick.redraw || iconTick.rebake) {
-      this.boardPathDirty = this.boardPathDirty || iconTick.rebake;
+      // Only a maze with a Switch has a plate in the bake to redraw.
+      this.boardPathDirty = this.boardPathDirty || (iconTick.rebake && hasLegacyBleedGates(this.maze));
       this.boardDynamicDirty = true;
     }
     if (this.menuStaticDrawRowsVisible === null && this.menuStaticDrawTilesVisible === null) {
@@ -7803,12 +7810,12 @@ export class MenuScene extends Phaser.Scene {
     const clock = this.hazardLab?.runtime?.clock;
     const reducedMotion = this.prefersLegacyReducedMotion();
     if (gates.mode === 'menu') {
-      view.draw(gates, this.hazardGateLayout, gates.demoTick, 0, reducedMotion, this.hazardGateLayout.alpha);
+      view.draw(gates, this.hazardGateLayout, gates.demoTick, 0, reducedMotion, this.hazardGateLayout.alpha * this.iconReveal.alpha('key'));
       return;
     }
     const tick = clock?.ticks ?? 0;
     const rampStep = clock?.phase === 'running' ? resolveHazardGateRampStep(clock.remainderMs, this.hazardGateTickMs) : 0;
-    view.draw(gates, this.hazardGateLayout, tick, rampStep, reducedMotion, this.hazardGateLayout.alpha);
+    view.draw(gates, this.hazardGateLayout, tick, rampStep, reducedMotion, this.hazardGateLayout.alpha * this.iconReveal.alpha('key'));
   }
 
   private resolveLegacyHazardLabDiagnostics(): { worldClock?: unknown; pulseGates?: unknown } {
@@ -7851,7 +7858,9 @@ export class MenuScene extends Phaser.Scene {
         tileSize: layout.tileSize,
         backingScale: this.resolveBoardTileBackingScale(),
         // The menu demo maze shows its shards too (2026-12-01), on the board layer only.
-        alpha: layout.alpha
+        alpha: layout.alpha,
+        // Each key, and the padlock on the goal, appears on its own beam's contact (mazeIconReveal.ts).
+        iconAlpha: this.iconRevealAlphaAt
       },
       goal: this.maze?.goal ?? null,
       player: this.mode === 'play' ? this.player : null,
@@ -8691,7 +8700,9 @@ export class MenuScene extends Phaser.Scene {
       start: this.maze.start ? { x: this.maze.start.x, y: this.maze.start.y } : undefined,
       goal: this.maze.goal ? { x: this.maze.goal.x, y: this.maze.goal.y } : undefined,
       // MAZER-VIS-063: gate tiles bake a darker floor (and idle corner brackets until lit).
-      gates: this.iconReveal.plateHidden ? [] : resolveBoardTileGates(this.maze.bleedGates, (gate) => isLegacyBleedGateTriggered(this.maze, gate)),
+      // A Switch's plate joins the bake on its own contact, together with its arrows (mazeIconReveal.ts).
+      gates: resolveBoardTileGates(this.maze.bleedGates, (gate) => isLegacyBleedGateTriggered(this.maze, gate))
+        .filter((gate) => !this.iconReveal.plateHidden(gate.x, gate.y)),
       boardLeft: mazeRenderFrame.boardLeft,
       boardTop: mazeRenderFrame.boardTop,
       reveal: this.resolveBoardTileReveal(),
@@ -9480,14 +9491,6 @@ export class MenuScene extends Phaser.Scene {
   // every edge-anchored effect (markers, arrival beams, departure beams)
   // asks. The stations are fixed positions that depend on the viewport size
   // ONLY (no safe area, no header-control avoidance): the kites sit behind all UI.
-  // Icon-reveal beams, kept out of the spawn-laser method (its station use is pinned by a test).
-  private drawIconRevealEffects(mazeLeft: number, mazeTop: number, tileSize: number, colour: number): ReadonlySet<number> {
-    return this.iconReveal.drawEffects(
-      this.iconRevealGraphics, this.resolveLegacyEdgeStations(), mazeLeft, mazeTop, tileSize,
-      this.boardZoomContainer, this.resolveBoardTileBackingScale(), colour
-    );
-  }
-
   private resolveLegacyEdgeStations(): ReadonlyArray<EdgeStation> {
     // The painted canvas ends at round(css * resolution) / resolution: the diamonds' outer tips touch THAT edge (MAZER-VIS-043).
     const safeArea = readMazerViewportGeometry().safeArea;
@@ -9498,6 +9501,14 @@ export class MenuScene extends Phaser.Scene {
       safeAreaLeft: safeArea.left,
       safeAreaRight: safeArea.right
     }, resolveMazerCanvasResolution());
+  }
+
+  // Icon-reveal beams, kept out of the spawn-laser method (its station use is pinned by a test).
+  private drawIconRevealEffects(mazeLeft: number, mazeTop: number, tileSize: number, colour: number): ReadonlySet<number> {
+    return this.iconReveal.drawEffects(
+      this.iconRevealGraphics, this.iconRevealStations, mazeLeft, mazeTop, tileSize,
+      this.boardZoomContainer, this.resolveBoardTileBackingScale(), colour
+    );
   }
 
   // All 8 beams, both directions, in one place. Drawn into spawnLaserGraphics
@@ -9740,7 +9751,8 @@ export class MenuScene extends Phaser.Scene {
     // MAZER-L10: bleed gates (Pulse ring) and the draw-in of a lit gate's path, under the trail and player.
     if (hasLegacyBleedGates(this.maze) && this.menuStaticDrawLifecyclePhase !== 'building' && this.iconReveal.alpha('switch') > 0) {
       drawLegacyBleedGateLayer(this.boardDynamicGraphics, {
-        alpha: this.iconReveal.alpha('switch'),
+        alpha: 1,
+        alphaAt: this.iconRevealAlphaAt,
         maze: this.maze,
         mazeLeft,
         mazeTop,
@@ -9791,7 +9803,7 @@ export class MenuScene extends Phaser.Scene {
     }
 
     if (this.hazardGates) {
-      this.recordLegacyHazardGateLayout(mazeLeft, mazeTop, mazeTileSize, markerDeconstructAlpha * markerRevealAlpha * this.iconReveal.alpha('key'));
+      this.recordLegacyHazardGateLayout(mazeLeft, mazeTop, mazeTileSize, markerDeconstructAlpha * markerRevealAlpha);
     }
     // The AI memory overlay belongs to the walker; a Pulse Gate witness replay (slice H3) has no memory to show.
     if (this.mode === 'menu' && menuTrailAlphaMultiplier > 0 && this.menuStaticDrawLifecyclePhase !== 'deconstructing' && this.hazardGates?.demoReplayActive !== true) {

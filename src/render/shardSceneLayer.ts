@@ -64,6 +64,11 @@ export interface ShardBoardLayout {
   readonly backingScale: number;
   /** Build/deconstruct fade of the cast, 0..1. */
   readonly alpha: number;
+  /**
+   * Per-cell multiplier, 0..1 (mazeIconReveal.ts): each key, and the padlock on the end tile, appears on its OWN beam's
+   * contact, never on another's. Absent: 1 everywhere.
+   */
+  readonly iconAlpha?: (x: number, y: number) => number;
 }
 
 export interface ShardHudFrame {
@@ -240,6 +245,7 @@ export class ShardSceneLayer {
       return { x: cx, y: cy };
     };
     const fade = Math.min(1, layout.alpha);
+    const iconAlpha = layout.iconAlpha;
     // Key looks (keyLook.ts, `?keyLook=`): the key-shaped glow and sonar by default, `none` for the plain key.
     const looks = resolveKeyLook();
     // Fitted to the floor (shardLook.ts SHARD_BOARD_FIT): centred, and clear of the walls at the biggest breath.
@@ -248,14 +254,15 @@ export class ShardSceneLayer {
     const hw = glyph.halfWidth;
     const keyline = glyph.keylinePx;
     const tone = resolveShardTone(nowMs, reducedMotion);
-    if (looks.size > 0 && this.unlockAtMs === null) this.drawKeyLooks(looks, source, centre, tile, hh, hw, tone, fade, nowMs, reducedMotion);
+    if (looks.size > 0 && this.unlockAtMs === null) this.drawKeyLooks(looks, source, centre, tile, hh, hw, tone, fade, nowMs, reducedMotion, iconAlpha);
     // The next gem's mini ping, under the gems: a gem outline in the tone that grows out and fades.
     if (this.unlockAtMs === null && source.collected < source.count) {
       const ping = resolveShardPing(nowMs, reducedMotion);
       if (ping !== null) {
         const p = centre(source.shardX(source.collected), source.shardY(source.collected));
         const pingScale = resolveShardBoardPingScale(ping.scale, tile, glyph);
-        drawShardGemOutline(g, p.x, p.y, hh * pingScale, hw * pingScale, SHARD_LOOK.ping.strokeCss, tone, fade * ping.alpha);
+        const own = iconAlpha ? iconAlpha(source.shardX(source.collected), source.shardY(source.collected)) : 1;
+        drawShardGemOutline(g, p.x, p.y, hh * pingScale, hw * pingScale, SHARD_LOOK.ping.strokeCss, tone, fade * ping.alpha * own);
       }
     }
     // Gems still on the board, in order: the next one breathes, later ones sit back.
@@ -263,7 +270,8 @@ export class ShardSceneLayer {
       const p = centre(source.shardX(index), source.shardY(index));
       const next = index === source.collected;
       const scale = next ? resolveShardBreathScale(nowMs, reducedMotion) : 1;
-      drawShardGem(g, p.x, p.y, hh * scale, hw * scale, fade * (next ? 1 : SHARD_LOOK.gem.laterAlpha), keyline, tone);
+      const own = iconAlpha ? iconAlpha(source.shardX(index), source.shardY(index)) : 1;
+      drawShardGem(g, p.x, p.y, hh * scale, hw * scale, fade * own * (next ? 1 : SHARD_LOOK.gem.laterAlpha), keyline, tone);
     }
     // Collect pop on the gem just taken.
     if (this.collectAt !== null && this.unlockAtMs === null) {
@@ -282,7 +290,7 @@ export class ShardSceneLayer {
       cy: star.y,
       tile,
       palette: { tone, dark: COLOR['bg.canvas'], light: COLOR['text.primary'] },
-      alpha: fade * visual.cageAlpha,
+      alpha: fade * (iconAlpha ? iconAlpha(goal.x, goal.y) : 1) * visual.cageAlpha,
       timeMs: nowMs,
       reducedMotion,
       burst: visual.phase === 'burst' ? visual.burst : null
@@ -309,7 +317,8 @@ export class ShardSceneLayer {
     tone: number,
     fade: number,
     nowMs: number,
-    reducedMotion: boolean
+    reducedMotion: boolean,
+    iconAlpha?: (x: number, y: number) => number
   ): void {
     const g = this.boardGraphics;
     const power = resolveKeyPower();
@@ -317,7 +326,7 @@ export class ShardSceneLayer {
     for (let index = source.collected; index < source.count; index += 1) {
       const p = centre(source.shardX(index), source.shardY(index));
       const next = index === source.collected;
-      const keyAlpha = fade * (next ? 1 : SHARD_LOOK.gem.laterAlpha);
+      const keyAlpha = fade * (iconAlpha ? iconAlpha(source.shardX(index), source.shardY(index)) : 1) * (next ? 1 : SHARD_LOOK.gem.laterAlpha);
       if (looks.has('glow')) {
         const k = power.glow;
         const pulse = next ? resolveKeyGlowPulse(breath, SHARD_LOOK.gem.breatheMin, SHARD_LOOK.gem.breatheMax) : 1;

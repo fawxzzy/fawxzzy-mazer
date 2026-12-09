@@ -288,6 +288,37 @@ describe('Pulse ring draw plan', () => {
   });
 });
 
+describe('icon reveal: a Switch is drawn only once its own beam has landed', () => {
+  test('alphaAt scales each gate, and a gate at 0 is not drawn at all', () => {
+    const calls: string[] = [];
+    const alphas: number[] = [];
+    const graphics = new Proxy({}, {
+      get: (_target, key) => (...args: unknown[]) => {
+        calls.push(String(key));
+        if (key === 'lineStyle') {
+          alphas.push(args[2] as number);
+        }
+      }
+    }) as never;
+    const { maze } = gatedLadderMazes[0]!;
+    const second = { x: (maze.bleedGates![0]!.x + 3) % maze.width, y: maze.bleedGates![0]!.y, axis: maze.bleedGates![0]!.axis } as LegacyBleedGate;
+    const run = { ...maze, bleedGates: [maze.bleedGates![0]!, second] };
+    const input = { maze: run, mazeLeft: 0, mazeTop: 0, tileSize: 20, nowMs: 0, reducedMotion: true, fieldColor: 0 };
+    expect(drawLegacyBleedGateLayer(graphics, { ...input, alphaAt: () => 0 })).toBe(false);
+    expect(calls).toEqual([]);
+    drawLegacyBleedGateLayer(graphics, input);
+    const both = calls.length;
+    calls.length = 0;
+    expect(drawLegacyBleedGateLayer(graphics, { ...input, alphaAt: (x, y) => (x === second.x && y === second.y ? 0 : 1) })).toBe(true);
+    expect(calls.length).toBe(both / 2);
+    alphas.length = 0;
+    calls.length = 0;
+    drawLegacyBleedGateLayer(graphics, { ...input, alphaAt: () => 0.5 });
+    expect(alphas.length).toBeGreaterThan(0);
+    expect(alphas.every((alpha) => alpha <= 0.5 + 1e-9)).toBe(true);
+  });
+});
+
 describe('menu demo: the AI routes to the gate first', () => {
   test('leg 1 walks the hidden maze to the gate; leg 2 starts at the gate with the path open and carries the trail', () => {
     const { maze, gate } = gatedLadderMazes[0]!;

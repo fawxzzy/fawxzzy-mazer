@@ -1102,6 +1102,16 @@ describe('resolveLegacyMenuPathRenderFrame', () => {
     expect(menuSceneSource).not.toContain('private resolveLegacyPointPathSource(');
     expect(menuSceneSource).toContain("this.fillPlayDynamicMarkerTile(this.maze.start, mazeLeft, mazeTop, mazeTileSize, 0.9 * markerDeconstructAlpha * markerRevealAlpha * this.iconReveal.alpha('start'), 'start', time);");
     expect(menuSceneSource).toContain("this.fillPlayDynamicMarkerTile(this.maze.goal, mazeLeft, mazeTop, mazeTileSize, 0.95 * markerDeconstructAlpha * markerRevealAlpha * this.iconReveal.alpha('goal'), 'goal', time);");
+    // The icon reveal (mazeIconReveal.ts): nothing shows before its OWN beam lands, and nothing allocates per frame.
+    expect(menuSceneSource).toContain('.filter((gate) => !this.iconReveal.plateHidden(gate.x, gate.y)),');
+    expect(menuSceneSource).toContain('alphaAt: this.iconRevealAlphaAt,');
+    expect(menuSceneSource).toContain('iconAlpha: this.iconRevealAlphaAt');
+    expect(menuSceneSource).toContain("this.recordLegacyHazardGateLayout(mazeLeft, mazeTop, mazeTileSize, markerDeconstructAlpha * markerRevealAlpha);");
+    expect(menuSceneSource).toContain('this.hazardGateLayout.alpha * this.iconReveal.alpha(\'key\')');
+    expect(menuSceneSource).toContain('const iconTick = this.iconReveal.tick(revealClock, time, this.iconRevealSupply);');
+    expect(menuSceneSource).toContain('this.mazeReveal.update(revealClock)');
+    expect(menuSceneSource).toContain('this.iconRevealGraphics, this.iconRevealStations, mazeLeft');
+    expect(menuSceneSource).not.toMatch(/this\.iconReveal\.tick\([^)]*=>/);
     expect(menuSceneSource).toContain('const LEGACY_PLAY_START_MARKER_CORE = cyberArcadeMaterial.signal.start;');
     expect(menuSceneSource).toContain('const LEGACY_PLAY_START_MARKER_EDGE = cyberArcadeMaterial.signal.startEdge;');
     expect(menuSceneSource).toContain('const LEGACY_PLAY_GOAL_MARKER_CORE = cyberArcadeMaterial.signal.goal;');

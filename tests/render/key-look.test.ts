@@ -108,7 +108,7 @@ interface Call {
   args: unknown[];
 }
 
-const paint = (looks: ReadonlySet<KeyLookId>, opts: { nowMs: number; reducedMotion: boolean; collected?: number; count?: number }): Call[] => {
+const paint = (looks: ReadonlySet<KeyLookId>, opts: { nowMs: number; reducedMotion: boolean; collected?: number; count?: number; iconAlpha?: (x: number, y: number) => number }): Call[] => {
   const calls: Call[] = [];
   const record = (op: string) => (...args: unknown[]) => { calls.push({ op, args }); };
   const boardGraphics = {
@@ -122,7 +122,7 @@ const paint = (looks: ReadonlySet<KeyLookId>, opts: { nowMs: number; reducedMoti
   const draw = (ShardSceneLayer.prototype as unknown as Record<string, (...args: unknown[]) => void>).drawKeyLooks!;
   setShardGlyphVariantOverride('A');
   const glyph = resolveShardBoardGlyph(24, 'A', 1);
-  draw.call({ boardGraphics }, looks, source, (x: number, y: number) => ({ x: x * 40, y }), 24, glyph.halfHeight, glyph.halfWidth, 0x66ccff, 1, opts.nowMs, opts.reducedMotion);
+  draw.call({ boardGraphics }, looks, source, (x: number, y: number) => ({ x: x * 40, y }), 24, glyph.halfHeight, glyph.halfWidth, 0x66ccff, 1, opts.nowMs, opts.reducedMotion, opts.iconAlpha);
   return calls;
 };
 
@@ -165,6 +165,20 @@ describe('drawKeyLooks paints the key silhouette, never a circle', () => {
     expect(alphas[steps]).toBeLessThan(alphas[0]!);
     const afterFirst = paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 1, count: 2 });
     expect(afterFirst.filter((c) => c.op === 'strokePoints')).toHaveLength(steps);
+  });
+
+  test('each key glows only once its own beam has landed (mazeIconReveal.ts): a hidden key paints nothing', () => {
+    const steps = KEY_LOOK.glow.widthsCss.length;
+    const centreX = (calls: Call[]): number[] => calls.filter((c) => c.op === 'strokePoints').map((c) => (c.args[0] as { x: number }[])[0]!.x);
+    const onlyLater = paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2, iconAlpha: (x) => (x === 0 ? 0 : 1) });
+    expect(onlyLater.filter((c) => c.op === 'strokePoints')).toHaveLength(steps);
+    expect(new Set(centreX(onlyLater).map((x) => Math.round(x / 10))).size).toBe(1);
+    const onlyNext = paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2, iconAlpha: (x) => (x === 1 ? 0 : 1) });
+    expect(onlyNext.filter((c) => c.op === 'strokePoints')).toHaveLength(steps);
+    // Different keys were drawn in the two runs (the glow outline sits on its own key).
+    expect(Math.min(...centreX(onlyLater))).toBeGreaterThan(Math.max(...centreX(onlyNext)));
+    expect(paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2, iconAlpha: () => 0 })).toEqual([]);
+    expect(paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2 }).filter((c) => c.op === 'strokePoints')).toHaveLength(steps * 2);
   });
 
   test('the plain key (none) paints nothing extra', () => {
