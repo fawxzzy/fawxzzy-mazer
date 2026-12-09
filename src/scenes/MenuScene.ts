@@ -9181,13 +9181,13 @@ export class MenuScene extends Phaser.Scene {
   }
 
   /** The wordmark and Tap to Play ghost together (one floor, one driver) while the dropdown is open, so nothing sits behind the header chips. */
-  private resolveLegacyMenuHeaderGhostAlpha(time: number): number {
-    return resolveLegacyMenuTitleDimAlpha(this.menuDropdown.openProgress(time));
+  private resolveLegacyMenuHeaderGhostAlpha(): number {
+    return resolveLegacyMenuTitleDimAlpha(this.menuDropdown.openProgress());
   }
 
   private drawLegacyMenuPathTitle(time: number): void {
     this.titleGraphics.clear();
-    this.titleGraphics.setAlpha(this.resolveLegacyMenuHeaderGhostAlpha(time));
+    this.titleGraphics.setAlpha(this.resolveLegacyMenuHeaderGhostAlpha());
     // The eight edge diamonds (4 corners + 4 edge midpoints) are a screen-wide
     // ambient decoration, not really part of the title itself -- they render
     // in play mode too (still gated off during most overlays), in their own
@@ -13998,8 +13998,15 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Toasts and the overlay message are painted every frame from the queue; only the auth banner is part of the built UI.
+   * An expiring toast must therefore NOT rebuild the UI under an open sheet: the rebuild destroys the sheet's objects
+   * mid-gesture (the Leaderboard counter test caught it: a toast queued before a dropdown, held by the menu freeze, expired
+   * just after the sheet opened). It only refreshes diagnostics there.
+   */
   private expireLegacyPlayerMessages(time: number): void {
     let expired = false;
+    let builtUiAffected = false;
     const nextQueue = expireLegacyPlayerMessageQueue(this.playerMessageQueue, time);
     if (nextQueue.length !== this.playerMessageQueue.length) {
       this.playerMessageQueue = nextQueue;
@@ -14017,10 +14024,15 @@ export class MenuScene extends Phaser.Scene {
     ) {
       this.clearLegacyAuthFeedbackMessage();
       expired = true;
+      builtUiAffected = true;
     }
 
     if (expired) {
-      this.markLegacyPlayerMessagesDirty();
+      if (this.overlay !== 'none' && !builtUiAffected) {
+        this.visualDiagnosticsLastPublishedAtMs = Number.NEGATIVE_INFINITY;
+      } else {
+        this.markLegacyPlayerMessagesDirty();
+      }
     }
   }
 
@@ -14439,7 +14451,7 @@ export class MenuScene extends Phaser.Scene {
             panel, glyphLayout!, time, primaryButtonActive, attention.sweepCenter, playBorder
           );
           // Ghosts with the wordmark while the dropdown is open (same floor and driver), so it never sits behind the header chips.
-          const ghost = this.resolveLegacyMenuHeaderGhostAlpha(time);
+          const ghost = this.resolveLegacyMenuHeaderGhostAlpha();
           panel.setAlpha(ghost);
           playLabelGlow.setAlpha(attention.glowAlpha * revealProgress * ghost);
         }
@@ -15720,7 +15732,10 @@ export class MenuScene extends Phaser.Scene {
       this.progressionState = recordLegacyProgressionCycle(undefined, this.progressionState, latestReceipt, this.maze);
       this.menuDemoSession = advanceLegacyMenuDemoSession(menuDemoSession, this.progressionState);
       this.boardDynamicDirty = true;
-      this.uiDirty = true;
+      // A demo climb behind an open sheet must not rebuild the UI: the rebuild destroys the sheet's objects mid-gesture.
+      if (this.overlay === 'none') {
+        this.uiDirty = true;
+      }
       this.visualDiagnosticsLastPublishedAtMs = Number.NEGATIVE_INFINITY;
     } else if (latestReceipt) {
       const previousProgressionState = this.progressionState;
@@ -15772,7 +15787,13 @@ export class MenuScene extends Phaser.Scene {
           this.publishLegacyRemoteSyncException('progression', error);
         });
       this.boardDynamicDirty = true;
-      this.uiDirty = true;
+      if (surface === 'menu-demo') {
+        if (this.overlay === 'none') {
+          this.uiDirty = true;
+        }
+      } else {
+        this.uiDirty = true;
+      }
       this.visualDiagnosticsLastPublishedAtMs = Number.NEGATIVE_INFINITY;
     }
 

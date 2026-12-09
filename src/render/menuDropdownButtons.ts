@@ -202,13 +202,13 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
   }
 
   /** 0 closed .. 1 fully open, eased like the panel (the Menu header uses it to fade what sits behind the buttons). */
-  openProgress(time = this.host.now()): number {
-    return this.progress(time);
+  openProgress(): number {
+    return this.progress();
   }
 
   /** True while the panel is open or still animating closed (input stays blocked for the whole close). */
-  isShown(time = this.host.now()): boolean {
-    return this.state.open || resolveLegacyMenuDropdownLinearProgress(this.state, time, this.host.reducedMotion()) > 0;
+  isShown(): boolean {
+    return this.state.open || resolveLegacyMenuDropdownLinearProgress(this.state, this.host.now(), this.host.reducedMotion()) > 0;
   }
 
   open(): void {
@@ -415,7 +415,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
           drawMailSymbol(mailGraphics, mailPlan);
         }
       }
-      if (this.closeRebuildPending && !this.isShown(time)) {
+      if (this.closeRebuildPending && !this.isShown()) {
         this.closeRebuildPending = false;
         this.host.requestRebuild();
       }
@@ -480,14 +480,14 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       }
     });
     let drawnKey = '';
-    const updateFrame = (time: number): void => {
+    const updateFrame = (): void => {
       if (!this.state.open && background.input?.enabled) {
         background.disableInteractive();
       }
-      const progress = this.progress(time);
+      const progress = this.progress();
       const alpha = resolveLegacyMenuQuickAlpha(progress, index, count);
       const slide = resolveLegacyMenuQuickSlideOffset(progress);
-      const lit = this.state.open && (active || time < pressedUntil);
+      const lit = this.state.open && (active || this.host.now() < pressedUntil);
       const key = `${alpha.toFixed(3)}|${slide}|${lit}|${item.on ?? 'x'}`;
       if (key === drawnKey) {
         return;
@@ -501,7 +501,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         this.host.drawIcon?.(iconGraphics, item.id, centerX + slide, centerY, QUICK_BUTTON_ICON_SIZE_PX, glyphAlpha, lit);
       }
     };
-    updateFrame(this.host.now());
+    updateFrame();
     return {
       background,
       bounds: hitRect(rect),
