@@ -115,6 +115,12 @@ export interface MenuDropdownHost<TId extends string = LegacyMenuDropdownItemId>
   /** Called every menu frame by the toggle (keeps per-frame menu side effects the retired corner icons owned). */
   tick?(time: number): void;
   /**
+   * The clock the scene hands every button's `updateFrame(time)` each frame (the held sim time while a dropdown is open).
+   * The toggle's build-time first frame reads it, not `now()`, so blink, update badge and the Mail pulse start all share one
+   * clock; `now()` is the real clock the dropdown's own slide, fade and press flash use. Unset: falls back to `now()`.
+   */
+  frameNow?(): number;
+  /**
    * When set, a tap on the X or outside the panel closes it at once and calls this (the in-game menu resumes the run).
    * Unset (main menu): the panel animates closed and nothing else happens.
    */
@@ -420,7 +426,8 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         this.host.requestRebuild();
       }
     };
-    updateFrame(this.host.now());
+    // Same clock as the scene's per-frame button loop (MenuDropdownHost.frameNow), never the real clock.
+    updateFrame(this.host.frameNow?.() ?? this.host.now());
     const action = this.state.open ? openAction : closedAction;
     return {
       background,

@@ -14479,6 +14479,7 @@ export class MenuScene extends Phaser.Scene {
         drawMenuRowVectorIcon(graphics, id, centerX, centerY, size, alpha, { soundEnabled: this.settings.soundEnabled }, lit);
       },
       fontFamily: LEGACY_UI_FONT_FAMILY,
+      frameNow: () => this.time.now,
       now: () => this.legacyUiNow(),
       presenceDotColor: LEGACY_PRESENCE_CHIP_FILL,
       placeIcon: (image, id, centerX, centerY, size, alpha) => {
