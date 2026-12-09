@@ -13,6 +13,10 @@ import {
   type LegacyLeaderboardViewState
 } from '../../src/legacy-runtime/legacyLeaderboardView';
 import {
+  layoutLegacyLeaderboardHeaderRule,
+  titleCenterShift
+} from '../../src/legacy-runtime/legacyLeaderboardHeaderRule';
+import {
   LEGACY_LEADERBOARD_ONLINE_WORD_GAP_PX,
   layoutLegacyLeaderboardOnlineCounter,
   resolveLegacyLeaderboardOnlineDisplay
@@ -226,7 +230,8 @@ describe('leaderboard plan: specifics', () => {
   });
 });
 
-// Zac's picks 1B + 2B (2026-12-08): the header block under the exit row and the ONE online counter on its right.
+// Zac's picks 1B + 2B (2026-12-08), position corrected 2026-12-09 ("title and description centred, a line on either side
+// of the title, the online counter above that"): the header block under the exit row.
 describe('leaderboard plan: header block and online counter', () => {
   const planFor = (patch: Partial<LegacyLeaderboardViewState>, width = 390, height = 844) => (
     buildLegacyLeaderboardOverlayPlan(buildLegacyLeaderboardViewModel(baseState(patch)), width, height)
@@ -252,37 +257,83 @@ describe('leaderboard plan: header block and online counter', () => {
     const header = planFor({}).modeHeader!;
     expect(header.eyebrow).toMatchObject({ fontSize: 12, letterSpacing: 2, text: 'ENDLESS' });
     expect(header.caption).toMatchObject({ fontSize: 12, text: 'Highest level reached' });
-    expect(header.rect.height).toBe(z.modeEyebrowHeight + z.modeCaptionHeight);
+    expect(header.rect.height).toBe(z.onlineRowHeight + z.modeEyebrowHeight + z.modeCaptionHeight);
+    // No counter on a body that cannot show one: the block is just the two lines (no gap where it would be).
+    expect(planFor({ status: 'loading' }).modeHeader!.rect.height).toBe(z.modeEyebrowHeight + z.modeCaptionHeight);
   });
 
-  test.each(LEGACY_LEADERBOARD_PLAN_VIEWPORTS)('$width x $height: counter right-aligned to the card inner edge on the eyebrow line, clear of the eyebrow', ({ width, height }) => {
+  test.each(LEGACY_LEADERBOARD_PLAN_VIEWPORTS)('$width x $height: title and description are centred on the card; counter centred in its own row above the title', ({ width, height }) => {
     const plan = planFor({}, width, height);
     const header = plan.modeHeader!;
     const online = plan.online!;
     const z = LEGACY_LEADERBOARD_SHEET_SIZES;
-    expect(online.right).toBe(header.rect.left + header.rect.width);
-    expect(online.right).toBeLessThanOrEqual(plan.card.left + plan.card.width - plan.cardPadding + 0.5);
-    expect(online.centerY).toBe(header.eyebrow.centerY);
-    // The eyebrow's room stops a gap short of the counter's reserved width.
-    expect(header.eyebrow.left + header.eyebrow.maxWidth).toBeLessThanOrEqual(online.right - online.maxWidth - z.onlineGap);
-    // The meaning line runs the full inner width (the counter is on the line above it).
+    const innerCenter = plan.exit.left + (plan.exit.width / 2);
+    expect(header.eyebrow.centerX).toBe(innerCenter);
+    expect(header.caption.centerX).toBe(innerCenter);
+    expect(online.centerX).toBe(innerCenter);
+    // Card centre == sheet centre (the card is centred on the panel; rounding of the left edge is at most 0.5 px).
+    expect(Math.abs(innerCenter - (plan.card.left + (plan.card.width / 2)))).toBeLessThanOrEqual(0.5);
+    // Order top to bottom: counter row, eyebrow, caption; the counter is ABOVE the title, not on its line.
+    expect(online.centerY).toBeLessThan(header.eyebrow.centerY);
+    expect(header.eyebrow.centerY).toBeLessThan(header.caption.centerY);
+    expect(header.eyebrow.centerY - online.centerY).toBeGreaterThanOrEqual(z.onlineRowHeight / 2);
+    expect(online.centerY).toBeGreaterThanOrEqual(header.rect.top);
+    expect(header.caption.centerY).toBeLessThanOrEqual(header.rect.top + header.rect.height);
     expect(header.caption.maxWidth).toBe(header.rect.width);
-    expect(Number.isInteger(online.right) && Number.isInteger(online.centerY)).toBe(true);
+    expect(online.maxWidth).toBe(header.rect.width);
+    // The rule runs the full inner width on the eyebrow's centre line.
+    expect(header.rule).toEqual({
+      centerY: header.eyebrow.centerY, gap: z.modeRuleGap, left: header.rect.left, minLength: z.modeRuleMinLength,
+      right: header.rect.left + header.rect.width
+    });
+    expect(Number.isInteger(online.centerY) && Number.isInteger(header.eyebrow.centerY)).toBe(true);
     expect(overlaps(header.rect, plan.exit)).toBe(false);
+    // The eyebrow's room leaves a minimum rule plus its gap on each side.
+    expect(header.eyebrow.maxWidth).toBeLessThanOrEqual(header.rect.width - (2 * (z.modeRuleGap + z.modeRuleMinLength)));
   });
 
-  test('no counter slot on loading, empty, error, offline, signed-out or username-gate bodies', () => {
+  test('no counter slot on loading, empty, error, offline, signed-out or username-gate bodies; the rows below do not move for a count', () => {
     for (const [label, patch] of SHAPES.filter(([l]) => !l.startsWith('ready'))) {
       expect(planFor(patch).online, label).toBeNull();
     }
-    // Without a counter the eyebrow may use the whole inner width.
+    // Without a counter the block is two lines and the title is the first of them (no empty row above it).
     const loading = planFor({ status: 'loading' }).modeHeader!;
-    expect(loading.eyebrow.maxWidth).toBe(loading.rect.width);
+    expect(loading.eyebrow.centerY).toBe(loading.rect.top + Math.round(LEGACY_LEADERBOARD_SHEET_SIZES.modeEyebrowHeight / 2));
+    expect(loading.rect.height).toBe(LEGACY_LEADERBOARD_SHEET_SIZES.modeEyebrowHeight + LEGACY_LEADERBOARD_SHEET_SIZES.modeCaptionHeight);
   });
 
   test('the counter is identical for every mode tab: its slot depends on no mode field', () => {
     const plan = planFor({});
-    expect(Object.keys(plan.online!).sort()).toEqual(['centerY', 'fontSize', 'maxWidth', 'right']);
+    expect(Object.keys(plan.online!).sort()).toEqual(['centerX', 'centerY', 'fontSize', 'maxWidth']);
+  });
+});
+
+describe('leaderboard header rule (legacyLeaderboardHeaderRule.ts)', () => {
+  test('both rules have the same length and the title sits exactly between them', () => {
+    for (const [left, right, glyph] of [[16, 288, 56], [16.5, 373.5, 62.5], [8, 352, 70.25]] as const) {
+      const layout = layoutLegacyLeaderboardHeaderRule({ glyphWidth: glyph, gap: 12, left, minLength: 16, right });
+      expect(layout.centerX).toBe((left + right) / 2);
+      const l = layout.leftRule!;
+      const r = layout.rightRule!;
+      expect(l.x1).toBe(left);
+      expect(r.x2).toBe(right);
+      expect(Math.abs((l.x2 - l.x1) - (r.x2 - r.x1))).toBeLessThanOrEqual(1e-9);
+      // Gap to the glyphs is the same on both sides.
+      expect(Math.abs((layout.centerX - (glyph / 2) - l.x2) - (r.x1 - (layout.centerX + (glyph / 2))))).toBeLessThanOrEqual(1e-9);
+      expect(layout.centerX - (glyph / 2) - l.x2).toBe(12);
+    }
+  });
+
+  test('a title too wide for a minimum rule drops BOTH rules, never one', () => {
+    const layout = layoutLegacyLeaderboardHeaderRule({ glyphWidth: 240, gap: 12, left: 0, minLength: 16, right: 272 });
+    expect(layout.leftRule).toBeNull();
+    expect(layout.rightRule).toBeNull();
+  });
+
+  test('letter-spacing compensation is half a step to the right (the trailing step sits right of the glyphs)', () => {
+    expect(titleCenterShift(2)).toBe(1);
+    expect(titleCenterShift(0)).toBe(0);
+    expect(titleCenterShift(-3)).toBe(0);
   });
 });
 
@@ -302,20 +353,21 @@ describe('leaderboard online counter (legacyLeaderboardOnlineCounter.ts)', () =>
     }
   });
 
-  test('layout: dot, number, word end exactly at the right edge on whole px', () => {
-    const layout = layoutLegacyLeaderboardOnlineCounter({ centerY: 120, maxWidth: 96, numberWidth: 7.4, right: 358, wordWidth: 36.2 });
-    expect(layout.right).toBe(358);
+  test('layout: dot, number, word are one group centred on centerX on whole px', () => {
+    const layout = layoutLegacyLeaderboardOnlineCounter({ centerY: 120, maxWidth: 96, numberWidth: 7.4, centerX: 200, wordWidth: 36.2 });
+    expect(Math.abs(((layout.left + layout.right) / 2) - 200)).toBeLessThanOrEqual(1);
     expect(Number.isInteger(layout.left) && Number.isInteger(layout.numberLeft) && Number.isInteger(layout.wordLeft!)).toBe(true);
     expect(layout.dot.centerX).toBe(layout.left + 4);
     expect(layout.numberLeft).toBe(layout.left + 8 + 7);
     expect(layout.wordLeft).toBe(Math.round(layout.numberLeft + 7.4 + LEGACY_LEADERBOARD_ONLINE_WORD_GAP_PX));
-    expect(Math.abs((layout.wordLeft! + 36.2) - 358)).toBeLessThanOrEqual(1);
+    expect(Math.abs((layout.wordLeft! + 36.2) - layout.right)).toBeLessThanOrEqual(1);
     expect(layout.dot.centerY).toBe(120);
   });
 
-  test('layout: a group wider than its reserve drops the word, never grows left past the reserve', () => {
-    const layout = layoutLegacyLeaderboardOnlineCounter({ centerY: 0, maxWidth: 60, numberWidth: 30, right: 300, wordWidth: 36 });
+  test('layout: a group wider than its row drops the word and stays centred', () => {
+    const layout = layoutLegacyLeaderboardOnlineCounter({ centerY: 0, maxWidth: 60, numberWidth: 30, centerX: 150, wordWidth: 36 });
     expect(layout.wordLeft).toBeNull();
-    expect(300 - layout.left).toBeLessThanOrEqual(60);
+    expect(layout.right - layout.left).toBeLessThanOrEqual(60);
+    expect(Math.abs(((layout.left + layout.right) / 2) - 150)).toBeLessThanOrEqual(1);
   });
 });
