@@ -40,6 +40,8 @@ import {
 
 // MAZER-UI-098 phase 2 (Zac 2026-11-19): the play board starts zoomed in and grows slowly to the demo's
 // scale-88 board, reached at level 250 and held there; the whole maze is always on screen.
+// Size rule 3 (owner picks 2026-12-09, legacy-board-size-rule3.test.ts) replaced rule 2 for play. Rule 2 stays a
+// selectable rule (saved attempts record their rule), so every play-side check here pins sizeRule: 2.
 
 const baselineTrack = createEmptyLegacyProgressionState().tracks.player;
 // The same coherent track the ladder test uses (target complexity follows the level).
@@ -97,8 +99,9 @@ describe('MAZER-UI-098 board size rule 2: level curve', () => {
       expect(resolveLegacyBoardScaleForRule(level, 1)).toBe(resolveLegacyBoardScaleForLevel(level));
       expect(resolveLegacyBoardScaleForRule(level, 2)).toBe(resolveLegacyBoardScaleForLevelRule2(level));
     }
-    expect(LEGACY_BOARD_SIZE_RULE_LATEST).toBe(2);
-    expect(resolveLegacyBoardSizeRuleForSurface('play')).toBe(2);
+    // Play builds with the latest rule, which is rule 3 since 2026-12-09 (legacy-board-size-rule3.test.ts).
+    expect(LEGACY_BOARD_SIZE_RULE_LATEST).toBe(3);
+    expect(resolveLegacyBoardSizeRuleForSurface('play')).toBe(3);
     expect(resolveLegacyBoardSizeRuleForSurface('menu')).toBe(1);
     expect(resolveLegacyBoardSizeRuleForSurface(undefined)).toBe(1);
     expect(resolveLegacyBoardSizeRuleSpec(1)).toMatchObject({ minTilePx: 10, minGridAxis: 25 });
@@ -127,7 +130,7 @@ describe('MAZER-UI-098 board size rule 2: generation', () => {
 
   const buildPlayMaze = (level: number, viewport: typeof VIEWPORTS[number], seed: number) => {
     const track = trackForLevel(level);
-    const detail = resolveLegacyProgressionScaleDetail(50, track, { surface: 'play', viewport });
+    const detail = resolveLegacyProgressionScaleDetail(50, track, { sizeRule: 2, surface: 'play', viewport });
     const plan = planLegacyBoard(viewport, detail.scale, 'play', 50, resolveLegacyBoardSizeRuleSpec(detail.sizeRule).minGridAxis);
     const maze = createLegacyRuntimeMazeForMode(
       'play',
@@ -181,7 +184,7 @@ describe('MAZER-UI-098 board size rule 2: every board fits its screen', () => {
       let previousScale = 0;
       let smallestTile = Number.POSITIVE_INFINITY;
       for (let level = 1; level <= 300; level += 1) {
-        const detail = resolveLegacyProgressionScaleDetail(50, trackForLevel(level), { surface: 'play', viewport });
+        const detail = resolveLegacyProgressionScaleDetail(50, trackForLevel(level), { sizeRule: 2, surface: 'play', viewport });
         expect(detail.sizeRule).toBe(2);
         expect(detail.scale).toBeLessThanOrEqual(resolveLegacyBoardScaleForLevelRule2(level));
         expect(detail.scale).toBeGreaterThanOrEqual(previousScale);
@@ -206,7 +209,7 @@ describe('MAZER-UI-098 board size rule 2: every board fits its screen', () => {
   test('a 390 px phone, a 412 px phone and desktops get exactly the curve, including the scale-88 cap', () => {
     for (const viewport of VIEWPORTS.filter((entry) => entry.width >= 390)) {
       for (const level of SAMPLE_LEVELS) {
-        const detail = resolveLegacyProgressionScaleDetail(50, trackForLevel(level), { surface: 'play', viewport });
+        const detail = resolveLegacyProgressionScaleDetail(50, trackForLevel(level), { sizeRule: 2, surface: 'play', viewport });
         expect(detail.scale).toBe(resolveLegacyBoardScaleForLevelRule2(level));
       }
     }
@@ -253,7 +256,7 @@ describe('MAZER-UI-098 board size rule 2: board felt', () => {
     for (const viewport of VIEWPORTS) {
       let previous = 0;
       for (let level = 2; level <= GEOMETRY_BUDGET_FELT_SATURATION_LEVEL; level += 1) {
-        const { scale } = resolveLegacyProgressionScaleDetail(50, trackForLevel(level), { surface: 'play', viewport });
+        const { scale } = resolveLegacyProgressionScaleDetail(50, trackForLevel(level), { sizeRule: 2, surface: 'play', viewport });
         const target = scaleGeometryBudgetFelt(resolveGeometryBudgetTarget(level)!, resolveGeometryBudgetBoardFeltPermille(scale));
         expect(target - previous).toBeGreaterThanOrEqual(GEOMETRY_BUDGET_MIN_STEP);
         previous = target;
@@ -273,7 +276,7 @@ describe('MAZER-UI-098 board size rule 2: board felt', () => {
     for (const viewport of VIEWPORTS.filter((entry) => ['390x844', '412x915', '1280x720'].includes(entry.name))) {
       for (const level of [160, 200, 250]) {
         const track = trackForLevel(level);
-        const detail = resolveLegacyProgressionScaleDetail(50, track, { surface: 'play', viewport });
+        const detail = resolveLegacyProgressionScaleDetail(50, track, { sizeRule: 2, surface: 'play', viewport });
         const plan = planLegacyBoard(viewport, detail.scale, 'play', 50, resolveLegacyBoardSizeRuleSpec(detail.sizeRule).minGridAxis);
         const maze = createLegacyRuntimeMazeForMode(
           'play',

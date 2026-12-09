@@ -32,7 +32,7 @@ interface SavedAttempt {
   readonly sizeRule?: LegacyBoardSizeRule;
 }
 
-const resolveSavedSizeRule = (value: unknown): LegacyBoardSizeRule => (value === 2 ? 2 : 1);
+const resolveSavedSizeRule = (value: unknown): LegacyBoardSizeRule => (value === 2 || value === 3 ? value : 1);
 
 const roundAspect = (aspectRatio: number): number => Math.round(aspectRatio * 1000) / 1000;
 

@@ -122,6 +122,16 @@ export const resolveLegacyBoardFloorScale = (
   if (!Number.isFinite(ceiling)) {
     return Math.max(minScale, desiredScale);
   }
+  // Size rule 3 (top 112): no phone holds 112 at 5.5 px, so every phone has a FINITE ceiling (390 px: about 97), where
+  // under rule 2 (top 88) a 390 or 412 px phone held the whole curve and got the level's exact scale. Snapping every
+  // level onto the lattice would re-roll every phone maze from level 2 on (22.1111 -> 22) for no gain, because a scale
+  // at least one lattice step under the ceiling is far from the floor. So below ceiling - step a rule-3 board keeps the
+  // exact curve when it fits; only the last step under the ceiling snaps. Still monotone: an exact value is at most
+  // ceiling - step, a snapped one in (ceiling - step, ceiling) lands on ceiling - step, and the ceiling holds from there.
+  if (rule === 3 && desiredScale <= ceiling - step
+    && planLegacyBoard(viewport, desiredScale, surface, 50, spec.minGridAxis).tileSize >= spec.minTilePx) {
+    return Math.max(minScale, desiredScale);
+  }
   // Below a finite ceiling the desired scale is not guaranteed to hold 10 px: whether a tile fits is not smooth in the
   // scale (an odd-grid rounding can flip it between two lattice points, a 350x568 menu-demo at levels 214-219 drew
   // 9.87 px). So it is snapped DOWN onto the same fixed lattice the ceiling is found on and walked down to the first

@@ -184,7 +184,10 @@ describe('legacy shard run on the shipped play board', () => {
 
   test('a bleed-gated wrap counts as blocked: shards never need it, and lighting the gate changes nothing', () => {
     const level = 200;
-    const maze = runLegacyMazeGenerationJob(createShippedPlayJobInput(level, SHARD_SWEEP_VIEWPORTS[0]!, shardSweepSeed(level, 0, 0)));
+    // Seed 1, not 0: board size rule 3 gives the 390 phone a 27 x 59 board at level 200 (rule 2: 43 x 95). On that
+    // board seed 0 draws no qualifying wrap (no gate is placed), while seeds 1 to 3 each place one. Whether a gate
+    // lands is a per-seed draw on the same board, so this is a fixture pin; the behaviour under test is unchanged.
+    const maze = runLegacyMazeGenerationJob(createShippedPlayJobInput(level, SHARD_SWEEP_VIEWPORTS[0]!, shardSweepSeed(level, 0, 1)));
     const gates = maze.bleedGates ?? [];
     expect(gates.length).toBeGreaterThan(0);
     const width = maze.grid[0]!.length;

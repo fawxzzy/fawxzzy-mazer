@@ -763,7 +763,7 @@ export interface LegacyMazeGenerationScaleContext {
   // 0..1 -- see LegacyProgressionScaleDetail.fraction. How close to THIS
   // device's own physical ceiling the level's board already sits.
   fraction: number;
-  // MAZER-UI-098: the board size rule the maze is built under. Rule 2 lets its small early boards keep a
+  // MAZER-UI-098: the board size rule the maze is built under. Rules 2 and 3 let their small early boards keep a
   // short axis under 25 (minGridAxis on the profile). Absent or 1: the profile is unchanged.
   sizeRule?: LegacyBoardSizeRule;
 }
@@ -1021,7 +1021,7 @@ export const resolveLegacyMazeGenerationProfileForProgression = (
   if (scaleContext?.sizeRule === undefined || scaleContext.sizeRule === 1) {
     return profile;
   }
-  // Rule 2 also grows the felt targets with its late boards (legacyGeometryBudget.ts, board felt), so a board
+  // Rules 2 and 3 also grow the felt targets with their late boards (legacyGeometryBudget.ts, board felt), so a board
   // bigger than the one the ladder was calibrated on is filled, not left a small maze in an empty field.
   return { ...profile, minGridAxis: resolveLegacyBoardSizeRuleSpec(scaleContext.sizeRule).minGridAxis, feltScalesWithBoard: true };
 };
@@ -1745,8 +1745,8 @@ export const resolveLegacyProgressionScaleDetail = (
   // old frozen 35 but LEGACY_BOARD_BASE_SCALE (38), so tiles are a little smaller and a few more
   // fit across and down. baseScale (the retired Board Zoom setting, fixed at 50) no longer blends
   // into the board's size; it only seeds the layout probes below.
-  // MAZER-UI-098: the play board follows size rule 2 (starts zoomed in at scale 22, holds at 88 from level
-  // 250); the menu demo stays on rule 1 unless a caller pins a rule.
+  // MAZER-UI-098: the play board follows the latest size rule (rule 3: starts zoomed in at scale 22, holds at 112
+  // from level 600, phones held lower by the 5.5 px tile floor); the menu demo stays on rule 1 unless a caller pins one.
   const sizeRule = options.sizeRule ?? resolveLegacyBoardSizeRuleForSurface(options.surface);
   const sizeSpec = resolveLegacyBoardSizeRuleSpec(sizeRule);
   const levelScale = resolveLegacyBoardScaleForRule(resolveLegacyProgressionBoardLevel(track), sizeRule);
@@ -1767,10 +1767,10 @@ export const resolveLegacyProgressionScaleDetail = (
   const maxScale = Math.max(sizeSpec.minScale, Math.min(LEGACY_PROGRESSION_ABSOLUTE_MAX_SCALE, deviceMaxScale));
   const minScale = Math.min(sizeSpec.minScale, maxScale);
   // Not rounded to a whole number: the level scale is fractional (S2), so the board grows smoothly.
-  // MAZER-UI-098: under rule 2 the device bound is the real-layout tile floor below (the same layout the
+  // MAZER-UI-098: under rules 2 and 3 the device bound is the real-layout tile floor below (the same layout the
   // board is drawn with), not this older probe, which runs its own inset model and stops a 390 px phone at
   // about 83 and a 320 px phone at about 58 although both draw scale 88 / 78 above the 5.5 px floor.
-  const ceilingScale = sizeRule === 2 ? sizeSpec.maxScale : maxScale;
+  const ceilingScale = sizeRule >= 2 ? sizeSpec.maxScale : maxScale;
   const cappedScale = Math.max(minScale, Math.min(ceilingScale, levelScale));
   // The 10 px tile floor, with the real layout. A no-op on every phone 320 px wide or more (the
   // board stays a function of the level); only a narrower box that cannot hold it at 10 px shrinks.

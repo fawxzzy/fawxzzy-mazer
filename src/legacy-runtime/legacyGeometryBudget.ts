@@ -548,7 +548,7 @@ export const resolveGeometryBudgetBoardFillFloor = (fillFloor: number, boardCell
   return Math.floor((fillFloor * boardCells) / GEOMETRY_BUDGET_FILL_REFERENCE_CELLS);
 };
 
-// MAZER-UI-098: BOARD FELT (size rule 2 only, profile.feltScalesWithBoard). The schedule, ceiling and floors above
+// MAZER-UI-098: BOARD FELT (size rules 2 and 3, profile.feltScalesWithBoard). The schedule, ceiling and floors above
 // were measured on boards of scale 35 to 40 (about 1,225 to 1,600 cells). Rule 2 grows the play board to scale 88
 // (about 7,700 cells) by level 250, and a maze tuned to the old felt number covers only a corner of it: the density
 // fill can only add branches the explorer does not pay for (one vision length past the walked maze), so floor
