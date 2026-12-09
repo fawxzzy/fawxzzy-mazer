@@ -3,21 +3,21 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-09T02:21:40.000Z",
+    "registryUpdatedAt": "2026-12-09T17:33:25.000Z",
     "boardSync": {
-      "at": "2026-12-09T02:21:40.000Z",
-      "appliedEventCount": 640,
-      "lastEventId": "4e02a6fc4e0c"
+      "at": "2026-12-09T17:33:25.000Z",
+      "appliedEventCount": 648,
+      "lastEventId": "4a601e2526a1"
     }
   },
   "counters": {
-    "total": 365,
-    "open": 143,
+    "total": 369,
+    "open": 147,
     "completed": 198,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 87,
+      "in-review": 91,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
@@ -3439,6 +3439,30 @@
       "note": ""
     },
     {
+      "id": "MAZER-UI-111",
+      "title": "Dropdown header: Guide and Sound icon buttons, Help under Settings, ghosted title",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#805",
+      "note": ""
+    },
+    {
+      "id": "MAZER-UI-112",
+      "title": "Menu holds the game still: freeze everything behind an open dropdown",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#803",
+      "note": ""
+    },
+    {
+      "id": "MAZER-UI-113",
+      "title": "Leaderboard header centred with a rule either side and the counter above",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#806",
+      "note": ""
+    },
+    {
       "id": "MAZER-VIS-030",
       "title": "Edge diamonds fill on beam contact, drain on release: merged and live, phone check pending",
       "status": "review",
@@ -3500,6 +3524,14 @@
       "status": "review",
       "priority": "medium",
       "prs": "#794",
+      "note": ""
+    },
+    {
+      "id": "MAZER-VIS-071",
+      "title": "Mode selector no longer jitters at rest",
+      "status": "review",
+      "priority": "medium",
+      "prs": "#804",
       "note": ""
     },
     {
@@ -5496,6 +5528,22 @@
       "sub": null
     },
     "MAZER-VIS-070": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-UI-111": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-UI-112": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-VIS-071": {
+      "bucket": "in-review",
+      "sub": null
+    },
+    "MAZER-UI-113": {
       "bucket": "in-review",
       "sub": null
     }
