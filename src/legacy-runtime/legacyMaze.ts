@@ -103,7 +103,7 @@ export interface LegacyMazeGenerationProfile {
   // modest share of the shortest route) instead of the carve-cost pick. Absent keeps the seeded pick exactly.
   bleedPlacement?: 'least-saving';
   // MAZER-UI-098: the smallest grid axis for this board (15..25). Absent keeps the floor of 25. Set only by the
-  // play surface under size rule 2, whose early boards are smaller than 25 on their short axis.
+  // play surface under size rules 2 and 3 (same ramp), whose early boards are smaller than 25 on their short axis.
   minGridAxis?: number;
   // MAZER-UI-098: true scales a ladder level's felt targets with the board past the reference board
   // (legacyGeometryBudget.ts, resolveGeometryBudgetBoardFeltPermille). Set only on size-rule-2 play profiles,
@@ -348,7 +348,7 @@ export interface LegacyMazeSnapshot {
 
 const LEGACY_MIN_SCALE = 25;
 // MAZER-UI-098: the smallest grid axis. Every board keeps the old floor of 25 per axis (LEGACY_MIN_SCALE)
-// unless its generation profile carries minGridAxis: size rule 2 (the zoomed-in early play levels, level 1 at
+// unless its generation profile carries minGridAxis: size rules 2 and 3 (the zoomed-in early play levels, level 1 at
 // scale 22, about 15 x 31 on a phone) sets 15. Rule-1 boards and every profile without the field generate
 // exactly the grids they did before.
 export const LEGACY_MIN_GRID_AXIS = 15;

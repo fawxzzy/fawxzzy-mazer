@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import {
   LEGACY_BOARD_BASE_SCALE,
-  LEGACY_BOARD_SIZE_RULE2_CAP_LEVEL,
-  LEGACY_BOARD_SIZE_RULE2_CAP_SCALE,
+  LEGACY_BOARD_SIZE_RULE3_CAP_LEVEL,
+  LEGACY_BOARD_SIZE_RULE3_CAP_SCALE,
   resolveLegacyBoardScaleForLevel,
-  resolveLegacyBoardScaleForLevelRule2
+  resolveLegacyBoardScaleForLevelRule3
 } from '../../src/legacy-runtime/legacyBoardScale';
 import { createLegacyRuntimeMazeForMode } from '../../src/legacy-runtime/legacyGenerationLifecycle';
 import {
@@ -92,17 +92,21 @@ describe('geometry budget wiring (every bounded progression level 2..99)', () =>
     }
   });
 
-  test('board scale follows the level curve on phone, desktop and square viewports: rule 2 for play, rule 1 (38 toward 40) for the menu', () => {
-    // MAZER-UI-098: the play board follows size rule 2 (22 at level 1, held at 88 from level 250); these viewports
-    // hold scale 88 above the 5.5 px floor, so it is exactly the curve.
+  test('board scale follows the level curve on phone, desktop and square viewports: rule 3 for play, rule 1 (38 toward 40) for the menu', () => {
+    // MAZER-UI-098: the play board follows size rule 3 (22 at level 1, held at 112 from level 600). Every budget level
+    // (scale 51 or less at level 288) sits far under each viewport's 5.5 px ceiling, so it is exactly the curve; only
+    // the grown board (level 1000) may be held lower by the tile floor (a 390 px phone tops out near 97).
     for (const viewport of Object.values(VIEWPORTS)) {
       for (const level of [...Array.from({ length: LAST_BUDGET_LEVEL }, (_, index) => index + 1), 1000]) {
         const scale = resolveLegacyProgressionGenerationScale(50, trackForLevel(level), {
           surface: 'play',
           viewport: { width: viewport.width, height: viewport.height }
         });
-        expect(scale).toBe(resolveLegacyBoardScaleForLevelRule2(level));
-        expect(scale).toBeLessThanOrEqual(LEGACY_BOARD_SIZE_RULE2_CAP_SCALE);
+        if (level <= LAST_BUDGET_LEVEL) {
+          expect(scale).toBe(resolveLegacyBoardScaleForLevelRule3(level));
+        }
+        expect(scale).toBeLessThanOrEqual(resolveLegacyBoardScaleForLevelRule3(level));
+        expect(scale).toBeLessThanOrEqual(LEGACY_BOARD_SIZE_RULE3_CAP_SCALE);
       }
     }
     for (const surface of ['menu'] as const) {
@@ -304,12 +308,12 @@ describe('geometry budget felt tuning (realized felt difficulty)', () => {
       for (const level of [...Array.from({ length: GEOMETRY_BUDGET_SATURATION_LEVEL - 1 }, (_, index) => index + 2), 1000]) {
         const track = trackForLevel(level);
         // MAZER-UI-098: exactly what MenuScene does for a play board: the scale and the size rule from one detail,
-        // the rule carried on the profile (rule 2 lets the small early boards keep a short axis under 25).
+        // the rule carried on the profile (rule 3, like rule 2, lets the small early boards keep a short axis under 25).
         const { scale, fraction, sizeRule } = resolveLegacyProgressionScaleDetail(50, track, {
           surface: 'play',
           viewport: { width: viewport.width, height: viewport.height }
         });
-        expect(sizeRule).toBe(2);
+        expect(sizeRule).toBe(3);
         const maze = createLegacyRuntimeMazeForMode(
           'play',
           scale,
@@ -330,9 +334,12 @@ describe('geometry budget felt tuning (realized felt difficulty)', () => {
         expect(maze.height).toBeGreaterThanOrEqual(previousHeight);
         previousWidth = maze.width;
         previousHeight = maze.height;
-        if (level >= LEGACY_BOARD_SIZE_RULE2_CAP_LEVEL) { cappedDimensions.add(`${maze.width}x${maze.height}`); }
+        if (level >= LEGACY_BOARD_SIZE_RULE3_CAP_LEVEL) { cappedDimensions.add(`${maze.width}x${maze.height}`); }
         const target = resolveGeometryBudgetTarget(Math.min(level, LAST_BUDGET_LEVEL))!;
-        // Rule 2 board felt: past the reference scale the level's target grows with the board's cells.
+        // Board felt (rules 2 and 3): past the reference scale the level's target grows with the board's cells. Under
+        // rule 3 the ladder's boards stay small for longer (scale 28 at level 40, about 35 at level 200, 38 near level
+        // 233), so most budget levels are at or under the reference scale and keep their unscaled target; the felt
+        // ceiling (760 at level 198) must still fit those smaller boards, which this sweep checks at every level.
         const boardTarget = scaleGeometryBudgetFelt(target, resolveGeometryBudgetBoardFeltPermille(scale));
         expect(felt).toBeGreaterThanOrEqual(boardTarget);
         expect(felt).toBeLessThanOrEqual(boardTarget + GEOMETRY_BUDGET_WINDOW);
@@ -346,8 +353,8 @@ describe('geometry budget felt tuning (realized felt difficulty)', () => {
           expect(target).toBe(GEOMETRY_BUDGET_TOP_TARGET);
         }
       }
-      // MAZER-UI-098 (size rule 2): the board grows from about 15 x 33 (phone) to the scale-88 board, so the grid
-      // takes many shapes on the way up (it was at most 4 under rule 1) and exactly one from the cap level on.
+      // MAZER-UI-098 (size rule 3): the board grows from about 15 x 33 (phone) toward the scale-112 board, so the grid
+      // takes many shapes on the way up (it was at most 4 under rule 1) and exactly one from the cap level (600) on.
       expect(dimensions.size).toBeGreaterThan(10);
       expect(cappedDimensions.size).toBe(1);
       expect(realized.length).toBe(GEOMETRY_BUDGET_FELT_SATURATION_LEVEL - 1);

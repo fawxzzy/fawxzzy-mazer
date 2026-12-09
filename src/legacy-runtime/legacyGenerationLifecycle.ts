@@ -630,7 +630,10 @@ export const resolveLegacyAdaptiveUnderTargetScale = (scale: number): number => 
   }
 
   // MAZER-UI-098: the retry never grows a board past the size cap (scale 88). A board already at or above it
-  // retries at its own scale. Rule-1 boards (38 to 40, retried at 44 to 46) are unaffected.
+  // retries at its own scale. Rule-1 boards (38 to 40, retried at 44 to 46) are unaffected. Kept at 88 under size
+  // rule 3 (top 112) on purpose: every play level from 2 on is a geometry-budget profile, which never runs this retry,
+  // so only non-budget (menu demo, rule 1) boards reach it, and growing a board to 112 here could push a phone tile
+  // below its 5.5 px floor (the retry does not read the device). A rule-3 board above 88 retries at its own scale.
   return clampInteger(
     Math.max(normalizedScale + 2, Math.ceil(normalizedScale * 1.14)),
     LEGACY_MIN_GRID_AXIS,

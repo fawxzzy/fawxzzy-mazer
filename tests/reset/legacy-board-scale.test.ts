@@ -36,7 +36,8 @@ const phoneSweep = (): LegacyBoardPlanViewport[] => {
 };
 
 // MAZER-UI-098: these pin size rule 1 (scale 38 toward 40, 10 px floor), which still builds the menu demo and
-// every board a caller pins to it; the play board's rule 2 is covered in legacy-board-size-rule2.test.ts.
+// every board a caller pins to it; rule 2 is covered in legacy-board-size-rule2.test.ts and the play board's
+// rule 3 (since 2026-12-09) in legacy-board-size-rule3.test.ts.
 describe('MAZER-PROG-020 board scale and the tile floor', () => {
   test('level 1 starts at the base scale 38 and the curve is a function of the level only', () => {
     expect(LEGACY_BOARD_BASE_SCALE).toBe(38);

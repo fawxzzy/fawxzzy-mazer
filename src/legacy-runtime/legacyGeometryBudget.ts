@@ -548,14 +548,16 @@ export const resolveGeometryBudgetBoardFillFloor = (fillFloor: number, boardCell
   return Math.floor((fillFloor * boardCells) / GEOMETRY_BUDGET_FILL_REFERENCE_CELLS);
 };
 
-// MAZER-UI-098: BOARD FELT (size rule 2 only, profile.feltScalesWithBoard). The schedule, ceiling and floors above
-// were measured on boards of scale 35 to 40 (about 1,225 to 1,600 cells). Rule 2 grows the play board to scale 88
-// (about 7,700 cells) by level 250, and a maze tuned to the old felt number covers only a corner of it: the density
+// MAZER-UI-098: BOARD FELT (size rules 2 and 3, profile.feltScalesWithBoard). The schedule, ceiling and floors above
+// were measured on boards of scale 35 to 40 (about 1,225 to 1,600 cells). Rule 2 grew the play board to scale 88
+// (about 7,700 cells) by level 250; rule 3 (since 2026-12-09) grows it to 112 (about 12,500 cells) by level 600 and
+// passes the reference scale near level 176. The measurements below are rule 2's.
+// A maze tuned to the old felt number covers only a corner of a big board: the density
 // fill can only add branches the explorer does not pay for (one vision length past the walked maze), so floor
 // share fell from 31-40 percent to 22 at level 200 and 15 at level 250 (390x844, seed 777). So past the reference
 // scale the felt targets of a level (target, route target, ceiling, reverse floor) grow with the board's cell count,
 // (scale / reference)^2 in permille, which holds floor share where the rule-1 boards have it. Below the reference it
-// is exactly 1000: every early rule-2 level and every rule-1 board keep their targets. The factor is a pure,
+// is exactly 1000: every early rule-2 or rule-3 level and every rule-1 board keep their targets. The factor is a pure,
 // nondecreasing function of the board scale, which is nondecreasing in the level, and the schedule rises by at least
 // GEOMETRY_BUDGET_MIN_STEP per level, so scaled targets of adjacent levels still differ by at least that step
 // (floor(a) - floor(b) > a - b - 1 >= 1 for a - b >= 2): the ladder stays strictly rising.

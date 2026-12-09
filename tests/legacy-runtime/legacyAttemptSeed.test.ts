@@ -40,12 +40,17 @@ describe('legacyAttemptSeed', () => {
     storage.setItem(KEY, JSON.stringify({ aspect: 0.49, completedCycles: 2, level: 5, seed: 777 }));
     expect(readLegacyAttemptSeed(storage, KEY, ctx)).toBeNull();
     expect(readLegacyAttemptSeed(storage, KEY, { ...ctx, sizeRule: 1 })).toBe(777);
-    // A new attempt records the latest rule (2) and restores under it, not under rule 1.
+    // A new attempt records the latest rule (3 since 2026-12-09) and restores under it, not under rules 1 or 2.
     writeLegacyAttemptSeed(storage, KEY, ctx, 4242);
-    expect(JSON.parse(storage.getItem(KEY)!).sizeRule).toBe(2);
+    expect(JSON.parse(storage.getItem(KEY)!).sizeRule).toBe(3);
     expect(readLegacyAttemptSeed(storage, KEY, ctx)).toBe(4242);
-    expect(readLegacyAttemptSeed(storage, KEY, { ...ctx, sizeRule: 2 })).toBe(4242);
+    expect(readLegacyAttemptSeed(storage, KEY, { ...ctx, sizeRule: 3 })).toBe(4242);
+    expect(readLegacyAttemptSeed(storage, KEY, { ...ctx, sizeRule: 2 })).toBeNull();
     expect(readLegacyAttemptSeed(storage, KEY, { ...ctx, sizeRule: 1 })).toBeNull();
+    // An attempt saved under rule 2 (before rule 3 shipped) is a different board: a rule-3 Start rolls anew.
+    storage.setItem(KEY, JSON.stringify({ aspect: 0.49, completedCycles: 2, level: 5, seed: 555, sizeRule: 2 }));
+    expect(readLegacyAttemptSeed(storage, KEY, ctx)).toBeNull();
+    expect(readLegacyAttemptSeed(storage, KEY, { ...ctx, sizeRule: 2 })).toBe(555);
   });
   it('clear removes the attempt', () => {
     const storage = makeStorage();
