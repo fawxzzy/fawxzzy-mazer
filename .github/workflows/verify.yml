@@ -259,8 +259,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      PLAYBOOK_OFFICIAL_FALLBACK_SPEC: https://github.com/fawxzzy/playbook/releases/download/v0.76.0/playbook-cli-0.76.0.tgz
-      PLAYBOOK_OFFICIAL_FALLBACK_SHA256: 185eb597d90a485000bea02fc5c7e58171e97cd7ee4308dac2da8b522f963a81
+      PLAYBOOK_OFFICIAL_FALLBACK_SPEC: https://github.com/fawxzzy/playbook/releases/download/v0.79.0/playbook-cli-0.79.0.tgz
+      PLAYBOOK_OFFICIAL_FALLBACK_SHA256: 4d3175c62550c6e4a2b16512fc3a924faf559a08e3bcb20416ea5272f9587c92
 
     steps:
       - name: Check out source
