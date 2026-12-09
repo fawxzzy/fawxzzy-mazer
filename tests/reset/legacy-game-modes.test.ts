@@ -114,10 +114,11 @@ describe('leaderboard mode tab shell', () => {
       const header = plan.modeHeader!;
       expect(header.rect.top).toBeGreaterThanOrEqual(plan.exit.top + plan.exit.height);
       expect(header.rect.top + header.rect.height).toBeLessThanOrEqual(plan.columnHeader!.rect.top);
-      expect(header.eyebrow.left).toBeGreaterThanOrEqual(plan.card.left);
-      expect(header.eyebrow.left).toBe(header.caption.left);
+      // Centred header: eyebrow and caption share one centre line inside the card, the caption under the eyebrow.
+      expect(header.eyebrow.centerX).toBeGreaterThanOrEqual(plan.card.left);
+      expect(header.eyebrow.centerX).toBe(header.caption.centerX);
       expect(header.caption.centerY).toBeGreaterThan(header.eyebrow.centerY);
-      for (const value of [header.eyebrow.left, header.eyebrow.centerY, header.caption.centerY]) {
+      for (const value of [header.eyebrow.centerX, header.eyebrow.centerY, header.caption.centerY]) {
         expect(Number.isInteger(value), `${width}x${height}`).toBe(true);
       }
     }
