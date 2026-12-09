@@ -11,8 +11,9 @@
  *      and leaderboard corner icons are not built while the dropdown is closed;
  *   3. no counter on the main screen: with `__MAZER_QA__.setPresenceCount(7)` and the dropdown closed there is no
  *      "online" text anywhere;
- *   4. the dropdown, opened by a real click with the count still set, reads top to bottom Sound, Profile, Leaderboard,
- *      Guide, (Help), Settings and has NO "online" row; every row is inside the viewport;
+ *   4. the dropdown, opened by a real click with the count still set, reads the Guide and Sound header icon buttons
+ *      (left of the toggle), then Mail, Profile, Leaderboard, Settings, (Help) and has NO "online" row; every row is inside
+ *      the viewport;
  *   5. a real click on Leaderboard opens the sheet: the eyebrow "ENDLESS", the line "Highest level reached" and exactly
  *      one counter reading "7" + "online"; the counter ends inside the viewport, starts right of the eyebrow's glyphs
  *      and sits on the eyebrow's centre line;
@@ -42,10 +43,12 @@ const LAYOUTS = [
   { name: 'desktop-1280', viewport: { width: 1280, height: 720 }, mobile: false }
 ];
 
-// Help (flagged on by default since 2026-11-28) sits right after Guide when it is listed; the order test below
-// accepts it there and nowhere else.
-const EXPECTED_ROWS = ['Sound', 'Profile', 'Leaderboard', 'Guide', 'Settings'];
-const withHelp = (rows) => (rows.includes('Help') ? [...EXPECTED_ROWS.slice(0, 4), 'Help', 'Settings'] : EXPECTED_ROWS);
+// Guide and Sound are header icon buttons left of the toggle (2026-12-09 picks): they read top to bottom first, Guide then
+// Sound ("Sound: On/Off" folds to "Sound"). Help (flagged on by default since 2026-11-28) sits directly under Settings when
+// it is listed; the order test below accepts it there and nowhere else.
+const EXPECTED_ROWS = ['Guide', 'Sound', 'Mail', 'Profile', 'Leaderboard', 'Settings'];
+const withHelp = (rows) => (rows.includes('Help') ? [...EXPECTED_ROWS, 'Help'] : EXPECTED_ROWS);
+const rowName = (text) => (/^Sound\b/.test(text ?? '') ? 'Sound' : text);
 const COUNTER = 'leaderboard-online-counter';
 const WAIT_MS = 10_000;
 // Every sheet text carries 8 px of padding on each side (padLegacyCompactUiText); glyph edges are inside it.
@@ -103,9 +106,9 @@ const readDropdownRows = async (page) => {
   const buttons = (await readDiagnostics(page)).visual?.buttons ?? [];
   const names = new Set([...EXPECTED_ROWS, 'Help']);
   return buttons
-    .filter((button) => button?.active !== false && button?.bounds && (names.has(button.text) || /\bonline$/.test(button.text ?? '')))
-    .map((button) => ({ text: button.text, bounds: rectOf(button.bounds) }))
-    .sort((a, b) => a.bounds.top - b.bounds.top);
+    .filter((button) => button?.active !== false && button?.bounds && (names.has(rowName(button.text)) || /\bonline$/.test(button.text ?? '')))
+    .map((button) => ({ text: rowName(button.text), bounds: rectOf(button.bounds) }))
+    .sort((a, b) => (a.bounds.top - b.bounds.top) || (a.bounds.left - b.bounds.left));
 };
 
 const waitFor = async (read, predicate, what) => {
