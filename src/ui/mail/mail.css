@@ -40,6 +40,11 @@
   width: 100%;
 }
 
+/* With the Updates / Help tabs drawn, both lists share one sheet height so the head does not jump between them. */
+.mazer-mail:has(.mazer-mail__tabs) {
+  height: min(100%, 520px);
+}
+
 .mazer-mail > * {
   flex: none;
   min-width: 0;

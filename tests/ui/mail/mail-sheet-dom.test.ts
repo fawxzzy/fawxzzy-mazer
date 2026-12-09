@@ -79,9 +79,9 @@ const el = (h: MailMountHandle): FakeElement => h.sheet.root as unknown as FakeE
 const scrimOf = (h: MailMountHandle): FakeElement => h.scrim as unknown as FakeElement;
 const active = (): FakeElement | null => doc.activeElement;
 
-const open = async (): Promise<MailMountHandle> => {
+const open = async (showHelpList = false): Promise<MailMountHandle> => {
   const source = createMailSource({ getScope: () => scope, loadCatalog: async () => CATALOG });
-  handle = mountMailSheet({ doc: doc as unknown as Document, host: doc.body as unknown as HTMLElement, onClose: () => { closes += 1; }, onSeenChanged: () => { seenChanges += 1; }, source });
+  handle = mountMailSheet({ doc: doc as unknown as Document, host: doc.body as unknown as HTMLElement, onClose: () => { closes += 1; }, onSeenChanged: () => { seenChanges += 1; }, showHelpList, source });
   await handle.sheet.ready();
   return handle;
 };
@@ -288,5 +288,33 @@ describe('mail sheet DOM: first run on a fresh device', () => {
     el(h).one('mazer-mail__back').click();
     expect(el(h).byClass('mazer-mail__item').map((i) => i.dataset.unread)).toEqual(['true', 'false', 'false']);
     expect(readMailSeen(null).updatesSeenThrough).toBe('2026-12-08-b');
+  });
+});
+
+describe('mail sheet DOM: Updates / Help tabs (flag on)', () => {
+  const radios = (h: MailMountHandle): (FakeElement & { checked: boolean; value: string })[] => (
+    el(h).all().filter((n) => n.tagName === 'INPUT') as (FakeElement & { checked: boolean; value: string })[]
+  );
+
+  it('tapping Help shows Help AND leaves the Help radio checked (no snap back to Updates)', async () => {
+    const h = await open(true);
+    const [updates, help] = radios(h);
+    expect(updates!.checked).toBe(true);
+    help!.dispatch('change');
+    expect(el(h).dataset.list).toBe('help');
+    expect(help!.checked).toBe(true);
+    expect(updates!.checked).toBe(false);
+    updates!.dispatch('change');
+    expect(el(h).dataset.list).toBe('updates');
+    expect(updates!.checked).toBe(true);
+    expect(help!.checked).toBe(false);
+  });
+});
+
+describe('mail sheet CSS: stable head with tabs', () => {
+  it('pins one sheet height whenever the Updates / Help tabs are drawn', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/ui/mail/mail.css', 'utf8');
+    expect(css).toMatch(/\.mazer-mail:has\(\.mazer-mail__tabs\)\s*\{[^}]*height:\s*min\(100%,\s*520px\)/);
   });
 });

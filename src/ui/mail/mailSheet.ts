@@ -193,6 +193,8 @@ export const createMailSheet = (options: MailSheetOptions, doc: Document = docum
     if (destroyed) return;
     root.dataset.view = view;
     root.dataset.list = list;
+    // The segmented control is controlled: it only shows what it is told, so every render pushes the list back into it.
+    tabs?.setSelectedValue(list);
     tabs?.root.toggleAttribute('hidden', view !== 'inbox');
     title.textContent = view === 'update' ? MAIL_COPY.updateTitle : MAIL_COPY.inboxTitle;
     const content = view === 'update' ? renderUpdateCard() : { body: renderInboxBody(), footer: renderInboxFooter() };
