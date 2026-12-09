@@ -98,7 +98,10 @@ describe('MenuScene wiring (source pin; MenuScene.ts is Wave 5C guarded, so the 
     const body = scene.slice(start, scene.indexOf('}, this.time.now);', start));
     expect(body).toContain('updateFrame: glyphLayout');
     expect(body).toContain('panel.setScale(attention.scale);');
-    expect(body).toContain('playLabelGlow.setAlpha(attention.glowAlpha * revealProgress);');
+    // The wordmark and Tap to Play share one ghost driver while the dropdown is open (Zac 2026-12-09).
+    expect(body).toContain('const ghost = this.resolveLegacyMenuHeaderGhostAlpha(time);');
+    expect(body).toContain('panel.setAlpha(ghost);');
+    expect(body).toContain('playLabelGlow.setAlpha(attention.glowAlpha * revealProgress * ghost);');
   });
 
   it('the frame order is unchanged: buttons update, then a dirty UI rebuilds (no skip-rebuild change)', () => {

@@ -48,7 +48,7 @@ import * as chipTileGraphics from '../../src/render/chipTileGraphics';
 import * as boardTileStyleModule from '../../src/render/boardTileStyle';
 import * as menuDropdownArt from '../../src/render/menuDropdownArt';
 import { LEGACY_MENU_DROPDOWN_ITEMS } from '../../src/legacy-runtime/legacyMenuDropdown';
-import { LEGACY_MENU_ROW_LABELS, buildLegacyMenuRows, resolveLegacyMenuRowIds } from '../../src/legacy-runtime/legacyMenuRows';
+import { LEGACY_MENU_QUICK_IDS, LEGACY_MENU_ROW_LABELS, buildLegacyMenuRows, resolveLegacyMenuRowIds } from '../../src/legacy-runtime/legacyMenuRows';
 import { HELP_SCREEN_BUILD_DEFAULT } from '../../src/legacy-runtime/legacyHelpFlag';
 import { LEGACY_PLAY_MENU_LABELS, LEGACY_PLAY_MENU_ROW_IDS } from '../../src/legacy-runtime/legacyPlayMenu';
 import * as presenceCounterView from '../../src/render/presenceCounterView';
@@ -112,19 +112,22 @@ describe('guide structure', () => {
       const rows = buildLegacySettingsSheetModel(context, { signedIn: true }).sections.flatMap((s) => s.rows);
       expect(rows.some((r) => r.id === 'how-to-play'), context).toBe(false);
     }
-    expect(LEGACY_PLAY_MENU_ROW_IDS).toContain('guide');
-    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.id)).toContain('guide');
+    // Zac 2026-12-09: Guide is a header chip left of the open Menu button (not a row) on both screens.
+    expect(LEGACY_MENU_QUICK_IDS).toContain('guide');
+    expect(LEGACY_PLAY_MENU_ROW_IDS).not.toContain('guide');
+    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.id)).not.toContain('guide');
     expect(sceneMethod('private selectLegacyPlayMenuRow(')).toMatch(/case 'guide':\n\s+this\.settingsGuideOpen = true;/);
     expect(sceneMethod('private selectLegacyMainMenuRow(')).toMatch(/case 'guide':[\s\S]*?this\.settingsGuideOpen = true;/);
   });
 
-  test('MAZER-UI-095/096: the Menu row names Dark mode under Settings, and the Sound row points at the Menu (both Menus have a Sound row)', () => {
+  test('MAZER-UI-095/096: the Menu row names Dark mode under Settings, and the Sound row points at the Menu (both Menus have a Sound chip)', () => {
     expect(row('menu').text).toMatch(/Settings \(Dark mode\)/);
     expect(MENU_SCENE).toContain('this.drawLegacyPlayMenuControl(controls.pause, time);');
     expect(row('sound').text).toMatch(/Turn it off from the Menu\.$/);
     // Menu > Sound on both screens; no Settings sheet carries a Sound row any more.
     expect(LEGACY_PLAY_MENU_LABELS.sound).toBe('Sound');
-    expect(LEGACY_MENU_DROPDOWN_ITEMS.find((item) => item.id === 'sound')?.label).toBe('Sound');
+    expect(LEGACY_MENU_ROW_LABELS.sound).toBe('Sound');
+    expect(LEGACY_MENU_QUICK_IDS).toContain('sound');
     expect(LEGACY_SETTINGS_GROUP_ROWS.some((r) => r.id === 'sound')).toBe(false);
   });
 
@@ -179,6 +182,8 @@ describe('guide copy only names things that exist', () => {
     for (const item of LEGACY_MENU_DROPDOWN_ITEMS) {
       expect(row('menu').text, item.id).toContain(item.label);
     }
+    // The header chips (Guide, Sound) are named too, as "icons" (Zac 2026-12-09).
+    expect(row('menu').text).toMatch(/Guide and Sound icons/);
     expect(row('menu').text).toMatch(/top right/i);
     // Zac 2026-11-25: no Feedback row any more (the rating offers itself on main-menu entry), so the Guide names none.
     expect(row('menu').text).not.toMatch(/feedback/i);
@@ -615,8 +620,8 @@ describe('Help rows (MAZER-ONB-001 family, only while the Help flag is on)', () 
     }
     expect(LEGACY_GUIDE_HELP_MENU_ROW.text).toMatch(/Settings \(Dark mode\)/);
     expect(LEGACY_GUIDE_HELP_MENU_ROW.text).toMatch(/top right/i);
-    // Help sits right after Guide in the copy, as in the Menu (placement A).
-    expect(LEGACY_GUIDE_HELP_MENU_ROW.text).toContain('Guide, Help,');
+    // Guide and Sound are the header icons; Help sits right after Settings in the copy, as in the Menu (Zac 2026-12-09).
+    expect(LEGACY_GUIDE_HELP_MENU_ROW.text).toContain('Settings (Dark mode), Help');
   });
 
   test('the Help copy keeps the caps and the Guide vocabulary rules (no Close, no rank, no Feedback)', () => {

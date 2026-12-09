@@ -47,10 +47,10 @@ const layoutFor = (viewport: { height: number; width: number }, safeArea = { lef
 const isWhole = (value: number): boolean => Number.isInteger(value);
 
 describe('legacy menu dropdown layout (L6 Menu A)', () => {
-  it('lists Sound, Profile, Leaderboard, Guide and Settings in that order (Zac 2026-12-03, most-tapped first)', () => {
-    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.label)).toEqual(['Sound', 'Profile', 'Leaderboard', 'Guide', 'Settings']);
+  it('lists Profile, Leaderboard and Settings in that order (Zac 2026-12-09: Sound and Guide moved to header chips)', () => {
+    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.label)).toEqual(['Profile', 'Leaderboard', 'Settings']);
     // QA harnesses find the destinations by the retired corner buttons' semantic names.
-    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.semanticAction)).toEqual(['Sound', 'Account', 'Leaderboard', 'Guide', 'Settings']);
+    expect(LEGACY_MENU_DROPDOWN_ITEMS.map((item) => item.semanticAction)).toEqual(['Account', 'Leaderboard', 'Settings']);
   });
 
   it.each(VIEWPORTS)('is whole px, 44 px rows, inside the viewport and under the toggle at %o', (viewport) => {
@@ -69,7 +69,7 @@ describe('legacy menu dropdown layout (L6 Menu A)', () => {
         Math.round(frame.left + frame.width),
         viewport.width - safeArea.right - LEGACY_MENU_DROPDOWN_EDGE_MARGIN_PX
       ));
-      expect(rows).toHaveLength(5);
+      expect(rows).toHaveLength(3);
       for (const row of rows) {
         expect(row.rect.height).toBeGreaterThanOrEqual(LEGACY_MIN_HIT_TARGET_PX);
         expect(row.rect.width).toBeGreaterThanOrEqual(LEGACY_MIN_HIT_TARGET_PX);
@@ -90,7 +90,7 @@ describe('legacy menu dropdown layout (L6 Menu A)', () => {
     const { frame, hit } = layoutFor(viewport);
     const items = LEGACY_MENU_DROPDOWN_ITEMS.filter((item) => item.id !== 'profile');
     const layout = resolveLegacyMenuDropdownLayout({ items, toggleFrame: frame, toggleHit: hit, viewport });
-    expect(layout.rows.map((row) => row.item.id)).toEqual(['sound', 'leaderboard', 'guide', 'settings']);
+    expect(layout.rows.map((row) => row.item.id)).toEqual(['leaderboard', 'settings']);
     expect(layout.panel.height).toBe(layoutFor(viewport).layout.panel.height - layout.rows[0]!.rect.height);
   });
 });

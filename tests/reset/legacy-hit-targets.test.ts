@@ -10,6 +10,7 @@ import {
 import { resolveLegacyMenuDropdownLayout } from '../../src/legacy-runtime/legacyMenuDropdown';
 import { resolveLegacyMenuLayout } from '../../src/legacy-runtime/legacyMenuLayout';
 import { LEGACY_PLAY_MENU_PANEL_WIDTH_PX, buildLegacyPlayMenuRows } from '../../src/legacy-runtime/legacyPlayMenu';
+import { LEGACY_MENU_QUICK_IDS, resolveLegacyMenuQuickLayout } from '../../src/legacy-runtime/legacyMenuQuickButtons';
 import { buildLegacyGuideSheetPlan } from '../../src/legacy-runtime/legacyGuideSheetPlan';
 import { buildLegacySettingsSheetPlan } from '../../src/legacy-runtime/legacySettingsSheetPlan';
 
@@ -58,6 +59,10 @@ const enumerateHitZones = (viewport: { height: number; width: number }): HitZone
   for (const row of dropdown.rows) {
     zones.push({ height: row.rect.height, name: `menu-dropdown-${row.item.id}`, width: row.rect.width });
   }
+  // Zac 2026-12-09: Guide and Sound are header chips left of the open toggle (their touch target is 44 px).
+  for (const chip of resolveLegacyMenuQuickLayout({ anchorLeft: menuHit.left, ids: LEGACY_MENU_QUICK_IDS, toggleHit: menuHit })) {
+    zones.push({ height: chip.rect.height, name: `menu-quick-${chip.id}`, width: chip.rect.width });
+  }
 
   const playLayout = resolveLegacyMenuLayout(viewport.width, viewport.height, 50, 49, 49, 'play');
   const touch = resolveTouchControlLayout(viewport, {
@@ -89,6 +94,9 @@ const enumerateHitZones = (viewport: { height: number; width: number }): HitZone
   zones.push({ height: playMenu.toggle.height, name: 'play-menu-resume', width: playMenu.toggle.width });
   for (const row of playMenu.rows) {
     zones.push({ height: row.rect.height, name: `play-menu-${row.item.id}`, width: row.rect.width });
+  }
+  for (const chip of resolveLegacyMenuQuickLayout({ anchorLeft: pause.left, ids: LEGACY_MENU_QUICK_IDS, toggleHit: pause })) {
+    zones.push({ height: chip.rect.height, name: `play-menu-quick-${chip.id}`, width: chip.rect.width });
   }
 
   // The shared Settings sheet (menu + pause) and the Guide sheet are painted
@@ -151,18 +159,18 @@ describe('legacy hit targets (Wave 5C)', () => {
     // every interactive row of the shared Settings sheet (Back to menu / Resume are the exits; no Close pill) and the Guide sheet (Got it).
     expect([...names].sort()).toEqual([
       'guide-got-it',
-      'menu-dropdown-guide',
       'menu-dropdown-leaderboard',
       'menu-dropdown-profile',
       'menu-dropdown-settings',
-      'menu-dropdown-sound',
       'menu-header-menu',
-      'play-menu-guide',
+      'menu-quick-guide',
+      'menu-quick-sound',
       'play-menu-main-menu',
+      'play-menu-quick-guide',
+      'play-menu-quick-sound',
       'play-menu-reset-level',
       'play-menu-resume',
       'play-menu-settings',
-      'play-menu-sound',
       'play-pause',
       'settings-row-back-to-menu',
       'settings-row-dark-mode',
@@ -211,13 +219,13 @@ describe('MenuScene interactive-zone inventory', () => {
     expect(build).toContain('resolveLegacyMinHitRect(frame, this.layout)');
   });
 
-  test('the menu dropdown module owns exactly its three hand-built zones: toggle, scrim and rows', () => {
+  test('the menu dropdown module owns exactly its four hand-built zones: toggle, header quick buttons, scrim and rows', () => {
     const dropdown = normalizeSourceLineEndings(readFileSync(resolve(process.cwd(), 'src/render/menuDropdownButtons.ts'), 'utf8'));
     const sites = [...dropdown.matchAll(/\.setInteractive\(/g)].map((match) => {
       const before = dropdown.slice(0, match.index ?? 0);
       const methods = [...before.matchAll(/^ {2}(?:private |public )?([A-Za-z0-9_]+)\(/gm)];
       return methods[methods.length - 1]?.[1];
     });
-    expect(sites).toEqual(['createToggle', 'createScrim', 'createRow']);
+    expect(sites).toEqual(['createToggle', 'createQuickButton', 'createScrim', 'createRow']);
   });
 });

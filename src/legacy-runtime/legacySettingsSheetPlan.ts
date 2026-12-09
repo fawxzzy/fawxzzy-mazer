@@ -22,7 +22,7 @@
  * is reached from Menu > Settings, is titled 'Settings', has no Quit row and
  * shows only the Settings group (Reduce Motion, Haptics, the floating-anchor
  * toggle), always open. MAZER-UI-096: the main menu's dropdown got the same
- * Guide and Sound rows (one row model, legacyMenuRows.ts), so the main-menu
+ * Guide and Sound actions (one row model, legacyMenuRows.ts; header icon buttons since 2026-12-09), so the main-menu
  * sheet lost How to play and Sound too: both sheets show the same three
  * settings. MAZER-UI-100 then moved the main menu's Account section (Reset
  * progress, Sign out) to the account page, so the sheets differ only in their
@@ -285,7 +285,7 @@ export const LEGACY_SETTINGS_DESCRIPTIONS = Object.freeze({
  * The Settings group. IDENTICAL object list in both contexts. Labels and
  * state words are today's shipping copy (createFeatureControlRows).
  * MAZER-UI-095/096: How to play and Sound are not here any more; both Menu
- * dropdowns show them as their own Guide and Sound rows (legacyMenuRows.ts).
+ * dropdowns offer them as the Guide and Sound icon buttons left of the open Menu toggle (legacyMenuRows.ts).
  */
 export const LEGACY_SETTINGS_GROUP_ROWS: readonly LegacySettingsSettingRowModel[] = Object.freeze([
   settingRow('reduce-motion', 'toggle', REDUCED_MOTION_SETTING_LABEL, REDUCED_MOTION_SETTING_NOTE, {
@@ -313,7 +313,7 @@ export const LEGACY_SETTINGS_GROUP_ROWS: readonly LegacySettingsSettingRowModel[
   })
 ]);
 
-/** MAZER-UI-095/096: the rows that left both Settings sheets for the Menu dropdowns (Guide and Sound rows there). */
+/** MAZER-UI-095/096: the rows that left both Settings sheets for the Menu dropdowns (the Guide and Sound icon buttons there). */
 export const LEGACY_SETTINGS_MOVED_TO_MENU_ROW_IDS: readonly LegacySettingsRowId[] = Object.freeze(['how-to-play', 'sound']);
 /** The in-game sheet shows the same Settings group object as the main menu. */
 export const LEGACY_PAUSE_SETTINGS_GROUP_ROWS: readonly LegacySettingsSettingRowModel[] = LEGACY_SETTINGS_GROUP_ROWS;

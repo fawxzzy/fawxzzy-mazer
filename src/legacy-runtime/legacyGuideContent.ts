@@ -263,7 +263,7 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
       status: 'shared-with-board'
     },
     id: 'menu',
-    text: 'Top right: Sound, Profile, Leaderboard, Guide, Settings (Dark mode) last.'
+    text: 'Top right: Guide and Sound icons, Profile, Leaderboard, Settings (Dark mode) last.'
   },
   {
     // MAZER-PWA-009: the main menu's "Update ready" notice row (legacyMenuRows.ts row id 'update') and the Menu button's
@@ -336,7 +336,7 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
  */
 export const LEGACY_GUIDE_HELP_MENU_ROW: LegacyGuideRow = Object.freeze({
   ...LEGACY_GUIDE_ROWS.find((row) => row.id === 'menu')!,
-  text: 'Top right: Sound, Profile, Leaderboard, Guide, Help, Settings (Dark mode) last.'
+  text: 'Top right: Guide and Sound icons, Profile, Leaderboard, Settings (Dark mode), Help.'
 });
 
 export const LEGACY_GUIDE_HELP_ROW: LegacyGuideRow = Object.freeze<LegacyGuideRow>({
