@@ -242,8 +242,13 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     return buttons;
   }
 
-  private progress(time: number): number {
-    return resolveLegacyMenuDropdownProgress(this.state, time, this.host.reducedMotion());
+  /**
+   * The dropdown animates on the host's clock (the scene's REAL clock), not on the frame `time` the scene hands the
+   * buttons: while the menu is open the scene freezes the game behind it (legacyMenuFreezeClock.ts) and that frame time
+   * holds, but the slide, fade, press flash and dot pulse must keep moving. State is written and read with host.now().
+   */
+  private progress(): number {
+    return resolveLegacyMenuDropdownProgress(this.state, this.host.now(), this.host.reducedMotion());
   }
 
   /** The X or a tap outside: the main menu animates shut; the in-game menu shuts at once and resumes. */
@@ -318,9 +323,9 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     });
     const updateFrame = (time: number): void => {
       this.host.tick?.(time);
-      const progress = this.progress(time);
+      const progress = this.progress();
       const open = progress > 0.4;
-      const pressed = active || time < pressedUntil;
+      const pressed = active || this.host.now() < pressedUntil;
       const key = `${progress.toFixed(3)}|${open}|${pressed}`;
       if (key !== drawnKey) {
         drawnKey = key;
@@ -423,11 +428,11 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
     const panelGraphics = scene.add.graphics().setDepth(MENU_DROPDOWN_PANEL_DEPTH);
     const label = scene.add.text(0, 0, '', { fontFamily: this.host.fontFamily, fontSize: '1px' }).setVisible(false);
     let drawnKey = '';
-    const updateFrame = (time: number): void => {
+    const updateFrame = (): void => {
       if (!this.state.open && background.input?.enabled) {
         background.disableInteractive();
       }
-      const progress = this.progress(time);
+      const progress = this.progress();
       const offset = resolveLegacyMenuDropdownSlideOffset(progress);
       const key = `${progress.toFixed(3)}|${offset}|${this.highlightIndex}`;
       if (key === drawnKey) {
@@ -437,7 +442,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       panelGraphics.clear();
       drawMenuDropdownPanel(panelGraphics, layout.panel, layout.rows.map((row) => row.rect), progress, offset, this.highlightIndex);
     };
-    updateFrame(this.host.now());
+    updateFrame();
     return {
       background,
       bounds: hitRect({ height, left: 0, top: 0, width }),
@@ -528,15 +533,15 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
       }
     });
     let drawnKey = '';
-    const updateFrame = (time: number): void => {
+    const updateFrame = (): void => {
       if (!this.state.open && background.input?.enabled) {
         background.disableInteractive();
       }
-      const progress = this.progress(time);
+      const progress = this.progress();
       const offset = resolveLegacyMenuDropdownSlideOffset(progress);
       const alpha = resolveLegacyMenuDropdownRowAlpha(progress, index, layout.rows.length) * (disabled ? LEGACY_MENU_DROPDOWN_DISABLED_ALPHA : 1);
       const lit = this.highlightIndex === index;
-      const dotAlpha = info ? resolveLegacyPresenceDotAlpha(true, time, this.host.reducedMotion()) : 1;
+      const dotAlpha = info ? resolveLegacyPresenceDotAlpha(true, this.host.now(), this.host.reducedMotion()) : 1;
       const key = `${alpha.toFixed(3)}|${offset}|${lit}|${dotAlpha.toFixed(2)}`;
       if (key === drawnKey) {
         return;
@@ -586,7 +591,7 @@ export class LegacyMenuDropdownController<TId extends string = LegacyMenuDropdow
         drawPresenceDot(dotGraphics, this.host.presenceDotColor ?? MENU_DROPDOWN_ACCENT, row.iconCenterX, row.centerY + offset, radius, alpha * dotAlpha, true);
       }
     };
-    updateFrame(this.host.now());
+    updateFrame();
     return {
       background,
       bounds: hitRect(rect),

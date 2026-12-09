@@ -195,6 +195,8 @@ import {
   installLegacyAudioUnlock,
   type LegacySoundEffectKind
 } from '../legacy-runtime/legacySoundEffects';
+import { passthroughMenuFreezeFrame, shouldFreezeForMenuDropdown, type LegacyMenuFreezeFrame } from '../legacy-runtime/legacyMenuFreezeClock';
+import { installLegacyMenuFreeze, type LegacyMenuFreezeHandle } from '../legacy-runtime/legacyMenuFreezeScene';
 import {
   INTRO_LASER_MS,
   INTRO_POP_MS,
@@ -1885,6 +1887,8 @@ export class MenuScene extends Phaser.Scene {
   // (legacyPlayMenu.ts rows), the pause surface showing (dropdown or the Settings sheet it opened), and the Reset
   // level two-tap arm (same rule as Quit, legacyQuitConfirm.ts).
   private playMenu!: LegacyMenuDropdownController<LegacyPlayMenuRowId>;
+  // Freeze while either dropdown is open (legacyMenuFreezeClock.ts): the world runs on a pausable sim clock.
+  private menuFreeze: LegacyMenuFreezeHandle | null = null;
   private playMenuView: LegacyPlayMenuView = 'menu';
   private playResetConfirmState: LegacyQuitConfirmState = IDLE_LEGACY_PLAY_RESET_CONFIRM_STATE;
   // Level Preview (dev/QA route ?previewLevel=N; see legacyLevelPreview.ts).
@@ -2671,6 +2675,10 @@ export class MenuScene extends Phaser.Scene {
     this.controllerHalo = new ControllerHaloView(this, () => resolveMazerCanvasResolution());
     this.menuDropdown = this.createLegacyMenuDropdown();
     this.playMenu = this.createLegacyPlayMenu();
+    this.menuFreeze = installLegacyMenuFreeze(this, () => shouldFreezeForMenuDropdown({
+      menuDropdownOpen: this.menuDropdown?.isOpen() === true,
+      playMenuOpen: this.playMenu?.isOpen() === true
+    }));
     // First-time cards: the host exists from the first frame, so a level that opens with a key offers its card at once.
     armLegacyFirstTimeHost(this);
     this.playerSpawnBurstGraphics = this.add.graphics();
@@ -3114,7 +3122,7 @@ export class MenuScene extends Phaser.Scene {
       this.uiEntrance.cancel();
       return;
     }
-    this.uiEntrance.update(this.time.now, [
+    this.uiEntrance.update(this.legacyUiNow(), [
       ...this.uiGraphics,
       ...this.uiButtons.map((button) => button.background),
       ...this.uiTexts.filter((text) => text.active && text.getData('hud') !== true)
@@ -3127,7 +3135,7 @@ export class MenuScene extends Phaser.Scene {
     if (this.uiTransitionSuppressed || !this.uiTransitionGhost) {
       return;
     }
-    this.uiTransitionGhost.begin(resolveUiTransitionPlan(kind, this.prefersLegacyReducedMotion()), this.time.now);
+    this.uiTransitionGhost.begin(resolveUiTransitionPlan(kind, this.prefersLegacyReducedMotion()), this.legacyUiNow());
   }
 
   private installLegacyQaDiagnosticsSurface(): void {
@@ -3491,6 +3499,9 @@ export class MenuScene extends Phaser.Scene {
   }
 
   public update(time: number, delta: number): void {
+    const freeze = this.stepMenuFreeze(time, delta);
+    time = freeze.simNow;
+    delta = freeze.simDelta;
     if (this.floatingAnchor?.active === true) {
       this.advanceLegacyFloatingAnchor(time);
     }
@@ -3569,10 +3580,10 @@ export class MenuScene extends Phaser.Scene {
     this.syncLegacyRatingPrompt(time);
     this.syncLegacyAuthOpeningTimeout(time);
     this.syncLegacyAuthGateLoadingScreen(time);
-    this.recordRuntimeFrame(delta);
+    this.recordRuntimeFrame(freeze.realDelta);
     this.updateHazardWorldClock(time);
     this.updateHazardMoments(time);
-    this.uiTransitionGhost?.update(time, delta);
+    this.uiTransitionGhost?.update(freeze.realNow, freeze.realDelta);
     if (this.overlay === 'auth') {
       // Auth owns the full screen. The level announcer sits above the normal
       // overlay depth, so freezing simulation alone can strand its current
@@ -3608,7 +3619,7 @@ export class MenuScene extends Phaser.Scene {
     }
 
     this.holdLegacyPlayMazeLifecycleDuringPause(time);
-    this.updateLegacyFlowFeedback(time);
+    this.updateLegacyFlowFeedback(freeze.realNow);
 
     const pendingReset = this.pendingResetRequest;
     if (pendingReset !== null && shouldConsumeLegacyResetRequest(pendingReset, time)) {
@@ -11523,6 +11534,17 @@ export class MenuScene extends Phaser.Scene {
   }
 
   // Per-frame flow feedback: reverts an expired "Tap again to quit" row.
+  // Freeze while a dropdown is open (legacyMenuFreezeClock.ts): the sim clock `time` holds, this real clock does not.
+  // Anything that must keep running behind an open menu (the dropdown itself, quit/reset confirm windows, the UI cover and
+  // entrance) reads and writes it, never `time`/`this.time.now`.
+  private legacyUiNow(): number {
+    return this.menuFreeze?.current()?.realNow ?? this.time.now;
+  }
+
+  private stepMenuFreeze(time: number, delta: number): LegacyMenuFreezeFrame {
+    return this.menuFreeze?.current() ?? passthroughMenuFreezeFrame(time, delta);
+  }
+
   private updateLegacyFlowFeedback(time: number): void {
     if (hasLegacyQuitConfirmExpired(this.quitConfirmState, time)) {
       this.quitConfirmState = IDLE_LEGACY_QUIT_CONFIRM_STATE;
@@ -12133,7 +12155,7 @@ export class MenuScene extends Phaser.Scene {
   private pressLegacyQuitToMenu(): void {
     const press = pressLegacyQuitConfirm(this.quitConfirmState, {
       movesMade: this.playCyclePath.length > 1,
-      nowMs: this.time.now
+      nowMs: this.legacyUiNow()
     });
     this.quitConfirmState = press.state;
     this.uiDirty = true;
@@ -14426,7 +14448,7 @@ export class MenuScene extends Phaser.Scene {
         drawMenuRowVectorIcon(graphics, id, centerX, centerY, size, alpha, { soundEnabled: this.settings.soundEnabled }, lit);
       },
       fontFamily: LEGACY_UI_FONT_FAMILY,
-      now: () => this.time.now,
+      now: () => this.legacyUiNow(),
       presenceDotColor: LEGACY_PRESENCE_CHIP_FILL,
       placeIcon: (image, id, centerX, centerY, size, alpha) => {
         const icon = this.resolveLegacyMenuRowIconTexture(id);
@@ -14498,7 +14520,7 @@ export class MenuScene extends Phaser.Scene {
       },
       keepOpenOnSelect: (id) => shouldLegacyPlayMenuStayOpen(id, {
         movesMade: this.playCyclePath.length > 1,
-        nowMs: this.time.now,
+        nowMs: this.legacyUiNow(),
         quitState: this.quitConfirmState,
         resetState: this.playResetConfirmState
       }),
@@ -14639,7 +14661,7 @@ export class MenuScene extends Phaser.Scene {
     if (!this.playMenu.isOpen()) {
       this.playMenu.open();
     }
-    const nowMs = this.time.now;
+    const nowMs = this.legacyUiNow();
     const buttons = this.playMenu.buildButtons({
       items: buildLegacyPlayMenuRows({
         quitArmed: isLegacyQuitConfirmArmed(this.quitConfirmState, nowMs),
@@ -14701,7 +14723,7 @@ export class MenuScene extends Phaser.Scene {
   private pressLegacyPlayResetLevel(): void {
     const press = pressLegacyQuitConfirm(this.playResetConfirmState, {
       movesMade: this.playCyclePath.length > 1,
-      nowMs: this.time.now
+      nowMs: this.legacyUiNow()
     });
     this.playResetConfirmState = press.state;
     this.uiDirty = true;
@@ -14909,7 +14931,7 @@ export class MenuScene extends Phaser.Scene {
     // MAZER-MOTION-002: snapshot the screen as it is (the canvas holds the last frame until the next render).
     if (kind !== previousOverlay) {
       this.beginUiTransition('overlay-open');
-      this.uiEntrance.begin(this.time.now, this.prefersLegacyReducedMotion());
+      this.uiEntrance.begin(this.legacyUiNow(), this.prefersLegacyReducedMotion());
     }
     this.playResetConfirmState = IDLE_LEGACY_PLAY_RESET_CONFIRM_STATE;
     if (kind === 'pause') {

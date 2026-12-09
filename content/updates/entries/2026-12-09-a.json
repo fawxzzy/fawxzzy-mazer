@@ -1,0 +1,9 @@
+{
+  "id": "2026-12-09-a",
+  "releasedOn": "2026-12-09",
+  "headline": "The menu now holds the game still",
+  "lines": [
+    "While the menu is open, everything behind it stops, and your run timer waits for you.",
+    "Close it and the game picks up right where it left off."
+  ]
+}

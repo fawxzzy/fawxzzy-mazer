@@ -49,7 +49,8 @@ describe('MenuScene uses the eased UI transition at three call sites', () => {
   });
 
   test('the cover is skipped under the frame budget, fed by the scene frame delta', () => {
-    expect(source).toContain('this.uiTransitionGhost?.update(time, delta);');
+    // The cover runs on the REAL clock/delta: the game behind an open dropdown is frozen (legacyMenuFreezeClock.ts).
+    expect(source).toContain('this.uiTransitionGhost?.update(freeze.realNow, freeze.realDelta);');
     const ghost = readFileSync(resolve(process.cwd(), 'src/render/uiTransitionGhost.ts'), 'utf8');
     expect(ghost).toContain('shouldSkipUiTransitionForFrameBudget(this.frameAverageMs)');
     expect(ghost).toContain('advanceUiTransitionFrameAverageMs(this.frameAverageMs, deltaMs)');
