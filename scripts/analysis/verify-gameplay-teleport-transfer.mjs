@@ -236,6 +236,8 @@ const installHarness = (page) => page.evaluate(({ BLOOM_OUTER_MIN_WIDTH_PX, POOF
     const stationsNow = scene.resolveLegacyEdgeStations();
     return {
       t,
+      // The REAL clock: scene.time.now holds while a dropdown is open (legacyMenuFreezeClock.ts), this one does not.
+      realT: scene.menuFreeze?.current()?.realNow ?? t,
       mode: scene.mode,
       overlay: scene.overlay,
       drawPhase: scene.menuStaticDrawLifecyclePhase,
@@ -404,7 +406,7 @@ const pressStartFromMenu = async (h) => {
   const started = await h.page.evaluate(() => {
     const scene = window.__MAZER_GAME__.scene.getScene('MenuScene');
     const result = window.__MAZER_QA__.startPlayMode();
-    return { accepted: result?.accepted === true, pressedAtMs: scene.time.now };
+    return { accepted: result?.accepted === true, pressedAtMs: scene.time.now, pressedAtRealMs: scene.menuFreeze?.current()?.realNow ?? scene.time.now };
   });
   return started;
 };
@@ -1434,8 +1436,8 @@ const main = async () => {
       check(
         'case 6c: the pause did not consume the intro -- input still unlocks at the full intro time (500 + revealMs), well over that after the Start press',
         unlock !== null && unlock.age >= introUnlockMs(post.frames[0]?.tiles ?? 0) && unlock.age < introUnlockMs(post.frames[0]?.tiles ?? 0) + (UNLOCK_TOLERANCE_MS * 2)
-          && (post.frames[unlock.index].t - started.pressedAtMs) >= introUnlockMs(post.frames[0]?.tiles ?? 0) + (50 * FRAME_MS),
-        JSON.stringify({ unlock, sincePress: post.frames[unlock?.index ?? 0]?.t - started.pressedAtMs })
+          && (post.frames[unlock.index].realT - started.pressedAtRealMs) >= introUnlockMs(post.frames[0]?.tiles ?? 0) + (50 * FRAME_MS),
+        JSON.stringify({ unlock, sincePress: post.frames[unlock?.index ?? 0]?.realT - started.pressedAtRealMs })
       );
       const a = analyzeBeams([...pre.frames, ...post.frames].filter((f) => f.introActive), stations, 'inward');
       check('case 6c: the pause lost no beam -- all 8 arrival beams still fired across pre- and post-resume frames', sameList(a.sceneIds, ALL_STATION_IDS) && sameList(a.geometryIds, ALL_STATION_IDS), JSON.stringify(a));
@@ -1455,6 +1457,9 @@ const main = async () => {
       await h.page.evaluate(() => {
         const scene = window.__MAZER_GAME__.scene.getScene('MenuScene');
         scene.holdLegacyPlayMazeLifecycleDuringPause = () => {};
+        // The dropdown freeze (legacyMenuFreezeClock.ts) holds the world on its own while the pause dropdown is open, so the
+        // control must switch it off too, or it would no longer show what the pause-hold alone prevents.
+        scene.playMenu.isOpen = () => false;
       });
       await pressStartFromMenu(h);
       const pre = await h.stepUntil('introAgeAtLeast', 250, 200);
