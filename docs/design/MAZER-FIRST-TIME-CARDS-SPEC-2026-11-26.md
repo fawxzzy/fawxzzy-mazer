@@ -324,7 +324,7 @@ Per card:
 
 | Card | Guide change | Test changes |
 |---|---|---|
-| wrap | Heading stays "Wrap" (D2). Text becomes the card body: "Open edges wrap: walk off one to come back on the far side.." (57 characters; the edge-stars sentence was dropped 2026-12-08 when the Guide icon became the board's dock). Hidden until met. | Drift `:271-272` regexes updated to the new text; inventory `:97` literal; 90-character cap still holds; flag-on grid case. |
+| wrap | Heading stays "Wrap" (D2). Text becomes the card body: "Open edges wrap: walk off one to come back on the far side." (57 characters; the edge-stars sentence was dropped 2026-12-08 when the Guide icon became the board's dock). Hidden until met. | Drift `:271-272` regexes updated to the new text; inventory `:97` literal; 90-character cap still holds; flag-on grid case. |
 | switch | Heading "Wrap gate" becomes "Switch" (D1). Text: "A Switch is the pale tile with two arrows. Walk onto it to open a hidden wrap." (78 characters). Hidden until met. | Drift `:298` matches the "two arrows" text; the test title at `:275` names "Switch"; inventory `:98` literal; flag-on grid case. |
 | locked gate | Heading was "Shard" (D3); renamed "Key" 2026-12-01 with the shard-to-key wording change. Text becomes the card body: "Take the keys in order. The star stays locked until you do." The row already shows only when met. | Hazard row text pin; the 16-row grid (`:529`) is unchanged in count. |
 | pulse gate | None. Row `hazard-gate` text is already the card body. | None. |

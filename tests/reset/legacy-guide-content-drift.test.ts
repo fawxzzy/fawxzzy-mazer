@@ -45,6 +45,7 @@ import {
 import * as boardTileBake from '../../src/render/boardTileBake';
 import * as edgeMarkers from '../../src/render/edgeMarkers';
 import * as chipTileGraphics from '../../src/render/chipTileGraphics';
+import * as boardTileStyleModule from '../../src/render/boardTileStyle';
 import * as menuDropdownArt from '../../src/render/menuDropdownArt';
 import { LEGACY_MENU_DROPDOWN_ITEMS } from '../../src/legacy-runtime/legacyMenuDropdown';
 import { LEGACY_MENU_ROW_LABELS, buildLegacyMenuRows, resolveLegacyMenuRowIds } from '../../src/legacy-runtime/legacyMenuRows';
@@ -76,6 +77,7 @@ const sceneMethod = (signature: string): string => {
 const exportsOf = (module: string): Record<string, unknown> | null => {
   if (module === 'src/render/boardTileBake.ts') return boardTileBake as Record<string, unknown>;
   if (module === 'src/render/chipTileGraphics.ts') return chipTileGraphics as Record<string, unknown>;
+  if (module === 'src/render/boardTileStyle.ts') return boardTileStyleModule as Record<string, unknown>;
   if (module === 'src/render/edgeMarkers.ts') return edgeMarkers as Record<string, unknown>;
   if (module === 'src/render/sparkPlayerSkin.ts') return sparkPlayerSkin as Record<string, unknown>;
   if (module === 'src/render/menuDropdownArt.ts') return menuDropdownArt as Record<string, unknown>;
@@ -664,12 +666,12 @@ describe('guide glossary copy (Guide option C, 2026-11-23)', () => {
     expect(play.length).toBeLessThanOrEqual(90);
   });
 
-  test('the glossary grid is four tiles across: 14 rows fill 4 lines, all 17 (hazards on) fill 5', async () => {
+  test(`the glossary grid is four tiles across: ${LEGACY_GUIDE_ROWS.length} rows fill ${Math.ceil(LEGACY_GUIDE_ROWS.length / 4)} lines, all ${LEGACY_GUIDE_ROWS.length + LEGACY_GUIDE_HAZARD_ROWS.length} (hazards on) fill ${Math.ceil((LEGACY_GUIDE_ROWS.length + LEGACY_GUIDE_HAZARD_ROWS.length) / 4)}`, async () => {
     const painter = await import('../../src/legacy-runtime/legacyGuideGlossaryPainter');
     expect(painter.GUIDE_GLOSSARY_COLUMNS).toBe(4);
     const line = painter.GUIDE_GLOSSARY_TILE_HEIGHT + painter.GUIDE_GLOSSARY_TILE_GAP;
-    expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(4 * line);
-    expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length + LEGACY_GUIDE_HAZARD_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(5 * line);
+    expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(Math.ceil(LEGACY_GUIDE_ROWS.length / 4) * line);
+    expect(painter.resolveGuideGlossaryGridHeight(LEGACY_GUIDE_ROWS.length + LEGACY_GUIDE_HAZARD_ROWS.length) + painter.GUIDE_GLOSSARY_TILE_GAP).toBe(Math.ceil((LEGACY_GUIDE_ROWS.length + LEGACY_GUIDE_HAZARD_ROWS.length) / 4) * line);
   });
 });
 
