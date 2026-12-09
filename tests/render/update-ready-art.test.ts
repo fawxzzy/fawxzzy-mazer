@@ -221,7 +221,7 @@ describe('main-menu dropdown controller with the update row and badge', () => {
     const buttons = build(true);
     const rows = buttons.slice(2);
     expect(rows.map((row) => row.semanticAction)).toEqual([
-      'Update ready', 'Sound', 'Account', 'Leaderboard', 'Guide', 'Help', 'Settings'
+      'Update ready', 'Account', 'Leaderboard', 'Settings', 'Help'
     ]);
     // The host never paints the notice row's icon (it paints its own gold refresh glyph).
     expect((host.drawIcon as ReturnType<typeof vi.fn>).mock.calls.some((call) => call[1] === 'update')).toBe(false);

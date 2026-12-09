@@ -4,17 +4,19 @@
  *
  * The main menu and a played game open the same dropdown (legacyMenuDropdown.ts geometry, menuDropdownButtons.ts
  * wiring) with the same row words, the same order for the rows they share, the same Sound toggle and the same width.
- * Each screen adds its own rows to the shared three. ORDER (Zac 2026-12-03, "by most likely to be tapped ... settings on
- * the bottom and profile on top", picked separately for each screen: main D, in-game pause D):
+ * Sound and Guide are NOT rows any more (Zac 2026-12-09, header icon buttons): while the dropdown is open the Guide "?" and
+ * the Sound speaker sit as two chips left of the toggle (legacyMenuQuickButtons.ts), and tapping one runs the same pick a
+ * row did (Sound flips in place, Guide opens the Guide). They keep their ids, labels and semantic actions here. ORDER of the
+ * rows (Zac 2026-12-03 "by most likely to be tapped", revised 2026-12-09: Settings and Help below a hairline divider):
  *
- *   main menu   Sound, Profile, Leaderboard, Guide, (Help), Settings   (no pause: its X just closes)
- *   in a game   Sound, Reset level, Main menu, Guide, (Help), Settings (the dropdown IS the pause: its X is Resume)
+ *   main menu   (Mail), Profile, Leaderboard | Settings, (Help)    (no pause: its X just closes)
+ *   in a game   Reset level, Main menu | Settings, (Help)          (the dropdown IS the pause: its X is Resume)
  *
- * shared rows: Sound (tap toggle, On / Off on the row), Guide (out of Settings), Settings (the trimmed Settings sheet).
+ * Settings is the trimmed Settings sheet. The hairline sits above Settings (`LEGACY_MENU_DIVIDER_BEFORE_ROW_ID`).
  *
- * Help (MAZER-ONB-001 family, Zac's placement pick A, 2026-11-26): while the Help flag is on (legacyHelpFlag.ts,
- * `?lab=help`, build default on in browsers) BOTH screens show a Help row right after Guide. It is kept out of the const lists
- * below on purpose, so with the flag off every list, label set and order is exactly as before.
+ * Help (MAZER-ONB-001 family): while the Help flag is on (legacyHelpFlag.ts, `?lab=help`, build default on in browsers)
+ * BOTH screens show a Help row directly below Settings (Zac 2026-12-09; it used to follow Guide). It is kept out of the
+ * const lists below on purpose, so with the flag off every list, label set and order is exactly as before.
  *
  * Online count (Zac 2026-12-08, picks 1B + 2B): NOT a Menu row any more. The one "<n> online" counter moved to the
  * Leaderboard sheet's header (legacyLeaderboardOnlineCounter.ts, render/leaderboardSheetHeaderView.ts); neither
@@ -28,22 +30,27 @@
  * Play-only rules (reset availability, two-tap arming, back steps) live in legacyPlayMenu.ts.
  */
 import type { LegacyMenuDropdownItem } from './legacyMenuDropdown';
+import { LEGACY_MENU_QUICK_IDS, type LegacyMenuQuickId } from './legacyMenuQuickButtons';
 import { LEGACY_QUIT_CONFIRM_ARMED_LABEL } from './legacyQuitConfirm';
 
 export type LegacyMenuScreen = 'main' | 'play';
 
-/** Rows both screens show (in the screens' own orders below). */
+/** Actions both screens offer: the two header icon buttons plus the Settings row. */
 export const LEGACY_SHARED_MENU_ROW_IDS = ['sound', 'guide', 'settings'] as const;
+/** The header icon buttons (left to right, the last sits next to the toggle). Ordinary row ids, but never listed as rows. */
+export { LEGACY_MENU_QUICK_IDS, type LegacyMenuQuickId };
+/** The hairline divider sits directly above this row: it separates the screen's own rows from Settings and Help. */
+export const LEGACY_MENU_DIVIDER_BEFORE_ROW_ID = 'settings' as const;
 /**
  * No Feedback row on either screen (Zac, 2026-11-25): Feedback is a rating that offers itself on main-menu entry from
  * level 50 (legacyRatingPrompt.ts), not a menu destination.
  *
  * Orders are literal on purpose (Zac 2026-12-03): most-tapped first, Settings last.
  */
-export const LEGACY_MAIN_MENU_ROW_IDS = ['sound', 'profile', 'leaderboard', 'guide', 'settings'] as const;
-export const LEGACY_PLAY_MENU_ROW_IDS = ['sound', 'reset-level', 'main-menu', 'guide', 'settings'] as const;
+export const LEGACY_MAIN_MENU_ROW_IDS = ['profile', 'leaderboard', 'settings'] as const;
+export const LEGACY_PLAY_MENU_ROW_IDS = ['reset-level', 'main-menu', 'settings'] as const;
 
-/** The Help row (both screens, right after Guide) while the Help flag is on. */
+/** The Help row (both screens, directly below Settings) while the Help flag is on. */
 export const LEGACY_HELP_MENU_ROW_ID = 'help' as const;
 export type LegacyHelpMenuRowId = typeof LEGACY_HELP_MENU_ROW_ID;
 
@@ -57,10 +64,11 @@ export type LegacyMailMenuRowId = typeof LEGACY_MAIL_MENU_ROW_ID;
 
 export type LegacyMainMenuRowId =
   | (typeof LEGACY_MAIN_MENU_ROW_IDS)[number]
+  | LegacyMenuQuickId
   | LegacyHelpMenuRowId
   | LegacyUpdateMenuRowId
   | LegacyMailMenuRowId;
-export type LegacyPlayMenuRowId = (typeof LEGACY_PLAY_MENU_ROW_IDS)[number] | LegacyHelpMenuRowId;
+export type LegacyPlayMenuRowId = (typeof LEGACY_PLAY_MENU_ROW_IDS)[number] | LegacyMenuQuickId | LegacyHelpMenuRowId;
 export type LegacyMenuRowId = LegacyMainMenuRowId | LegacyPlayMenuRowId;
 
 export const LEGACY_MENU_ROW_LABELS: Readonly<Record<LegacyMenuRowId, string>> = Object.freeze({
@@ -103,10 +111,11 @@ export const LEGACY_MENU_RESET_ARMED_LABEL = 'Tap again to reset';
 export const LEGACY_MENU_ROW_PANEL_WIDTH_PX = 216;
 
 export interface LegacyMenuRowsState {
+  /** Kept for every caller's shape; the Sound chip (not a row) shows it. */
   readonly soundEnabled: boolean;
   /** Main menu: Profile is dropped while the account service is unavailable. Default true. */
   readonly profileAvailable?: boolean;
-  /** Both screens: the Help row right after Guide (the Help flag, legacyHelpFlag.ts). Default false. */
+  /** Both screens: the Help row directly below Settings (the Help flag, legacyHelpFlag.ts). Default false. */
   readonly helpAvailable?: boolean;
   /** In a game: Reset level is drawn dim and ignores taps when false. Default true. */
   readonly resetAvailable?: boolean;
@@ -127,9 +136,8 @@ export function resolveLegacyMenuRowIds(
 ): readonly LegacyMenuRowId[] {
   const ids: readonly LegacyMenuRowId[] = screen === 'play' ? LEGACY_PLAY_MENU_ROW_IDS : LEGACY_MAIN_MENU_ROW_IDS;
   const shown = ids.filter((id) => id !== 'profile' || screen === 'play' || state.profileAvailable !== false);
-  const withHelp = state.helpAvailable !== true
-    ? shown
-    : shown.flatMap((id): LegacyMenuRowId[] => (id === 'guide' ? [id, LEGACY_HELP_MENU_ROW_ID] : [id]));
+  // Help sits directly below Settings, the last row.
+  const withHelp = state.helpAvailable !== true ? shown : [...shown, LEGACY_HELP_MENU_ROW_ID];
   // MAZER-MSG-003: the Mail row leads the shared rows (Update ready, when shown, still sits above it). Main menu only.
   const withMail = screen === 'main' && state.mailRow ? [LEGACY_MAIL_MENU_ROW_ID as LegacyMenuRowId, ...withHelp] : withHelp;
   // The update notice: main menu only, always first, only while a new version is waiting.
@@ -138,11 +146,10 @@ export function resolveLegacyMenuRowIds(
 
 const buildRow = <TId extends LegacyMenuRowId>(id: TId, state: LegacyMenuRowsState): LegacyMenuDropdownItem<TId> => {
   let label = LEGACY_MENU_ROW_LABELS[id];
-  let stateText: string | null = null;
+  const stateText: string | null = null;
   let disabled = false;
-  if (id === 'sound') {
-    stateText = state.soundEnabled ? LEGACY_MENU_SOUND_ON_LABEL : LEGACY_MENU_SOUND_OFF_LABEL;
-  } else if (id === 'reset-level') {
+  // Sound is a header chip now, never a row: its On / Off lives in the chip's name (menuQuickButtonInput.ts), not a state column.
+  if (id === 'reset-level') {
     const available = state.resetAvailable !== false;
     disabled = !available;
     if (state.resetArmed === true && available) {

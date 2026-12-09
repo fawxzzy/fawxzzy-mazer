@@ -78,24 +78,24 @@ describe('help flag', () => {
   });
 });
 
-describe('help rows in both Menus (placement A: right after Guide)', () => {
+describe('help rows in both Menus (Zac 2026-12-09: directly below Settings, the last row)', () => {
   it('flag off: both Menus are exactly as before', () => {
     expect(resolveLegacyMenuRowIds('main')).toEqual([...LEGACY_MAIN_MENU_ROW_IDS]);
     expect(resolveLegacyMenuRowIds('play')).toEqual([...LEGACY_PLAY_MENU_ROW_IDS]);
-    expect(buildLegacyMenuRows('main', { soundEnabled: true }).map((row) => row.id)).toEqual(['sound', 'profile', 'leaderboard', 'guide', 'settings']);
+    expect(buildLegacyMenuRows('main', { soundEnabled: true }).map((row) => row.id)).toEqual(['profile', 'leaderboard', 'settings']);
     expect(buildLegacyPlayMenuRows({ quitArmed: false, resetArmed: false, resetAvailable: true, soundEnabled: true }).map((row) => row.id))
-      .toEqual(['sound', 'reset-level', 'main-menu', 'guide', 'settings']);
+      .toEqual(['reset-level', 'main-menu', 'settings']);
     expect(LEGACY_MAIN_MENU_ROW_IDS).not.toContain('help');
     expect(LEGACY_PLAY_MENU_ROW_IDS).not.toContain('help');
   });
 
-  it('flag on: Help follows Guide on the main menu and in a game', () => {
+  it('flag on: Help follows Settings (last row) on the main menu and in a game', () => {
     expect(buildLegacyMenuRows('main', { helpAvailable: true, soundEnabled: true }).map((row) => row.id))
-      .toEqual(['sound', 'profile', 'leaderboard', 'guide', 'help', 'settings']);
+      .toEqual(['profile', 'leaderboard', 'settings', 'help']);
     expect(buildLegacyPlayMenuRows({ helpAvailable: true, quitArmed: false, resetArmed: false, resetAvailable: true, soundEnabled: false }).map((row) => row.id))
-      .toEqual(['sound', 'reset-level', 'main-menu', 'guide', 'help', 'settings']);
+      .toEqual(['reset-level', 'main-menu', 'settings', 'help']);
     // Profile drops out while the account service is unavailable; Help stays.
-    expect(resolveLegacyMenuRowIds('main', { helpAvailable: true, profileAvailable: false })).toEqual(['sound', 'leaderboard', 'guide', 'help', 'settings']);
+    expect(resolveLegacyMenuRowIds('main', { helpAvailable: true, profileAvailable: false })).toEqual(['leaderboard', 'settings', 'help']);
   });
 
   it('the Help row reads "Help", is a plain destination (no toggle word) and wears the lifebuoy icon', () => {

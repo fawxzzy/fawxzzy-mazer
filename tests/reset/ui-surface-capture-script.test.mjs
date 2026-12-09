@@ -10,7 +10,7 @@ import {
   LEGACY_GUIDE_TITLE
 } from '../../src/legacy-runtime/legacyGuideContent';
 import { buildLegacySettingsSheetModel } from '../../src/legacy-runtime/legacySettingsSheetPlan';
-import { buildLegacyMenuRows } from '../../src/legacy-runtime/legacyMenuRows';
+import { LEGACY_MENU_QUICK_IDS, LEGACY_MENU_ROW_LABELS, buildLegacyMenuRows } from '../../src/legacy-runtime/legacyMenuRows';
 import {
   collectGuideTextContainmentIssues,
   collectMenuControlSpacingIssues,
@@ -1005,6 +1005,9 @@ describe('UI surface capture script contract', () => {
     expect([...source.match(/const PAUSE_MENU_EXPECTED_ROWS = Object\.freeze\(\[([^\]]*)\]\);/)[1].matchAll(/'([^']*)'/g)].map((entry) => entry[1])).toEqual(buildLegacyMenuRows('play', { soundEnabled: true }).map((row) => row.label));
     expect(source).toContain("const PAUSE_SETTINGS_EXPECTED_LABELS = Object.freeze([\n  'Reduce motion',\n  'Haptics'\n]);");
     expect(source).toContain('hasMenuRowButtons(surfaces.pause, PAUSE_MENU_EXPECTED_ROWS)');
+    // Guide and Sound are header chips now (Zac 2026-12-09): the capture checks them by their published names.
+    expect([...source.match(/const PAUSE_MENU_EXPECTED_QUICK = Object\.freeze\(\[([^\]]*)\]\);/)[1].matchAll(/'([^']*)'/g)].map((entry) => entry[1])).toEqual(LEGACY_MENU_QUICK_IDS.map((id) => LEGACY_MENU_ROW_LABELS[id]));
+    expect(source).toContain('hasMenuRowButtons(surfaces.pause, PAUSE_MENU_EXPECTED_QUICK)');
     expect(source).toContain("!hasLabels(surfaces.pause, ['GUIDE'])");
     expect(source).toContain('hasLabels(surfaces.pauseBottom, PAUSE_SETTINGS_EXPECTED_LABELS)');
     expect(source).toContain("getVisualButtonPoint(pause.diagnostics.visual, 'Settings')");
@@ -1138,11 +1141,10 @@ describe('capture label expectations stay tied to the Settings and Guide plan mo
     }
   });
 
-  test('the Guide entry label is the main-menu dropdown Guide row; the Settings sheet no longer opens the Guide', () => {
-    // MAZER-UI-096: Guide moved from the Settings sheet to the Menu dropdown.
-    const guideRow = buildLegacyMenuRows('main', { soundEnabled: true }).find((row) => row.id === 'guide');
-    expect(guideRow).toBeDefined();
-    expect(source).toContain(`const OPTIONS_GUIDE_OPEN_LABEL = '${guideRow.label}';`);
+  test('the Guide entry label is the Menu Guide chip; the Settings sheet no longer opens the Guide', () => {
+    // MAZER-UI-096: Guide moved from the Settings sheet to the Menu dropdown; Zac 2026-12-09 made it a header chip (same published name).
+    expect(LEGACY_MENU_QUICK_IDS).toContain('guide');
+    expect(source).toContain(`const OPTIONS_GUIDE_OPEN_LABEL = '${LEGACY_MENU_ROW_LABELS.guide}';`);
     const sheetGuideRows = buildLegacySettingsSheetModel('menu').sections
       .flatMap((section) => section.rows)
       .filter((row) => row.command?.type === 'OPEN_GUIDE');

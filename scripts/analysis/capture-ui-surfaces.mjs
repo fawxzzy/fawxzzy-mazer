@@ -1417,11 +1417,14 @@ export const resolveOptionsGuideRequiredLabels = (surface) => (
 // The rows are dropdown buttons (visual.buttons), not overlay text labels; the Settings row opens the trimmed
 // sheet, whose toggles are asserted after a real click.
 const PAUSE_MENU_EXPECTED_ROWS = Object.freeze([
-  'Sound',
   'Reset level',
   'Main menu',
-  'Guide',
   'Settings'
+]);
+// Zac 2026-12-09: Guide and Sound are icon chips in the header row (left of the X), published by their own names.
+const PAUSE_MENU_EXPECTED_QUICK = Object.freeze([
+  'Guide',
+  'Sound'
 ]);
 const waitForMenuRowLabels = async (page, rows, timeoutMs) => {
   const deadline = Date.now() + timeoutMs;
@@ -2489,6 +2492,7 @@ const buildSurfaceChecks = ({
     createCheck(
       'pause-text-labels',
       hasMenuRowButtons(surfaces.pause, PAUSE_MENU_EXPECTED_ROWS)
+        && hasMenuRowButtons(surfaces.pause, PAUSE_MENU_EXPECTED_QUICK)
         && !hasLabels(surfaces.pause, ['Game Toggles'])
         && !hasLabels(surfaces.pause, ['GUIDE'])
         && (!includeOverlayBottom || hasLabels(surfaces.pauseBottom, PAUSE_SETTINGS_EXPECTED_LABELS)),
@@ -3147,7 +3151,7 @@ export const runUiSurfaceCapture = async (options = {}) => {
     currentStep = '04-pause';
     await openPauseOverlayViaQa(page, timeoutMs);
     // The in-game Menu rows fade in one after another; capture once every row label is drawn (labelBounds set).
-    await waitForMenuRowLabels(page, PAUSE_MENU_EXPECTED_ROWS, timeoutMs);
+    await waitForMenuRowLabels(page, [...PAUSE_MENU_EXPECTED_ROWS, ...PAUSE_MENU_EXPECTED_QUICK], timeoutMs);
     const pause = await captureSurface({
       page,
       outputDir,
