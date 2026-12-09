@@ -25,6 +25,7 @@ import {
   clampBoardDevicePixelRatio,
   cssRgb,
   cssRgba,
+  planBoardDockSlices,
   resolveBoardTileStyle,
   resolveBoardTileStyleId,
   type BoardTileStyleId,
@@ -947,15 +948,9 @@ const paintChipDocks = (
   const { dock: spec } = style;
   const rim = style.rimWidth;
   for (const dock of layout.docks) {
-    let pos = 0;
-    let i = 0;
-    while (pos < dock.length - 2 && i < spec.sliceCount) {
-      const len = Math.min(spec.sliceLength, dock.length - pos);
-      if (len < 3) {
-        break;
-      }
-      const r = dockSliceRect(layout, dock, pos, len);
-      p.alpha(spec.alphas[i] ?? spec.alphas[spec.alphas.length - 1]!);
+    for (const slice of planBoardDockSlices(spec, dock.length)) {
+      const r = dockSliceRect(layout, dock, slice.offset, slice.length);
+      p.alpha(slice.alpha);
       p.fillStyle(cssRgb(m.rim));
       p.begin();
       p.uniformRoundedRect(r.x, r.y, r.w, r.h, spec.sliceRadius);
@@ -964,8 +959,6 @@ const paintChipDocks = (
       p.begin();
       p.uniformRoundedRect(r.x + rim, r.y + rim, r.w - 2 * rim, r.h - 2 * rim, Math.max(0, spec.sliceRadius - rim));
       p.fill();
-      pos += len + spec.gap;
-      i += 1;
     }
     p.alpha(1);
     const l = dockLintelRect(layout, dock, spec.lintel);
