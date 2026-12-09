@@ -2581,6 +2581,8 @@ const createFrameHarness = (overrides: Record<string, unknown> = {}) => {
     resolveLegacyPlayerSpawnBurstState: () => ({ active: false }),
     resolveLegacyPlayerTransferState: () => ({ active: false }),
     playerLocatorState: { needsRedraw: () => false },
+    // Freeze while a dropdown is open: the harness has no dropdown, so sim and real clocks are the same.
+    stepMenuFreeze: (time: number, delta: number) => ({ frozen: false, realDelta: delta, realNow: time, simDelta: delta, simNow: time }),
     ...overrides
   };
   const noops = [

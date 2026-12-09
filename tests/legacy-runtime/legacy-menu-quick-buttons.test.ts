@@ -99,7 +99,7 @@ describe('ghosted wordmark and Tap to Play: one resolver', () => {
   it('MenuScene drives the wordmark and Tap to Play from the same resolver (source pin, hooks stay tiny)', () => {
     const scene = readFileSync('src/scenes/MenuScene.ts', 'utf8').replace(/\r\n/g, '\n');
     expect(scene.match(/resolveLegacyMenuTitleDimAlpha\(/g)).toHaveLength(1);
-    expect(scene).toContain('this.titleGraphics.setAlpha(this.resolveLegacyMenuHeaderGhostAlpha(time));');
+    expect(scene).toContain('this.titleGraphics.setAlpha(this.resolveLegacyMenuHeaderGhostAlpha());');
     expect(scene).toContain('panel.setAlpha(ghost);');
     expect(scene).toContain('playLabelGlow.setAlpha(attention.glowAlpha * revealProgress * ghost);');
   });
