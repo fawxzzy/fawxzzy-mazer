@@ -1,0 +1,25 @@
+# Dependency + package manager artifacts
+node_modules/
+
+# Build outputs, coverage, test reports
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# Tool/runtime caches and transient state
+.playbook/
+.cache/
+.tmp/
+tmp/
+.vercel/
+
+# VCS internals
+.git/
+
+# Captures and generated visual artifacts (non-authoritative for architecture)
+artifacts/
+public/screenshots/
+public/splash/
+public/share/
