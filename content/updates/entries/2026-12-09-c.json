@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-09-c",
+  "releasedOn": "2026-12-09",
+  "headline": "Mazes grow more slowly",
+  "lines": [
+    "Mazes now stay smaller for longer and reach their biggest size at level 600.",
+    "On tablets and computers the biggest mazes are larger than before.",
+    "A level you had started will begin with a new maze."
+  ]
+}
