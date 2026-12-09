@@ -345,14 +345,15 @@ export class ShardSceneLayer {
         g.lineStyle(k.ringStrokeCss, tone, keyAlpha * k.ringAlpha);
         g.strokeCircle(p.x, p.y, tile * k.radiusOfTile);
       }
+      // The sonar belongs to the next key, so it waits for that key's own beam like the glow does (keyAlpha carries it).
       if (looks.has('sonar') && next) {
         const s = power.sonar;
         for (let ringIndex = 0; ringIndex < s.rings; ringIndex += 1) {
           const ring = resolveKeySonar(nowMs - (ringIndex * s.staggerMs), reducedMotion, s, s.holdAlpha);
           if (ring === null) continue;
           // A dark outline under the ring so it still reads where it crosses the light teal walls.
-          if (s.casingExtraCss > 0) drawShardGemOutline(g, p.x, p.y, halfHeight * ring.scale, halfWidth * ring.scale, s.strokeCss + s.casingExtraCss, COLOR['bg.canvas'], fade * ring.alpha * s.casingAlpha);
-          drawShardGemOutline(g, p.x, p.y, halfHeight * ring.scale, halfWidth * ring.scale, s.strokeCss, tone, fade * ring.alpha);
+          if (s.casingExtraCss > 0) drawShardGemOutline(g, p.x, p.y, halfHeight * ring.scale, halfWidth * ring.scale, s.strokeCss + s.casingExtraCss, COLOR['bg.canvas'], keyAlpha * ring.alpha * s.casingAlpha);
+          drawShardGemOutline(g, p.x, p.y, halfHeight * ring.scale, halfWidth * ring.scale, s.strokeCss, tone, keyAlpha * ring.alpha);
         }
       }
     }

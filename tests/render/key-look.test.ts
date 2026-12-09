@@ -167,6 +167,18 @@ describe('drawKeyLooks paints the key silhouette, never a circle', () => {
     expect(afterFirst.filter((c) => c.op === 'strokePoints')).toHaveLength(steps);
   });
 
+  test('the sonar of the next key waits for its own beam (mazeIconReveal.ts): no ring over an empty cell', () => {
+    const live = { nowMs: 400, reducedMotion: false, count: 2 };
+    expect(paint(set('sonar'), live).filter((c) => c.op === 'strokePoints')).toHaveLength(1);
+    // The next key (x 0) is still hidden; a later key being visible must not make the ring show.
+    expect(paint(set('sonar'), { ...live, iconAlpha: (x) => (x === 0 ? 0 : 1) })).toEqual([]);
+    expect(paint(set('sonar'), { ...live, iconAlpha: () => 0 })).toEqual([]);
+    // Visible next key: the ring is back and no dimmer than without the registry.
+    const shown = paint(set('sonar'), { ...live, iconAlpha: (x) => (x === 0 ? 1 : 0) });
+    expect(shown.filter((c) => c.op === 'strokePoints')).toHaveLength(1);
+    expect(shown.filter((c) => c.op === 'lineStyle').map((c) => c.args[2])).toEqual(paint(set('sonar'), live).filter((c) => c.op === 'lineStyle').map((c) => c.args[2]));
+  });
+
   test('each key glows only once its own beam has landed (mazeIconReveal.ts): a hidden key paints nothing', () => {
     const steps = KEY_LOOK.glow.widthsCss.length;
     const centreX = (calls: Call[]): number[] => calls.filter((c) => c.op === 'strokePoints').map((c) => (c.args[0] as { x: number }[])[0]!.x);
