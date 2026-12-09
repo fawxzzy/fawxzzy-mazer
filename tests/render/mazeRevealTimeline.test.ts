@@ -619,7 +619,11 @@ describe('driver and scene wiring', () => {
 
   test('MenuScene calls the driver through thin hooks: one update, the board reveal and the marker alpha', () => {
     const scene = readFileSync(resolve(process.cwd(), 'src/scenes/MenuScene.ts'), 'utf8').replace(/\r\n?/g, '\n');
-    expect(scene).toContain('this.mazeReveal.update(this.resolveLegacyMazeRevealClock(time))');
+    // One clock object per frame, shared by the soft-reveal driver and the icon reveal registry.
+    expect(scene).toContain('const revealClock = this.resolveLegacyMazeRevealClock(time);');
+    expect(scene).toContain('this.mazeReveal.update(revealClock)');
+    expect(scene).toContain('this.iconReveal.tick(revealClock, time, this.iconRevealSupply)');
+    expect(scene.match(/resolveLegacyMazeRevealClock\(time\)/g)?.length).toBeLessThanOrEqual(2);
     expect(scene).toContain('this.mazeReveal.resolveBoardReveal(');
     expect(scene).toContain('resolveMazeMarkerAlpha(this.resolveLegacyMazeRevealClock(time))');
     // The edge diamond / beam art and timelines are another lane: nothing of theirs is touched here.

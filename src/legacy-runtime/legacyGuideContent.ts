@@ -203,7 +203,7 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
       status: 'shared-with-board'
     },
     id: 'bleed-gate',
-    text: 'A Switch is the pale tile with a dashed ring. Walk onto it to open a hidden wrap.'
+    text: 'A Switch is the pale tile with two arrows. Walk onto it to open a hidden wrap.'
   },
   {
     // The locked gate: the twin-star end tile under a padlock until every key is taken. The icon is the board's own dimmed

@@ -78,7 +78,7 @@ allows one of its eight new bases to miss the window (the generator walks on to 
 
 ## Bleed gates (L10, Gate D "Pulse ring")
 
-Some wrapped levels hide one bleed-off path behind a gate tile: a dashed ring with two chevrons along the
+Some wrapped levels hide one bleed-off path behind a gate tile: a pale plate with two chevrons along the
 path's axis. Its two border openings are wall (drawn and navigated) until the player passes over the gate;
 the ring then lights (0.6 s), and the path draws in on the pulse (1.6 s; instant under Reduce Motion).
 

@@ -37,7 +37,7 @@ Amendment 2026-12-01 (owner: "still not seeing any guides tutorials or cards"): 
 | Zac's word | Code name | What the player sees | Guide row today |
 |---|---|---|---|
 | Gated tiles | wrap corridors / bleed-off paths (`legacyBleedPaths.ts`, `wrapStats`) | open edges you walk off and come back on the far side | `wrap`, heading "Wrap" |
-| **Switch** (D1) | bleed gate (`legacyBleedGates.ts`, Gate D "Pulse ring") | pale tile with a dashed ring; stepping on it opens a hidden wrap | `bleed-gate`, heading "Wrap gate" today, "Switch" after slice 3 |
+| **Switch** (D1) | bleed gate (`legacyBleedGates.ts`, Gate D "Pulse ring") | pale tile with two arrows (the dashed ring was removed 2026-12-08); stepping on it opens a hidden wrap | `bleed-gate`, heading "Wrap gate" today, "Switch" after slice 3 |
 | Locked gates | shards (`src/mazer-core/hazards/shards.ts`) | end star stays locked until the shards are taken in order | `hazard-shard`, heading "Shard" (hazard layer only) |
 | Pulse Gate | hazard `pulseGate` | a gate that opens and shuts on a beat | `hazard-gate`, heading "Pulse Gate" (hazard layer only) |
 
@@ -129,14 +129,14 @@ Script: the scratchpad `cadence.mjs` (not committed). It copies the F1 hash and 
 - F23 [read] No other in-play teaching exists for levels 2..10. Wraps start at 10 (F3) and are taught by the Guide only.
 - F24 [read] Guide "How to play" has 12 rows: goal, start, you, move, trail, wrap, bleed-gate, levels, online, menu, menu-play, sound (`src/legacy-runtime/legacyGuideContent.ts:102-272`).
   - Wrap reads "Some mazes wrap around open edges. Edge stars fill with your colour as beams hit." (`:184-185`).
-  - Switch reads "Later mazes hide a wrap behind a pale tile with a dashed ring. Walk onto it to open it." (`:199-200`).
+  - Switch reads "Later mazes hide a wrap behind a pale tile with two arrows. Walk onto it to open it. (Before 2026-12-08: "with a dashed ring".)" (`:199-200`).
   - Both rows show from level 1, before the player has met either.
   - Hazard rows show only when the layer is on AND the kind has been met (`:307-336`; `legacyHazardOnboarding.ts:179-190`).
   - The pending rows were `first-run-coach` (an owner decision) and `auto-pause` (`legacyGuideContent.ts:347-363`). Slice 9 (2026-11-27) resolved `first-run-coach`; only `auto-pause` remains.
 - F25 [read] Copy mismatch: the Goal row says "Reach the spinning twin stars" (`legacyGuideContent.ts:115`); the level-1 hint says "Reach the star".
 - F26 [read] What the drift test pins (`tests/reset/legacy-guide-content-drift.test.ts`):
   - the row id order (`:72`) and the pending ids (`:122`);
-  - the wrap text, by regex (`:271-272`), and the Switch text, by `/dashed ring/` (`:298`);
+  - the wrap text, by regex (`:271-272`), and the Switch text, by a regex on "two arrows" (was `/dashed ring/` before 2026-12-08);
   - every row 90 characters or fewer (`:510-513`);
   - the glossary grid: 12 rows fill 3 lines, all 16 fill 4 (`:529`).
   - The Switch row's own test is titled "Wrap gate (MAZER-L10)" (`:275`).
@@ -214,7 +214,7 @@ The four live cards, plus the existing level-1 hint, kept as is:
 |---|---|---|---|---|---|---|
 | `mechanic.locked-gate` | Locked gate (keys) | 1 (mandatory) | a level that opens with a locked star and keys still to take (2026-12-01), OR the first key pickup, OR the first step onto the locked star, whichever comes first | "New" / "Take the keys in order. The star stays locked until you do." / "Got it" | the next untaken shard / "Take this next" | `hazard-shard` |
 | `mechanic.pulse-gate` | Pulse Gate | 2 (on route) | the first move into a cell next to a Pulse Gate (before the gate can block or hit) | "New" / "Gates open and shut on a beat. Wait for the gap, then go through." / "Got it" | that gate / "Wait for the gap" | `hazard-gate` |
-| `mechanic.switch` | Switch (pulse-ring tile) | 3 (optional) | the first step onto a Switch (the gate goes from unlit to triggered, F18) | "New" / "A Switch is the pale tile with a dashed ring. Walk onto it to open a hidden wrap." / "Got it" | the border cell the Switch just opened (`resolveLegacyBleedGateBorderCells`, nearest by walking distance) / "Open edge" | `bleed-gate` |
+| `mechanic.switch` | Switch (pulse-ring tile) | 3 (optional) | the first step onto a Switch (the gate goes from unlit to triggered, F18) | "New" / "A Switch is the pale tile with two arrows. Walk onto it to open a hidden wrap." / "Got it" | the border cell the Switch just opened (`resolveLegacyBleedGateBorderCells`, nearest by walking distance) / "Open edge" | `bleed-gate` |
 | `mechanic.wrap` | Gated tiles (wrap) | 4 (optional) | the first wrap step (walking off an open edge and coming back on the far side, F17) | "New" / "Open edges wrap: walk off one to come back on the far side." / "Got it" | none (the player has just gone through) | `wrap` |
 | `level-1.controls` (existing) | Controls | 0 | level 1 | unchanged (F22) | none | `move` |
 
@@ -325,7 +325,7 @@ Per card:
 | Card | Guide change | Test changes |
 |---|---|---|
 | wrap | Heading stays "Wrap" (D2). Text becomes the card body: "Open edges wrap: walk off one to come back on the far side." (57 characters; the edge-stars sentence was dropped 2026-12-08 when the Guide icon became the board's dock). Hidden until met. | Drift `:271-272` regexes updated to the new text; inventory `:97` literal; 90-character cap still holds; flag-on grid case. |
-| switch | Heading "Wrap gate" becomes "Switch" (D1). Text: "A Switch is the pale tile with a dashed ring. Walk onto it to open a hidden wrap." (81 characters). Hidden until met. | Drift `:298` `/dashed ring/` still matches; the test title at `:275` names "Switch"; inventory `:98` literal; flag-on grid case. |
+| switch | Heading "Wrap gate" becomes "Switch" (D1). Text: "A Switch is the pale tile with two arrows. Walk onto it to open a hidden wrap." (78 characters). Hidden until met. | Drift `:298` matches the "two arrows" text; the test title at `:275` names "Switch"; inventory `:98` literal; flag-on grid case. |
 | locked gate | Heading was "Shard" (D3); renamed "Key" 2026-12-01 with the shard-to-key wording change. Text becomes the card body: "Take the keys in order. The star stays locked until you do." The row already shows only when met. | Hazard row text pin; the 16-row grid (`:529`) is unchanged in count. |
 | pulse gate | None. Row `hazard-gate` text is already the card body. | None. |
 | level-1 (section 8) | Resolving `first-run-coach` moves it out of `LEGACY_GUIDE_PENDING_ROWS`; the goal-line fix changes the hint. | Drift `:122` pending ids; `:72` row order if a row is added; inventory `:106` literal. |

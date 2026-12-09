@@ -234,19 +234,19 @@ describe('gated wrap pricing', () => {
 });
 
 describe('Pulse ring draw plan', () => {
-  test('asleep: dull, still, no pulse; lit: bright, spinning, two pulse rings; reduced motion: lit but still', () => {
+  test('asleep: dull, still, no pulse; lit: bright, sliding arrows, two pulse rings; reduced motion: lit but still; no dashed ring', () => {
     const asleep = resolveBleedGateDrawPlan({ axis: 'horizontal', centerX: 50, centerY: 60, tileSize: 39, activation: 0, timeSec: 3 });
     expect(asleep.color).toBe(BLEED_GATE_DULL);
     expect(asleep.pulseRings).toEqual([]);
-    expect(asleep.dashes.length).toBeGreaterThanOrEqual(4);
-    expect(asleep.dashes[0]!.start).toBe(0);
+    expect('dashes' in asleep).toBe(false);
+    expect(asleep.chevrons[1]!.points[1]!.x).toBeCloseTo(asleep.centerX + (8 * 1.1) + (4.6 * 1.1 / 2), 9);
     const lit = resolveBleedGateDrawPlan({ axis: 'horizontal', centerX: 50, centerY: 60, tileSize: 39, activation: 1, timeSec: 3 });
     expect(lit.color).toBe(BLEED_GATE_LIT);
     expect(lit.pulseRings).toHaveLength(2);
-    expect(lit.dashes[0]!.start).not.toBe(0);
+    expect(lit.chevrons[1]!.points[1]!.x).not.toBeCloseTo(asleep.chevrons[1]!.points[1]!.x, 6);
     const still = resolveBleedGateDrawPlan({ axis: 'horizontal', centerX: 50, centerY: 60, tileSize: 39, activation: 1, timeSec: 3, reducedMotion: true });
     expect(still.pulseRings).toEqual([]);
-    expect(still.dashes[0]!.start).toBe(0);
+    expect(still.chevrons[1]!.points[1]!.x).toBeCloseTo(asleep.chevrons[1]!.points[1]!.x, 9);
   });
 
   test('the chevrons point along the path axis', () => {
@@ -285,6 +285,37 @@ describe('Pulse ring draw plan', () => {
     drawLegacyBleedGateLayer(graphics, { ...input, nowMs: BLEED_GATE_ANIMATION_MS + 10 });
     expect(calls).not.toContain('fillRect');
     expect(drawLegacyBleedGateLayer(graphics, { ...input, maze: { ...run, bleedGates: [] } })).toBe(false);
+  });
+});
+
+describe('icon reveal: a Switch is drawn only once its own beam has landed', () => {
+  test('alphaAt scales each gate, and a gate at 0 is not drawn at all', () => {
+    const calls: string[] = [];
+    const alphas: number[] = [];
+    const graphics = new Proxy({}, {
+      get: (_target, key) => (...args: unknown[]) => {
+        calls.push(String(key));
+        if (key === 'lineStyle') {
+          alphas.push(args[2] as number);
+        }
+      }
+    }) as never;
+    const { maze } = gatedLadderMazes[0]!;
+    const second = { x: (maze.bleedGates![0]!.x + 3) % maze.width, y: maze.bleedGates![0]!.y, axis: maze.bleedGates![0]!.axis } as LegacyBleedGate;
+    const run = { ...maze, bleedGates: [maze.bleedGates![0]!, second] };
+    const input = { maze: run, mazeLeft: 0, mazeTop: 0, tileSize: 20, nowMs: 0, reducedMotion: true, fieldColor: 0 };
+    expect(drawLegacyBleedGateLayer(graphics, { ...input, alphaAt: () => 0 })).toBe(false);
+    expect(calls).toEqual([]);
+    drawLegacyBleedGateLayer(graphics, input);
+    const both = calls.length;
+    calls.length = 0;
+    expect(drawLegacyBleedGateLayer(graphics, { ...input, alphaAt: (x, y) => (x === second.x && y === second.y ? 0 : 1) })).toBe(true);
+    expect(calls.length).toBe(both / 2);
+    alphas.length = 0;
+    calls.length = 0;
+    drawLegacyBleedGateLayer(graphics, { ...input, alphaAt: () => 0.5 });
+    expect(alphas.length).toBeGreaterThan(0);
+    expect(alphas.every((alpha) => alpha <= 0.5 + 1e-9)).toBe(true);
   });
 });
 

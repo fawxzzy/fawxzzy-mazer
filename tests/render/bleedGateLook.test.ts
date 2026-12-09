@@ -81,8 +81,15 @@ const ringLog = (): string => {
 describe('the Pulse ring under the Lit cap look', () => {
   // The ring draw calls changed on purpose in MAZER-VIS-067 (radius 0.36 -> 0.34 of the tile, chevrons x1.1); this
   // fingerprint is the new baseline for a lit gate (no `lit` flag), so any later drift is caught.
-  test('ring draw calls match the Lit cap baseline (re-baselined for MAZER-VIS-067)', () => {
-    expect(fingerprint(ringLog())).toBe('0a637b3a3f972a');
+  test('draw calls match the arrows-and-pulse baseline (re-baselined 2026-12-08 when the dashed ring was removed)', () => {
+    expect(fingerprint(ringLog())).toBe('02e01cdb440f6d');
+  });
+
+  test('no dashed ring: a gate draws no arc at all, only the halo, pulse rings and the two chevrons', () => {
+    expect(ringLog()).not.toMatch(/(^|\n)arc\(/);
+    const { graphics, log } = recordCalls();
+    drawBleedGatePlan(graphics, resolveBleedGateDrawPlan({ axis: 'horizontal', centerX: 0, centerY: 0, tileSize: 39, activation: 0, timeSec: 0 }));
+    expect(log.filter((call) => call.startsWith('strokePath'))).toHaveLength(2);
   });
 
   test('ring radius is 0.34 of the tile; the chevrons are 10 % larger than before (8 px spread, 4.6 px size at a 39 px tile)', () => {

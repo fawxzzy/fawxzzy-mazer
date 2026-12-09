@@ -473,7 +473,8 @@ export class ShardPlayPresenter {
       accent: tone,
       nowMs: input.nowMs,
       reducedMotion: input.reducedMotion,
-      alpha: Math.min(1, layout.alpha),
+      // The coach points at the first key: it waits for that key's own beam (mazeIconReveal.ts).
+      alpha: Math.min(1, layout.alpha * (layout.iconAlpha ? layout.iconAlpha(this.run.shardX(0), this.run.shardY(0)) : 1)),
       toScreen: input.toScreen,
       minTop: this.noticeTop,
       viewWidth: input.viewWidth,

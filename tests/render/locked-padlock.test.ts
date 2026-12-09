@@ -158,6 +158,14 @@ describe('the board and the Guide icon paint the padlock; the old ring and ping 
     expect(look).not.toMatch(/resolveShardCageRotation|resolveShardInwardPing|drawShardCageRing|inwardPing/);
   });
 
+  test('the gems, the key looks and the padlock each multiply their own cell alpha (a key never shows on another icon\'s beam)', () => {
+    const layer = read('src/render/shardSceneLayer.ts');
+    expect(layer).toContain('const own = iconAlpha ? iconAlpha(source.shardX(index), source.shardY(index)) : 1;');
+    expect(layer).toContain('fade * own * (next ? 1 : SHARD_LOOK.gem.laterAlpha)');
+    expect(layer).toContain('alpha: fade * (iconAlpha ? iconAlpha(goal.x, goal.y) : 1) * visual.cageAlpha,');
+    expect(read('src/render/shardPlayPresenter.ts')).toContain('layout.iconAlpha(this.run.shardX(0), this.run.shardY(0))');
+  });
+
   test('the layer hands its lock layer to the scene so it sits above the end star', () => {
     expect(read('src/render/shardPlayPresenter.ts')).toMatch(/get boardTopObjects\(\)[^{]*\{\s*return \[this\.layer\.lockGraphics\]/);
     expect(read('src/scenes/MenuScene.ts')).toMatch(/this\.shards \? this\.shards\.boardTopObjects : \[\]/);

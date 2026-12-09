@@ -44,6 +44,11 @@ export interface BleedGateSceneLayerInput {
   reducedMotion: boolean;
   fieldColor: number;
   alpha?: number;
+  /**
+   * Per-gate multiplier on `alpha`, asked with the gate's cell: a Switch appears on ITS OWN beam's contact
+   * (mazeIconReveal.ts), so a second Switch is not drawn before its own beam lands. Absent: 1 for every gate.
+   */
+  alphaAt?: (x: number, y: number) => number;
   isVisible?: (point: { x: number; y: number }) => boolean;
   /**
    * MAZER-VIS-063: the bake's gate brackets (BoardTileLayer.bleedGateBrackets, keyed `x,y`, board-local css px)
@@ -71,9 +76,13 @@ export const drawLegacyBleedGateLayer = (graphics: BleedGateGraphics, input: Ble
     return false;
   }
   const { maze, mazeLeft, mazeTop, tileSize, nowMs, reducedMotion } = input;
-  const alpha = input.alpha ?? 1;
+  const baseAlpha = input.alpha ?? 1;
   let drew = false;
   for (const gate of gates) {
+    const alpha = baseAlpha * (input.alphaAt ? input.alphaAt(gate.x, gate.y) : 1);
+    if (alpha <= 0) {
+      continue;
+    }
     const state = resolveLegacyBleedGateAnimationState(readLegacyBleedGateTriggeredAtMs(maze, gate), nowMs, reducedMotion);
     const lit = readLegacyBleedGateTriggeredAtMs(maze, gate) !== null;
     if (lit && state.reveal < 1) {
