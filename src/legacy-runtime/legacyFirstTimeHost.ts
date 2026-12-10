@@ -842,6 +842,7 @@ const installSceneHost = (scene: Phaser.Scene): SceneHost | null => {
       },
       minTop: noticeTop,
       viewWidth: layout?.width ?? 0,
+      viewHeight: layout?.height ?? 0,
       icon: FIRST_TIME_CARD_ICON[draw.cardId],
       iconEnv: {
         boardTileStyle: DEFAULT_BOARD_TILE_STYLE,

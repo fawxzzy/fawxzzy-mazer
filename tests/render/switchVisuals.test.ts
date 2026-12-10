@@ -1,12 +1,15 @@
 // Zac's picks 2026-12-09 (production, no flag): Switch beams in the player colour (staggered when several light), the asleep
 // Switch's breathing halo and its guide line on a 6 s / 45 s schedule, the board-scaled find-me ping, and the pill-only edge
 // coach. Pure modules plus the scene layer, recorded through narrow Graphics fakes.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { syncLegacyBleedGatePassOver, type LegacyBleedGate } from '../../src/legacy-runtime/legacyBleedGateState';
 import { resolveFirstTimeCard, LEGACY_FIRST_TIME_CARDS } from '../../src/legacy-runtime/legacyFirstTimeCards';
 import {
   drawLegacyBleedGateLayer,
   hasLegacyBleedGateLayerMotion,
+  syncSwitchLayerFrameGate,
   type BleedGateLayerGraphics
 } from '../../src/render/bleedGateSceneLayer';
 import { PLAYER_LOCATOR, PlayerLocatorState, resolveScaledPingTravel } from '../../src/render/playerLocator';
@@ -27,9 +30,12 @@ import {
   SWITCH_ASLEEP_COLOR,
   SWITCH_GUIDE,
   drawSwitchAsleep,
+  isSwitchGuideHeld,
+  noteSwitchGuideHold,
   noteSwitchSeen,
   readSwitchSeenAtMs,
   resolveSwitchGuideEnvelope,
+  resolveSwitchGuideSinceSeenMs,
   resolveSwitchGuideStartMs,
   resolveSwitchHaloBreath,
   resolveSwitchHaloReachPx
@@ -157,8 +163,81 @@ describe('asleep Switch: breathing halo, guide line at 6 s then every 45 s', () 
     expect(resolveSwitchGuideEnvelope(SWITCH_GUIDE.firstDelayMs + 20000)).toBe(0);
     expect(resolveSwitchGuideStartMs(1)).toBe(51000);
     expect(resolveSwitchGuideEnvelope(resolveSwitchGuideStartMs(1) + 1000)).toBe(1);
-    expect(SWITCH_GUIDE.showMs).toBeGreaterThanOrEqual(2000);
-    expect(SWITCH_GUIDE.showMs).toBeLessThanOrEqual(2500);
+    // Zac's pick: 2 s in total, the fades inside it (review of #812, 2026-12-10; was 2200).
+    expect(SWITCH_GUIDE.showMs).toBe(2000);
+    expect(SWITCH_GUIDE.fadeInMs + SWITCH_GUIDE.fadeOutMs).toBeLessThan(SWITCH_GUIDE.showMs);
+    expect(resolveSwitchGuideEnvelope(SWITCH_GUIDE.firstDelayMs - 0.5)).toBe(0);
+    expect(resolveSwitchGuideEnvelope(SWITCH_GUIDE.firstDelayMs + 1)).toBeGreaterThan(0);
+    expect(resolveSwitchGuideEnvelope(SWITCH_GUIDE.firstDelayMs + 1999)).toBeGreaterThan(0);
+    expect(resolveSwitchGuideEnvelope(SWITCH_GUIDE.firstDelayMs + 2000)).toBe(0);
+  });
+
+  test('the guide clock holds behind overlays and during a key fly: no showing starts there and no slot is burned', () => {
+    const gates = [gate(4, 4, 'vertical', 2)];
+    noteSwitchSeen(gates, gates[0]!, 1000);
+    expect(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 3000)).toBe(2000);
+    // Paused at 3 s of play for 10 s: the clock stands at 2 s, so the 6 s showing does not come (or pass) while paused.
+    noteSwitchGuideHold(gates, 3000, true);
+    expect(isSwitchGuideHeld(gates)).toBe(true);
+    expect(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 8000)).toBe(2000);
+    expect(resolveSwitchGuideEnvelope(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 8000)!)).toBe(0);
+    noteSwitchGuideHold(gates, 13000, true); // still held: the start of the hold is kept
+    noteSwitchGuideHold(gates, 13000, false);
+    expect(isSwitchGuideHeld(gates)).toBe(false);
+    // Resumed: the showing comes after 4 more seconds of PLAY.
+    expect(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 17000 - 1)).toBe(SWITCH_GUIDE.firstDelayMs - 1);
+    expect(resolveSwitchGuideEnvelope(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 17000 + 1000)!)).toBe(1);
+    // A hold that starts mid-showing (a key fly) freezes it; the rest plays after the hold, not lost.
+    noteSwitchGuideHold(gates, 17500, true);
+    noteSwitchGuideHold(gates, 77500, false);
+    expect(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 77500)).toBe(SWITCH_GUIDE.firstDelayMs + 500);
+    expect(resolveSwitchGuideEnvelope(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 78000)!)).toBe(1);
+  });
+
+  test('held time before a Switch is first seen does not count against it; a running clock never allocates a hold', () => {
+    const gates = [gate(1, 1, 'horizontal', 3), gate(9, 9, 'vertical', 5)];
+    noteSwitchGuideHold(gates, 0, true);
+    noteSwitchGuideHold(gates, 5000, false);
+    noteSwitchSeen(gates, gates[0]!, 6000);
+    expect(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 7000)).toBe(1000);
+    // First seen DURING a hold: its clock starts when the hold ends.
+    noteSwitchGuideHold(gates, 8000, true);
+    noteSwitchSeen(gates, gates[1]!, 9000);
+    expect(resolveSwitchGuideSinceSeenMs(gates, gates[1]!, 12000)).toBe(0);
+    noteSwitchGuideHold(gates, 12000, false);
+    expect(resolveSwitchGuideSinceSeenMs(gates, gates[1]!, 13000)).toBe(1000);
+    expect(resolveSwitchGuideSinceSeenMs(gates, gates[0]!, 13000)).toBe(3000);
+    expect(resolveSwitchGuideSinceSeenMs([gate(2, 2, 'vertical', 1)], gate(2, 2, 'vertical', 1), 100)).toBeNull();
+    const fresh = [gate(3, 3, 'vertical', 1)];
+    noteSwitchGuideHold(fresh, 100, false);
+    expect(isSwitchGuideHeld(fresh)).toBe(false);
+  });
+
+  test('scene frame gate: no Switch motion repaint behind an overlay or a menu; the guide clock also holds during a key fly', () => {
+    const maze = mazeWith([gate(8, 10, 'horizontal', 20)]);
+    const free = { overlayOpen: false, menuOpen: false, keyFlying: false };
+    expect(syncSwitchLayerFrameGate(maze, 0, free)).toBe(true);
+    expect(isSwitchGuideHeld(maze.bleedGates)).toBe(false);
+    expect(syncSwitchLayerFrameGate(maze, 100, { ...free, overlayOpen: true })).toBe(false);
+    expect(isSwitchGuideHeld(maze.bleedGates)).toBe(true);
+    expect(syncSwitchLayerFrameGate(maze, 200, { ...free, menuOpen: true })).toBe(false);
+    expect(isSwitchGuideHeld(maze.bleedGates)).toBe(true);
+    expect(syncSwitchLayerFrameGate(maze, 300, { ...free, keyFlying: true })).toBe(true);
+    expect(isSwitchGuideHeld(maze.bleedGates)).toBe(true);
+    expect(syncSwitchLayerFrameGate(maze, 400, free)).toBe(true);
+    expect(isSwitchGuideHeld(maze.bleedGates)).toBe(false);
+    // A board without Switches: nothing to hold; the gate still answers for the overlay.
+    expect(syncSwitchLayerFrameGate({ width: 3, height: 3, grid: [] }, 0, { ...free, overlayOpen: true })).toBe(false);
+  });
+
+  test('scene hook: the Switch motion branches are gated by the frame gate (source pin)', () => {
+    const scene = readFileSync(resolve(__dirname, '../../src/scenes/MenuScene.ts'), 'utf8');
+    const hook = scene.slice(scene.indexOf('private syncLegacyBleedGateFrame('), scene.indexOf('private hasLegacyBleedOffGlowPendingFrame('));
+    expect(hook).toContain('const live = syncSwitchLayerFrameGate(this.maze, time, {');
+    expect(hook).toContain("overlayOpen: this.overlay !== 'none'");
+    expect(hook).toContain('keyFlying: this.shards?.isKeyFlying(time, reducedMotion) === true');
+    expect(hook).toMatch(/live && !reducedMotion && readLegacyBleedGateTriggeredKeys/);
+    expect(hook).toMatch(/live && hasLegacyBleedGateLayerMotion\(/);
   });
 
   test('the halo breathes in full motion and holds still in Reduce Motion; its reach is clamped in screen px', () => {

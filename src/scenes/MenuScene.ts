@@ -30,7 +30,7 @@ import { MazeIconReveal, type MazeIconSet } from '../render/mazeIconReveal';
 import { centerOfCell, drawBoardMarkers, type BoardTileDock } from '../render/boardTileBake';
 import { resolvePlayerCoreAlphaScale, shouldDrawEndpointMarker } from '../render/endpointMarkerLayering';
 import { isGoalStarSpinning, resolveGoalStarRotation } from '../render/goalStarSpin';
-import { drawLegacyBleedGateLayer, hasLegacyBleedGateLayerMotion } from '../render/bleedGateSceneLayer';
+import { drawLegacyBleedGateLayer, hasLegacyBleedGateLayerMotion, syncSwitchLayerFrameGate } from '../render/bleedGateSceneLayer';
 import { BLEED_GATE_LIT } from '../render/bleedGateRenderer';
 import { MECHANIC_ICON_ACCENT, drawMechanicIconGlyph } from '../render/mechanicIcons';
 import type { IconGraphics } from '../render/iconGraphics';
@@ -8552,12 +8552,18 @@ export class MenuScene extends Phaser.Scene {
       this.boardDynamicDirty = true;
     }
     const reducedMotion = this.prefersLegacyReducedMotion();
+    // No Switch pulse / halo / beam repaint behind an overlay or menu; the guide clock also holds during a key fly.
+    const live = syncSwitchLayerFrameGate(this.maze, time, {
+      overlayOpen: this.overlay !== 'none',
+      menuOpen: this.menuDropdown?.isOpen() === true || this.playMenu?.isOpen() === true,
+      keyFlying: this.shards?.isKeyFlying(time, reducedMotion) === true
+    });
     if (isLegacyBleedGateAnimating(this.maze, time, reducedMotion)) {
       this.boardDynamicDirty = true;
-    } else if (!reducedMotion && readLegacyBleedGateTriggeredKeys(this.maze).size > 0
+    } else if (live && !reducedMotion && readLegacyBleedGateTriggeredKeys(this.maze).size > 0
       && this.isLegacyColourRedrawDue(time)) {
       this.boardDynamicDirty = true;
-    } else if (hasLegacyBleedGateLayerMotion(this.maze, time, reducedMotion) && this.isLegacyColourRedrawDue(time)) {
+    } else if (live && hasLegacyBleedGateLayerMotion(this.maze, time, reducedMotion) && this.isLegacyColourRedrawDue(time)) {
       // An asleep Switch's halo / guide line, or a lit one's beams: same colour cadence, no schedule of their own.
       this.boardDynamicDirty = true;
     }

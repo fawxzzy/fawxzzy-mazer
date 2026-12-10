@@ -479,8 +479,11 @@ export class ShardPlayPresenter {
       toScreen: input.toScreen,
       minTop: this.noticeTop,
       viewWidth: input.viewWidth,
+      viewHeight: input.viewHeight,
       icon: 'shard',
-      iconEnv: { boardTileStyle: DEFAULT_BOARD_TILE_STYLE, devicePixelRatio: layout.backingScale, shardTone: tone }
+      iconEnv: { boardTileStyle: DEFAULT_BOARD_TILE_STYLE, devicePixelRatio: layout.backingScale, shardTone: tone },
+      // The pill never sits on the player (review of #812, 2026-12-10: same clamp as the edge coach).
+      avoid: this.cellRect(input, input.player ?? null)
     });
   }
 
@@ -539,6 +542,11 @@ export class ShardPlayPresenter {
   }
 
   /** True while something moves, so the scene keeps its frame loop busy. */
+  /** True while a key pick-up fly runs (ShardSceneLayer.isKeyFlying). */
+  isKeyFlying(nowMs: number, reducedMotion: boolean): boolean {
+    return this.layer.isKeyFlying(nowMs, reducedMotion);
+  }
+
   needsFrame(nowMs: number, reducedMotion: boolean): boolean {
     return this.run.active && (this.coachOn || this.unlockNotice !== null || this.layer.isAnimating(this.run, nowMs, reducedMotion));
   }

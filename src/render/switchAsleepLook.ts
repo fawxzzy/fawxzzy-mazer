@@ -3,8 +3,10 @@
 //
 //   Halo (always): a soft tile-shaped glow hugging the plate that slowly swells and fades.
 //   Guide line (now and then): a faint line from the Switch to the two board-edge openings it will make, with small signals
-//       running out along it. It shows for about 2 s, first once the Switch has been fully on screen for 6 s, then again every
-//       45 s while the Switch is still asleep. It stops for good once the Switch is lit (only asleep Switches are painted).
+//       running out along it. It shows for 2 s (fades included), first once the Switch has been fully on screen for 6 s, then
+//       again every 45 s while the Switch is still asleep. It stops for good once the Switch is lit (only asleep Switches are
+//       painted). The guide clock only runs while the board is in play: it holds while an overlay, a menu or a key pick-up fly
+//       is up (noteSwitchGuideHold), so a showing never passes unseen behind the pause sheet and a slot is never burned there.
 //
 // Rules this module keeps:
 //   - Sizes are SCREEN px (clamped), not tile fractions, so a ~6 px tile on a huge phone board still carries a visible glow.
@@ -64,8 +66,8 @@ export const SWITCH_GUIDE = Object.freeze({
   firstDelayMs: 6000,
   /** Then again this often while it is still asleep. */
   periodMs: 45000,
-  /** One showing: fade in, hold, fade out. */
-  showMs: 2200,
+  /** One showing, start to end, fades included (Zac's pick: 2 s). */
+  showMs: 2000,
   fadeInMs: 300,
   fadeOutMs: 500,
   /** A Switch counts as "on screen" once its fade-in (icon reveal) is at least this far along. */
@@ -124,9 +126,44 @@ export const resolveSwitchGuideEnvelope = (sinceSeenMs: number): number => {
 export const resolveSwitchGuideStartMs = (n: number): number => SWITCH_GUIDE.firstDelayMs + (n * SWITCH_GUIDE.periodMs);
 
 const sightings = new WeakMap<readonly LegacyBleedGate[], Map<number, number>>();
+/** Per maze: the guide clock's held time so far (ms) and the start of the current hold (null = running). */
+const holds = new WeakMap<readonly LegacyBleedGate[], { heldMs: number; since: number | null }>();
+/** Per maze and Switch: the held time already spent when it was first seen (held time before that does not count). */
+const heldAtSighting = new WeakMap<readonly LegacyBleedGate[], Map<number, number>>();
 
 // Numeric cell key (no string built per frame); boards are far under 65536 tiles a side.
 const cellKey = (gate: Pick<LegacyBleedGate, 'x' | 'y'>): number => (gate.y * 65536) + gate.x;
+
+/** Total held time of this maze's guide clock up to `nowMs` (the current hold included). */
+const heldTotalMs = (gates: readonly LegacyBleedGate[], nowMs: number): number => {
+  const hold = holds.get(gates);
+  if (hold === undefined) return 0;
+  return hold.heldMs + (hold.since === null ? 0 : Math.max(0, nowMs - hold.since));
+};
+
+/**
+ * Holds (`held` true) or runs this maze's guide clock. The scene calls it every frame: held while an overlay, a menu or a
+ * dropdown is open, or a key pick-up fly is running. While held the guide clock stands still, so no showing starts and no
+ * slot passes; the next showing comes after the same amount of PLAY time. No allocation once the maze has a record.
+ */
+export const noteSwitchGuideHold = (gates: readonly LegacyBleedGate[], nowMs: number, held: boolean): void => {
+  let hold = holds.get(gates);
+  if (!held) {
+    if (hold !== undefined && hold.since !== null) {
+      hold.heldMs += Math.max(0, nowMs - hold.since);
+      hold.since = null;
+    }
+    return;
+  }
+  if (hold === undefined) {
+    hold = { heldMs: 0, since: null };
+    holds.set(gates, hold);
+  }
+  if (hold.since === null) hold.since = nowMs;
+};
+
+/** True while this maze's guide clock is held (noteSwitchGuideHold). */
+export const isSwitchGuideHeld = (gates: readonly LegacyBleedGate[]): boolean => (holds.get(gates)?.since ?? null) !== null;
 
 /**
  * When (scene clock) this Switch was first seen fully on screen on this maze; recorded on the first call. Keyed by the maze's
@@ -142,7 +179,28 @@ export const noteSwitchSeen = (gates: readonly LegacyBleedGate[], gate: Pick<Leg
   const known = seen.get(key);
   if (known !== undefined) return known;
   seen.set(key, nowMs);
+  let baseline = heldAtSighting.get(gates);
+  if (baseline === undefined) {
+    baseline = new Map();
+    heldAtSighting.set(gates, baseline);
+  }
+  baseline.set(key, heldTotalMs(gates, nowMs));
   return nowMs;
+};
+
+/**
+ * PLAY time (guide clock) since this Switch was first seen: the scene time since then minus the time the clock was held
+ * since then. Null when it was never seen. Feed it to resolveSwitchGuideEnvelope.
+ */
+export const resolveSwitchGuideSinceSeenMs = (
+  gates: readonly LegacyBleedGate[],
+  gate: Pick<LegacyBleedGate, 'x' | 'y'>,
+  nowMs: number
+): number | null => {
+  const seenAt = readSwitchSeenAtMs(gates, gate);
+  if (seenAt === null) return null;
+  const held = heldTotalMs(gates, nowMs) - (heldAtSighting.get(gates)?.get(cellKey(gate)) ?? 0);
+  return Math.max(0, nowMs - seenAt - held);
 };
 
 /** The first-seen time already recorded for this Switch, or null (never records). */

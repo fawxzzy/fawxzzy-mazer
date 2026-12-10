@@ -35,9 +35,10 @@ import {
 } from './bleedGateTileLook';
 import {
   drawSwitchAsleep,
+  noteSwitchGuideHold,
   noteSwitchSeen,
-  readSwitchSeenAtMs,
   resolveSwitchGuideEnvelope,
+  resolveSwitchGuideSinceSeenMs,
   SWITCH_GUIDE,
   type SwitchAsleepGraphics
 } from './switchAsleepLook';
@@ -78,6 +79,33 @@ export interface BleedGateSceneLayerInput {
   beams?: { colour: number; devicePixelRatio: number } | null;
 }
 
+/** What the scene knows about who owns the screen this frame (syncSwitchLayerFrameGate). */
+export interface SwitchLayerFrameState {
+  /** An overlay (pause sheet, options, win, ...) is open. */
+  readonly overlayOpen: boolean;
+  /** The main-menu or play-menu dropdown is open. */
+  readonly menuOpen: boolean;
+  /** A key pick-up fly is running (keyFlyPainter.ts). */
+  readonly keyFlying: boolean;
+}
+
+/**
+ * Per frame, before the Switch redraw checks (review of #812, 2026-12-10): holds the guide clock while an overlay or a menu
+ * is open or a key fly runs (no showing starts and no 45 s slot passes there), and returns whether the Switch layer's own
+ * motion (lit pulse, asleep halo, guide line, beams) may ask for a repaint: only with no overlay and no menu open, like the
+ * trail colour redraw. The lit Switch's draw-in (isLegacyBleedGateAnimating) is not gated here.
+ */
+export const syncSwitchLayerFrameGate = (
+  maze: BleedGateSceneLayerInput['maze'],
+  nowMs: number,
+  state: SwitchLayerFrameState
+): boolean => {
+  const live = !state.overlayOpen && !state.menuOpen;
+  const gates = maze.bleedGates;
+  if (gates && gates.length > 0) noteSwitchGuideHold(gates, nowMs, !live || state.keyFlying);
+  return live;
+};
+
 /** After a guide showing ends, keep repainting this long so the frame without the line is drawn (over one 45 ms cadence step). */
 const SWITCH_GUIDE_CLEAR_TAIL_MS = 120;
 
@@ -98,9 +126,9 @@ export const hasLegacyBleedGateLayerMotion = (
   for (const gate of gates) {
     if (readLegacyBleedGateTriggeredAtMs(maze, gate) !== null) continue;
     if (!reducedMotion) return true;
-    const seenAt = readSwitchSeenAtMs(gates, gate);
-    if (seenAt === null) continue;
-    const local = nowMs - seenAt - SWITCH_GUIDE.firstDelayMs;
+    const sinceSeen = resolveSwitchGuideSinceSeenMs(gates, gate, nowMs);
+    if (sinceSeen === null) continue;
+    const local = sinceSeen - SWITCH_GUIDE.firstDelayMs;
     if (local >= 0 && (local % SWITCH_GUIDE.periodMs) < SWITCH_GUIDE.showMs + SWITCH_GUIDE_CLEAR_TAIL_MS) return true;
   }
   return false;
@@ -183,10 +211,13 @@ export const drawLegacyBleedGateLayer = (graphics: BleedGateLayerGraphics, input
     }
     const rect = cellRect(mazeLeft, mazeTop, tileSize, gate.x, gate.y);
     if (!lit) {
-      // The guide line's clock starts once this Switch is fully on screen (its icon-reveal fade done).
-      const guide = alpha >= SWITCH_GUIDE.seenAlpha
-        ? resolveSwitchGuideEnvelope(nowMs - noteSwitchSeen(gates, gate, nowMs))
-        : 0;
+      // The guide line's clock starts once this Switch is fully on screen (its icon-reveal fade done) and counts play time
+      // only (it holds behind overlays, menus and a key fly: noteSwitchGuideHold).
+      let guide = 0;
+      if (alpha >= SWITCH_GUIDE.seenAlpha) {
+        noteSwitchSeen(gates, gate, nowMs);
+        guide = resolveSwitchGuideEnvelope(resolveSwitchGuideSinceSeenMs(gates, gate, nowMs) ?? 0);
+      }
       drawSwitchAsleep(graphics, {
         rect,
         axis: gate.axis,
