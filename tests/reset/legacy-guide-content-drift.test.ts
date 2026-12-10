@@ -525,8 +525,12 @@ describe('the scene paints exactly what the guide data declares', () => {
     expect(read('src/render/chipTileGraphics.ts')).toContain('computeChipGeometry(');
     // wrap: the board's dock (a chip tile and the fading chips), drawn by the registry.
     expect(icon).toContain("drawMechanicIconGlyph(graphics as unknown as IconGraphics, 'wrap',");
-    // wrap gate: the board's own bleed gate draw (MAZER-L10).
-    expect(icon).toContain('drawBleedGatePlan(graphics, resolveBleedGateDrawPlan({');
+    // wrap gate: the board's own asleep Switch through the registry (MAZER-L10): the gate draw plus the board's halo
+    // painter, one drawing path (2026-12-09 Switch picks).
+    expect(icon).toContain("drawMechanicIconGlyph(graphics as unknown as IconGraphics, 'switch',");
+    const switchGlyph = read('src/render/mechanicIcons.ts');
+    expect(switchGlyph).toContain('drawBleedGatePlan(g, resolveBleedGateDrawPlan({');
+    expect(switchGlyph).toContain('drawSwitchHalo(g, {');
     // levels: the dot-matrix wordmark chip renderer, same as the level announcer.
     expect(icon).toContain('this.drawLegacyGlyphWordTileBlock(graphics, layout, 0, 1, 1, false)');
     // online (Zac 2026-12-08): the Guide icon is the presence dot the Leaderboard sheet header's "<n> online" counter

@@ -288,6 +288,19 @@ describe('coach mark (reusable)', () => {
     expect(clamped.left).toBe(COACH_MARK.edge);
   });
 
+  test('a spot deep under the header puts the pill just under the header, never on the header controls', () => {
+    // 2026-12-09: the pill-only edge coach keeps its "Open edge" label when the opening sits under the header; the pill
+    // must land at minTop (the top of the clear board), not at the spot (seen as nothing drawn / a pill on the menu button).
+    const base = { ringBelow: 6, width: 100, height: 24, minTop: 80, viewWidth: 390 };
+    for (const y of [-40, 0, 20, 49]) {
+      const place = resolveCoachMarkPill({ ...base, centre: { x: 200, y } });
+      expect(place.side, String(y)).toBe('below');
+      expect(place.top, String(y)).toBe(80);
+    }
+    // A spot just under the header is unchanged: the pill goes below it as before.
+    expect(resolveCoachMarkPill({ ...base, centre: { x: 200, y: 90 } }).top).toBe(90 + 6 + COACH_MARK.gap);
+  });
+
   test('pill never covers the avoid box (the player) when the other side of the ring is clear', () => {
     const base = { ringBelow: 20, width: 100, height: 24, minTop: 80, viewWidth: 390 };
     // Player one cell above the ring (a Pulse Gate approached from above): the pill goes under the ring.
@@ -297,12 +310,50 @@ describe('coach mark (reusable)', () => {
     expect(under.top).toBeGreaterThanOrEqual(300 + 20);
     // Player below the ring: above is clear, unchanged.
     expect(resolveCoachMarkPill({ ...base, centre: { x: 200, y: 300 }, avoid: { x: 180, y: 330, width: 40, height: 40 } }).side).toBe('above');
-    // No room above (header) and the player below: stays below (the header wins; nothing better exists).
-    expect(resolveCoachMarkPill({ ...base, centre: { x: 200, y: 100 }, avoid: { x: 180, y: 130, width: 40, height: 40 } }).side).toBe('below');
-    // Both sides covered: the default rule.
-    expect(resolveCoachMarkPill({ ...base, centre: { x: 200, y: 300 }, avoid: { x: 0, y: 0, width: 390, height: 844 } }).side).toBe('above');
+    // No room above (header) and the player just below the ring: the pill goes below the player, not over them.
+    const pastPlayer = resolveCoachMarkPill({ ...base, centre: { x: 200, y: 100 }, avoid: { x: 180, y: 130, width: 40, height: 40 } });
+    expect(pastPlayer.side).toBe('below');
+    expect(pastPlayer.top).toBe(170 + COACH_MARK.gap);
+    // A box that fills the view: nothing is clear, the default rule.
+    expect(resolveCoachMarkPill({ ...base, viewHeight: 844, centre: { x: 200, y: 300 }, avoid: { x: 0, y: 0, width: 390, height: 844 } }).side).toBe('above');
     // No avoid box: identical to before.
     expect(resolveCoachMarkPill({ ...base, centre: { x: 200, y: 300 }, avoid: null })).toEqual(resolveCoachMarkPill({ ...base, centre: { x: 200, y: 300 } }));
+  });
+
+  test('the pill held under the header never covers the player (review of #812, L100 seed 4)', () => {
+    // The reviewer's case: the edge cell centre at y 37 under a header ending at 65, the player box 66-82. Before the
+    // fix the clamped pill sat at 65-89, right on the player.
+    const exact = resolveCoachMarkPill({
+      centre: { x: 76, y: 37 }, ringBelow: 6, width: 96, height: 24, minTop: 65, viewWidth: 390, viewHeight: 844,
+      avoid: { x: 64, y: 66, width: 24, height: 16 }
+    });
+    expect(exact.top).toBeGreaterThanOrEqual(82);
+    // Sweep the player over every cell near the clamped edge, for openings across the row (left edge, middle, right
+    // edge): the pill is never above the header line, never over the player and always inside the view.
+    const tile = 16;
+    const originX = 19;
+    const rowTop = (row: number): number => 29 + (row * tile);
+    const width = 96;
+    const height = 24;
+    for (const edgeCol of [0, 3, 10, 21]) {
+      for (let row = 0; row <= 6; row += 1) {
+        for (let col = 0; col <= 21; col += 1) {
+          const halo = 4;
+          const avoid = { x: originX + (col * tile) - halo, y: rowTop(row) - halo, width: tile + (halo * 2), height: tile + (halo * 2) };
+          const place = resolveCoachMarkPill({
+            centre: { x: originX + (edgeCol * tile) + (tile / 2), y: rowTop(0) + (tile / 2) },
+            ringBelow: 6, width, height, minTop: 65, viewWidth: 390, viewHeight: 844, avoid
+          });
+          const where = `edge ${edgeCol} player ${col},${row}`;
+          expect(place.top, where).toBeGreaterThanOrEqual(65);
+          expect(place.left, where).toBeGreaterThanOrEqual(COACH_MARK.edge);
+          expect(place.left + width, where).toBeLessThanOrEqual(390 - COACH_MARK.edge);
+          const overlap = place.left < avoid.x + avoid.width && avoid.x < place.left + width
+            && place.top < avoid.y + avoid.height && avoid.y < place.top + height;
+          expect(overlap, where).toBe(false);
+        }
+      }
+    }
   });
 
   test('sizes come from the token scale', () => {

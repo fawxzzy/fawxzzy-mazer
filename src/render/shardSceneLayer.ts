@@ -239,6 +239,11 @@ export class ShardSceneLayer {
     return resolveShardGoalVisual(this.unlockAtMs, nowMs, source.count, reducedMotion);
   }
 
+  /** True while a key pick-up fly runs (the Switch guide clock holds then: bleedGateSceneLayer.syncSwitchLayerFrameGate). */
+  isKeyFlying(nowMs: number, reducedMotion: boolean): boolean {
+    return this.fly.isActive(nowMs, reducedMotion);
+  }
+
   /** True while something on the board moves, so the scene keeps drawing frames. */
   isAnimating(source: ShardLayerSource | null, nowMs: number, reducedMotion: boolean): boolean {
     const visual = this.goalVisual(source, nowMs, reducedMotion);
