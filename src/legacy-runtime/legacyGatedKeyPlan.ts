@@ -465,6 +465,18 @@ export const pickStartSideSwitchTile = (
   return best === null ? null : at(width, best.cell);
 };
 
+/** A pocket found on a wrap's mouth-to-mouth path, not yet evaluated (no Switch tile, no key, no real rank). */
+interface Pending {
+  readonly gateIndex: number;
+  readonly gate: LegacyBleedGate;
+  readonly borders: readonly GridPoint[];
+  readonly cell: number;
+  readonly region: number[];
+  readonly straight: number;
+  readonly sized: number;
+  readonly bound: readonly number[];
+}
+
 interface Candidate {
   readonly grid: boolean[][];
   readonly gate: LegacyBleedGate;
@@ -588,7 +600,7 @@ export const resolveLegacyGatedKeyPlan = (maze: LegacyGatedKeyMaze, keyCount: nu
     // Start-to-cut walk with nothing lit: the base of the start-side Switch minimum when the star needs a Switch.
     const startWalk = measureBleedGateDistanceField(resolveLegacyBleedGateHiddenGrid(grid, gates), [start]);
     const litBefore = new Set(steps.map((step) => bleedGateKey(gates[step.gateIndex]!)));
-    const candidates: Candidate[] = [];
+    const pending: Pending[] = [];
     const litCut = resolveCutVertexReach(grid, start);
     const stepGraph = createHazardGraph({ width, height, grid });
     const litLost = new Int32Array(width * height);
@@ -633,59 +645,85 @@ export const resolveLegacyGatedKeyPlan = (maze: LegacyGatedKeyMaze, keyCount: nu
         if (known === undefined || straight < known.straight) byRegion.set(regionKey, { cell, region, straight });
       }
       for (const { cell, region, straight } of byRegion.values()) {
-        const wall = at(width, cell);
-        const litGrid = withWall(grid, wall);
-        // The pocket must not swallow an earlier key or any other Switch (each key needs exactly its own Switch).
-        const regionSet = new Set(region);
-        if (steps.some((step) => regionSet.has(idx(width, step.key))) || gates.some((other, i) => i !== gateIndex && regionSet.has(idx(width, other)))) continue;
-        // The key lies in the pocket, which is blocked anyway, so the Switch tile is picked first and never reads the key.
-        const blocked = (i: number): boolean => taken.has(i) || regionSet.has(i) || i === cell || isEdge(i);
-        let tile: GridPoint | null = null;
-        let chained = false;
-        if (steps.length > 0) {
-          // Chained: inside the previous key's pocket, reachable once the previous Switches are lit.
-          const stepGrid = resolveLegacyBleedGateHiddenGrid(litGrid, gates, litBefore);
-          const fromStart = measureBleedGateDistanceField(stepGrid, [start]);
-          const fromPrevKey = measureBleedGateDistanceField(stepGrid, [steps[steps.length - 1]!.key]);
-          const inPrev = lastRegion.filter((i) => !blocked(i) && fromStart[i]! >= 0 && fromPrevKey[i]! >= GATED_KEY_MIN_WALL_GAP);
-          if (inPrev.length > 0) {
-            const litFromStart = measureBleedGateDistanceField(litGrid, [start]);
-            const litToGoal = measureBleedGateDistanceField(litGrid, [goal]);
-            const openSteps = litFromStart[idx(width, goal)]!;
-            const onRoute = (i: number): boolean => openSteps >= 0 && litFromStart[i]! >= 0 && litToGoal[i]! >= 0 && litFromStart[i]! + litToGoal[i]! <= openSteps;
-            tile = pickSwitchTile(stepGrid, fromPrevKey, inPrev, GATED_KEY_MIN_WALL_GAP, onRoute);
-          }
-          chained = tile !== null;
-        }
-        if (tile === null) {
-          const nothingLit = resolveLegacyBleedGateHiddenGrid(litGrid, gates);
-          const unlitFromStart = measureBleedGateDistanceField(nothingLit, [start]);
-          const startSide: number[] = [];
-          for (let i = 0; i < unlitFromStart.length; i += 1) {
-            if (unlitFromStart[i]! >= 1 && !blocked(i)) startSide.push(i);
-          }
-          tile = pickStartSideSwitchTile(litGrid, nothingLit, borders, start, goal, startSide, startWalk[cell]!);
-          if (tile === null) continue;
-        }
-        const movedGates = gates.map((other, i) => (i === gateIndex ? { ...other, x: tile!.x, y: tile!.y } : other));
-        const forbidden = resolveLegacyGatedKeyReservedCells(maze, litGrid, movedGates);
-        for (const step of steps) forbidden.add(idx(width, step.key));
-        const picked = pickRegionKey(withWallGraph(stepGraph, cell), litGrid, start, goal, region, wall, forbidden);
-        if (picked === null) continue;
         const sized = region.length >= GATED_KEY_MIN_STRANDED && region.length <= maxStranded ? 0 : 1;
-        const apart = manhattan(picked.key, wall) >= GATED_KEY_MIN_WALL_GAP ? 0 : 1;
-        candidates.push({
-          grid: litGrid,
-          gate: { ...gate, x: tile.x, y: tile.y },
-          region,
-          step: { gateIndex, wall, key: picked.key, stranded: region.length, chained, corridorKey: picked.corridor },
-          rank: [chained ? 0 : 1, sized, picked.corridor ? 1 : 0, apart, straight, picked.detourGap, -region.length, gateIndex, cell]
-        });
+        // The candidate rank below with every field not yet known at its best (chained when a chain is possible,
+        // dead-end key, apart, detour gap 0): never worse than the real rank, so pockets can be evaluated lazily.
+        const bound = [steps.length > 0 ? 0 : 1, sized, 0, 0, straight, 0, -region.length, gateIndex, cell];
+        pending.push({ gateIndex, gate, borders, cell, region, straight, sized, bound });
       }
     }
-    candidates.sort((a, b) => (lexLess(a.rank, b.rank) ? -1 : lexLess(b.rank, a.rank) ? 1 : 0));
+    // Evaluate one pocket: the Switch tile, the key and the real rank (null when the pocket cannot take a key).
+    const evaluate = ({ gateIndex, gate, borders, cell, region, straight, sized }: Pending): Candidate | null => {
+      const wall = at(width, cell);
+      const litGrid = withWall(grid, wall);
+      // The pocket must not swallow an earlier key or any other Switch (each key needs exactly its own Switch).
+      const regionSet = new Set(region);
+      if (steps.some((step) => regionSet.has(idx(width, step.key))) || gates.some((other, i) => i !== gateIndex && regionSet.has(idx(width, other)))) return null;
+      // The key lies in the pocket, which is blocked anyway, so the Switch tile is picked first and never reads the key.
+      const blocked = (i: number): boolean => taken.has(i) || regionSet.has(i) || i === cell || isEdge(i);
+      let tile: GridPoint | null = null;
+      let chained = false;
+      if (steps.length > 0) {
+        // Chained: inside the previous key's pocket, reachable once the previous Switches are lit.
+        const stepGrid = resolveLegacyBleedGateHiddenGrid(litGrid, gates, litBefore);
+        const fromStart = measureBleedGateDistanceField(stepGrid, [start]);
+        const fromPrevKey = measureBleedGateDistanceField(stepGrid, [steps[steps.length - 1]!.key]);
+        const inPrev = lastRegion.filter((i) => !blocked(i) && fromStart[i]! >= 0 && fromPrevKey[i]! >= GATED_KEY_MIN_WALL_GAP);
+        if (inPrev.length > 0) {
+          const litFromStart = measureBleedGateDistanceField(litGrid, [start]);
+          const litToGoal = measureBleedGateDistanceField(litGrid, [goal]);
+          const openSteps = litFromStart[idx(width, goal)]!;
+          const onRoute = (i: number): boolean => openSteps >= 0 && litFromStart[i]! >= 0 && litToGoal[i]! >= 0 && litFromStart[i]! + litToGoal[i]! <= openSteps;
+          tile = pickSwitchTile(stepGrid, fromPrevKey, inPrev, GATED_KEY_MIN_WALL_GAP, onRoute);
+        }
+        chained = tile !== null;
+      }
+      if (tile === null) {
+        const nothingLit = resolveLegacyBleedGateHiddenGrid(litGrid, gates);
+        const unlitFromStart = measureBleedGateDistanceField(nothingLit, [start]);
+        const startSide: number[] = [];
+        for (let i = 0; i < unlitFromStart.length; i += 1) {
+          if (unlitFromStart[i]! >= 1 && !blocked(i)) startSide.push(i);
+        }
+        tile = pickStartSideSwitchTile(litGrid, nothingLit, borders, start, goal, startSide, startWalk[cell]!);
+        if (tile === null) return null;
+      }
+      const movedGates = gates.map((other, i) => (i === gateIndex ? { ...other, x: tile!.x, y: tile!.y } : other));
+      const forbidden = resolveLegacyGatedKeyReservedCells(maze, litGrid, movedGates);
+      for (const step of steps) forbidden.add(idx(width, step.key));
+      const picked = pickRegionKey(withWallGraph(stepGraph, cell), litGrid, start, goal, region, wall, forbidden);
+      if (picked === null) return null;
+      const apart = manhattan(picked.key, wall) >= GATED_KEY_MIN_WALL_GAP ? 0 : 1;
+      return {
+        grid: litGrid,
+        gate: { ...gate, x: tile.x, y: tile.y },
+        region,
+        step: { gateIndex, wall, key: picked.key, stranded: region.length, chained, corridorKey: picked.corridor },
+        rank: [chained ? 0 : 1, sized, picked.corridor ? 1 : 0, apart, straight, picked.detourGap, -region.length, gateIndex, cell]
+      };
+    };
+    // Verify in rank order, lazily: pockets go in bound order; the best evaluated candidate is verified once no
+    // unevaluated pocket can beat it (its rank <= the next bound). Ranks end in the unique (gateIndex, cell), so this
+    // verifies exactly the candidates, in exactly the order, that sorting every evaluated pocket did (the same first
+    // GATED_KEY_VERIFY_LIMIT), at a fraction of the evaluations on big boards.
+    pending.sort((a, b) => (lexLess(a.bound, b.bound) ? -1 : lexLess(b.bound, a.bound) ? 1 : 0));
+    const ready: Candidate[] = [];
+    let next = 0;
+    let verified = 0;
     let committed = false;
-    for (const candidate of candidates.slice(0, GATED_KEY_VERIFY_LIMIT)) {
+    while (verified < GATED_KEY_VERIFY_LIMIT) {
+      let bestAt = -1;
+      for (let i = 0; i < ready.length; i += 1) if (bestAt < 0 || lexLess(ready[i]!.rank, ready[bestAt]!.rank)) bestAt = i;
+      const nextBound = next < pending.length ? pending[next]!.bound : null;
+      if (bestAt < 0 || (nextBound !== null && lexLess(nextBound, ready[bestAt]!.rank))) {
+        if (nextBound === null) break;
+        const candidate = evaluate(pending[next]!);
+        next += 1;
+        if (candidate !== null) ready.push(candidate);
+        continue;
+      }
+      const candidate = ready.splice(bestAt, 1)[0]!;
+      verified += 1;
       const trialGates = gates.map((gate, i) => (i === candidate.step.gateIndex ? candidate.gate : gate));
       const trialSteps = [...steps, candidate.step];
       if (checkLegacyGatedKeyPlan(maze, candidate.grid, trialGates, trialSteps, trialSteps.map((step) => step.key), 0) === null) continue;
