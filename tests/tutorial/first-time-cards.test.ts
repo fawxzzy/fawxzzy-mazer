@@ -98,7 +98,8 @@ describe('first-time card registry', () => {
         expect(card.notice.marker).toBe('New');
         expect(card.notice.actionLabel).toBe('Got it');
       }
-      if (card.coach) expect(card.coach.ring).toBe('dotted');
+      // The edge coach (Switch, wrap) is the pill alone since Zac's pick 2026-12-09; every other coach keeps the dotted ring.
+      if (card.coach) expect(card.coach.ring).toBe(card.id === 'mechanic.switch' || card.id === 'mechanic.wrap' ? 'none' : 'dotted');
     }
   });
 
@@ -115,14 +116,14 @@ describe('first-time card registry', () => {
 
     const sw = resolveFirstTimeCard('mechanic.switch');
     expect(sw.notice).toMatchObject({ heading: 'Switch', body: 'The pale tile with two arrows. Walk onto it to open a hidden wrap. A key may wait past it.' });
-    expect(sw.coach).toEqual({ target: 'opened-border-cell', label: 'Open edge', ring: 'dotted' });
+    expect(sw.coach).toEqual({ target: 'opened-border-cell', label: 'Open edge', ring: 'none' });
     expect(sw.guideRowId).toBe('bleed-gate');
 
     const wrap = resolveFirstTimeCard('mechanic.wrap');
     expect(wrap.notice).toMatchObject({ heading: 'Wrap', body: 'Open edges wrap: walk off one to come back on the far side.' });
-    // Slice 2: the body IS the Guide Wrap row (R2), and the ring stays on the edge walked off (Zac 2026-11-27), no label.
+    // Slice 2: the body IS the Guide Wrap row (R2), and no label and (since 2026-12-09) no ring: the mark only keeps the card off that edge.
     expect(wrap.notice!.body).toBe(LEGACY_GUIDE_ROWS.find((row) => row.id === 'wrap')!.text);
-    expect(wrap.coach).toEqual({ target: 'wrapped-edge-cell', label: '', ring: 'dotted' });
+    expect(wrap.coach).toEqual({ target: 'wrapped-edge-cell', label: '', ring: 'none' });
 
     expect(resolveFirstTimeCard('tip.trail').notice).toMatchObject({ heading: LEGACY_GUIDE_ROWS.find((row) => row.id === 'trail')!.heading, body: 'Stepping back lays star dust too, so your trail always shows your last steps.' });
     expect(resolveFirstTimeCard('tip.trail').coach).toBeNull();

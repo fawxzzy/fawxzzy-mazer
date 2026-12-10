@@ -191,6 +191,8 @@ export const LEGACY_GUIDE_ROWS: readonly LegacyGuideRow[] = Object.freeze([
   },
   {
     // MAZER-L10: the bleed gate (Gate D "Pulse ring"). MAZER-VIS-067: the icon is the board's own SLEEPING gate: the pale plate and the ink ring, still.
+    // 2026-12-09 Switch picks: plus the board's asleep halo (switchAsleepLook drawSwitchHalo, still), via the icon registry.
+    // The text still holds (the tile is still pale with two arrows; the glow is extra), so the card body is unchanged.
     // First-time cards (spec D1, slice 3): the tile is called "Switch" on screen; this row is also the Switch card's body.
     heading: 'Switch',
     icon: {

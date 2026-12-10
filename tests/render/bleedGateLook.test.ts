@@ -15,7 +15,8 @@ import {
   resolveBleedGateDrawPlan,
   type BleedGateGraphics
 } from '../../src/render/bleedGateRenderer';
-import { drawLegacyBleedGateLayer } from '../../src/render/bleedGateSceneLayer';
+import { drawLegacyBleedGateLayer, type BleedGateLayerGraphics } from '../../src/render/bleedGateSceneLayer';
+import { SWITCH_ASLEEP_COLOR } from '../../src/render/switchAsleepLook';
 import {
   BLEED_GATE_BRACKET_GEOMETRY,
   BLEED_GATE_BRACKET_IDLE,
@@ -330,18 +331,23 @@ describe('scene layer: lit brackets under the unchanged ring', () => {
   })();
   const plan = resolveBleedGateBrackets({ tile: tileOf(20, 2, 0), tileSize: 20, scale: 1, ringOuterRadius: ringOuter(20) });
 
-  test('asleep: only the ring is drawn live, in ink (no brackets; the plate is baked)', () => {
+  test('asleep: the breathing halo (10 calls, mint-white), then only the ring in ink (no brackets; the plate is baked)', () => {
     const run = { ...gated, bleedGates: [...gated.bleedGates!] };
     const gate = run.bleedGates[0]!;
     const plans = new Map([[`${gate.x},${gate.y}`, plan]]);
     const base = { maze: run, mazeLeft: 0, mazeTop: 0, tileSize: 20, nowMs: 0, reducedMotion: false, fieldColor: 0 };
     const without = recordCalls();
-    drawLegacyBleedGateLayer(without.graphics, base);
+    drawLegacyBleedGateLayer(without.graphics as BleedGateLayerGraphics, base);
     const withPlans = recordCalls();
-    drawLegacyBleedGateLayer(withPlans.graphics, { ...base, brackets: { origin: { x: 5, y: 7 }, plans } });
+    drawLegacyBleedGateLayer(withPlans.graphics as BleedGateLayerGraphics, { ...base, brackets: { origin: { x: 5, y: 7 }, plans } });
     expect(withPlans.log).toEqual(without.log);
+    // Zac's pick 2026-12-09: the asleep halo first (5 nested strokes), no guide line before the Switch has been seen 6 s.
+    const halo = without.log.slice(0, 10);
+    expect(halo.filter((call) => call.startsWith('lineStyle(') && call.includes(`,${SWITCH_ASLEEP_COLOR},`))).toHaveLength(5);
+    expect(halo.filter((call) => call.startsWith('strokeRoundedRect('))).toHaveLength(5);
+    expect(without.log.slice(10).some((call) => call.includes(`,${SWITCH_ASLEEP_COLOR},`))).toBe(false);
     // the ring strokes are the ink colour on the plate
-    expect(without.log.filter((call) => call.startsWith('lineStyle(')).every((call) => call.includes(`,${BLEED_GATE_IDLE_INK},`))).toBe(true);
+    expect(without.log.slice(10).filter((call) => call.startsWith('lineStyle(')).every((call) => call.includes(`,${BLEED_GATE_IDLE_INK},`))).toBe(true);
   });
 
   test('lit: four cyan brackets first, then exactly the ring calls drawn without brackets', () => {

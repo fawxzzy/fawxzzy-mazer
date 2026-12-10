@@ -12,8 +12,10 @@ import {
   resolveHazardGlyphMechanicIcon,
   resolveMechanicIconAccentCss,
   type MechanicIconEnv,
+  SWITCH_ICON,
   type MechanicIconId
 } from '../../src/render/mechanicIcons';
+import { SWITCH_ASLEEP, SWITCH_ASLEEP_COLOR, drawSwitchHalo } from '../../src/render/switchAsleepLook';
 import { CanvasIconGraphics, createIconLineContext, toIconRgba, type IconGraphics } from '../../src/render/iconGraphics';
 import { drawLegacyGuideRowIcon, resolveLegacyGuideMechanicIcon } from '../../src/legacy-runtime/legacyGuideIconRoute';
 import { LEGACY_GUIDE_HAZARD_ROWS, LEGACY_GUIDE_ROWS, type LegacyGuideRow } from '../../src/legacy-runtime/legacyGuideContent';
@@ -436,5 +438,31 @@ describe('icon graphics adapters', () => {
     expect(log[0]).toEqual(['setTransform', 2.625, 0, 0, 2.625, 0, 0]);
     expect(log.filter((c) => c[0] === 'fill').length).toBeGreaterThan(5);
     expect(paintMechanicIconCanvas({ ...canvas, getContext: () => null } as never, 'shard', 34, 1)).toBe(false);
+  });
+});
+
+describe('Switch icon = the board\'s asleep Switch (2026-12-09 picks: the Guide stays in sync with the board)', () => {
+  test('the glyph draws the board halo painter (still) round the plate, inside the badge, then the sleeping gate', () => {
+    const calls = record((g) => drawMechanicIconGlyph(g, 'switch', 100, 120, BADGE_RADIUS));
+    const plate = BADGE_RADIUS * SWITCH_ICON.plateOfBadge;
+    // Same call stream as drawSwitchHalo with the icon's plate and reach: one drawing path, not a copy.
+    const halo = record((g) => drawSwitchHalo(g, {
+      rect: { x: 100 - plate, y: 120 - plate, width: plate * 2, height: plate * 2 },
+      tileSize: plate * 2,
+      nowMs: 0,
+      reducedMotion: true,
+      alpha: 1,
+      reachPx: BADGE_RADIUS * SWITCH_ICON.haloReachOfBadge,
+      cornerPx: plate
+    }));
+    expect(halo).toHaveLength(SWITCH_ASLEEP.halo.steps * 2);
+    expect(calls.slice(2, 2 + halo.length)).toEqual(halo);
+    expect(calls[0]?.[0]).toBe('fillStyle');
+    expect(calls[1]?.[0]).toBe('fillCircle');
+    for (const call of halo.filter((c) => c[0] === 'lineStyle')) expect(call[2]).toBe(SWITCH_ASLEEP_COLOR);
+    // The outermost glow stays inside the round badge.
+    expect(plate + (BADGE_RADIUS * SWITCH_ICON.haloReachOfBadge)).toBeLessThanOrEqual(BADGE_RADIUS);
+    // The gate (the board's own sleeping gate draw) is painted after the halo.
+    expect(calls.length).toBeGreaterThan(2 + halo.length);
   });
 });
