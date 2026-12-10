@@ -3,8 +3,10 @@
 // timing, and the scale stops growing at 65 tiles on the board's short side.
 //
 //   short side <= 21 tiles (17x39 today):  every 6.5 s, today's reach
-//   short side 43 (43x95, L200 phone):     every ~4.8 s, +30% reach
+//   short side 43 (e.g. 43x95):            every ~4.8 s, +30% reach
 //   short side >= 65:                       every 3.0 s, +60% reach
+// Linear between. Under board size rule 3 (#809) a 390x844 phone gets 17x39 at L24 (6.5 s), 27x59 at L200 (~6.0 s),
+// 37x81 at L300 (~5.2 s), 55x121 at L450 (~3.8 s) and 65x145 at L600 (3.0 s).
 //
 // The first ping after the player stops still waits PLAYER_LOCATOR.idleMs (5 s); only the repeats speed up. The input is the
 // board's real tile count (maze.width/height), so it follows whatever size rule builds the board. Pure: no Date, no randomness.
