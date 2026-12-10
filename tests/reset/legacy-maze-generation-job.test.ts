@@ -221,6 +221,24 @@ describe('maze generation job (MAZER-PERF-008)', () => {
       expect(slot.peekSeed('play')).toBeNull();
     });
 
+    test('peekInput/relabel (wrap ladder early next-level build): the build keeps running under its new label', () => {
+      const { host, workers } = createHost();
+      const slot = new LegacyMazePrefetchSlot(host);
+      slot.start(input, 'play-next');
+      expect(slot.peekInput('play')).toBeNull();
+      expect(slot.peekInput('play-next')).toEqual(input);
+      expect(slot.take('play')).toBeNull();
+      slot.start(input, 'play-next');
+      expect(slot.relabel('menu', 'play')).toBe(false);
+      expect(slot.relabel('play-next', 'play')).toBe(true);
+      expect(slot.peekSeed('play')).toBe(2024);
+      expect(slot.peekInput('play-next')).toBeNull();
+      // Restarting cancelled the first build (its worker is stopped); the relabelled one is still the live build.
+      expect(slot.occupied).toBe(true);
+      workers.at(-1)?.flush();
+      expect(slot.take('play')?.maze).toEqual(runLegacyMazeGenerationJob(input));
+    });
+
     test('warm() creates the worker without starting a build', () => {
       const { host, workers } = createHost();
       const slot = new LegacyMazePrefetchSlot(host);

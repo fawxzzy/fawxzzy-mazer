@@ -13,6 +13,8 @@ import { generateLadderMaze, LADDER_BOARDS, seedForIndex } from '../../scripts/a
 // A maze with exactly one wrap rung used to put it on the vertical column every time, so levels 10-29, the end of the
 // fade and every gate level past it never had a horizontal wrap or a horizontal gate. The lone rung now takes a seeded
 // axis (resolveGeometryBudgetLoneWrapAxis). Rung counts, the fade and the felt pricing are untouched.
+// Wrap ladder (2026-12-09): production keeps the lone axis roll for its one-wrap rung (levels 10-29) and asks for
+// two wraps from level 30 (one per axis, or both on a long axis) and both axes from level 100 (legacyWrapLadder.ts).
 const SEEDS = Array.from({ length: 400 }, (_, index) => seedForIndex(index));
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, index) => from + index);
 
@@ -110,37 +112,41 @@ describe('generated mazes: warp gates now come on both axes where a lone wrap is
     expect(result.mismatched).toEqual([]);
   }, 180_000);
 
-  test('gate levels past the fade (the gate floor keeps one wrap): gates on both axes', () => {
-    const result = sweepGates(range(GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL, GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL + 60), 2);
-    expect(result.gates).toBeGreaterThanOrEqual(10);
-    expect([...result.axes].sort()).toEqual(['horizontal', 'vertical']);
-    expect(result.mismatched).toEqual([]);
-  }, 300_000);
-
-  test('the fade tail keeps a lone wrap on either axis, not only the vertical column', () => {
-    const tail = range(GEOMETRY_BUDGET_WRAP_FADE_FROM_LEVEL + 10, GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL - 1);
-    const picked: Record<'horizontal' | 'vertical', Array<[number, number]>> = { horizontal: [], vertical: [] };
-    for (const level of tail) {
-      for (const seed of SEEDS.slice(0, 60)) {
-        if (resolveGeometryBudgetWrapRungs(level, seed) !== 1) { continue; }
-        const axis = resolveGeometryBudgetLoneWrapAxis(level, seed);
-        if (picked[axis].length < 3) { picked[axis].push([level, seed]); }
+  // Wrap ladder (2026-12-09): past the old fade end a maze owns the ladder's 3 wraps (both axes), not the one wrap the
+  // MAZER-GEN-031 gate floor used to keep, so a gate guards a corridor on an axis the maze owns rather than the rolled
+  // lone axis. The old "the fade tail keeps a lone wrap" test went with the fade: from level 100 the ladder asks for
+  // both axes on every board.
+  test('gate levels past the old fade end (the ladder owns both axes): gates on both axes, each on an axis the maze owns', () => {
+    const axes = new Set<string>();
+    const unowned: string[] = [];
+    let gates = 0;
+    for (const board of LADDER_BOARDS) {
+      for (const level of range(GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL, GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL + 60).filter((candidate) => isBleedGateLevel(candidate))) {
+        for (let index = 0; index < 2; index += 1) {
+          const maze = generateLadderMaze(level, board, seedForIndex(index));
+          const owned = new Set(listBleedPaths(maze.grid).map((path) => path.axis));
+          for (const gate of maze.bleedGates ?? []) {
+            gates += 1;
+            axes.add(gate.axis);
+            if (!owned.has(gate.axis)) { unowned.push(`${board.name} ${level} ${index} gate ${gate.axis}`); }
+          }
+        }
       }
     }
-    expect(picked.horizontal).toHaveLength(3);
-    expect(picked.vertical).toHaveLength(3);
-    // Generated, not just rolled: the maze carries a wrap on the rolled axis and none on the other (a base that cannot
-    // land falls back to a plain maze, rarely, so at most one of the three may carry no wrap at all).
-    for (const axis of ['horizontal', 'vertical'] as const) {
-      const other = axis === 'horizontal' ? 'vertical' : 'horizontal';
-      let landed = 0;
-      for (const [level, seed] of picked[axis]) {
-        const maze = generateLadderMaze(level, LADDER_BOARDS[0], seed);
-        const axes = new Set(listBleedPaths(maze.grid).map((path) => path.axis));
-        expect(axes.has(other), `${axis} ${level} ${seed}`).toBe(false);
-        if (axes.has(axis)) { landed += 1; }
+    expect(gates).toBeGreaterThanOrEqual(10);
+    expect([...axes].sort()).toEqual(['horizontal', 'vertical']);
+    expect(unowned).toEqual([]);
+  }, 300_000);
+
+  test('levels from 100 ask for both axes on both boards (the ladder replaced the fade tail lone wrap)', () => {
+    for (const board of LADDER_BOARDS) {
+      for (const level of [GEOMETRY_BUDGET_WRAP_FADE_FROM_LEVEL, GEOMETRY_BUDGET_WRAP_FADE_FROM_LEVEL + 20, GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL - 1]) {
+        const maze = generateLadderMaze(level, board, seedForIndex(0));
+        const label = `${board.name} ${level}`;
+        expect(maze.generation!.profile.requiredOppositeBorderConnections, label).toEqual({ horizontal: true, vertical: true });
+        const owned = new Set(listBleedPaths(maze.grid).map((path) => path.axis));
+        expect([...owned].sort(), label).toEqual(['horizontal', 'vertical']);
       }
-      expect(landed, axis).toBeGreaterThanOrEqual(2);
     }
   }, 120_000);
 });

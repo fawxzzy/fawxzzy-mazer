@@ -255,6 +255,20 @@ export class LegacyMazePrefetchSlot {
     return this.entry !== null && this.entry.label === label ? this.entry.build.input.seed : null;
   }
 
+  /** The input of the parked build when its label matches (null otherwise), without taking it. */
+  public peekInput(label: string): LegacyMazeGenerationJobInput | null {
+    return this.entry !== null && this.entry.label === label ? this.entry.build.input : null;
+  }
+
+  /** Re-labels the parked build (it keeps running) when its label is `from`; false when nothing matched. */
+  public relabel(from: string, to: string): boolean {
+    if (this.entry === null || this.entry.label !== from) {
+      return false;
+    }
+    this.entry = { label: to, build: this.entry.build };
+    return true;
+  }
+
   /** The parked maze (worker result, or the identical synchronous build) when the label matches; else null. */
   public take(label: string): { seed: number; maze: LegacyMazeSnapshot } | null {
     const entry = this.entry;

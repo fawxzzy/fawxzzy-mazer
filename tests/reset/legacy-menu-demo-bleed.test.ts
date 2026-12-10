@@ -17,6 +17,7 @@ import {
   resolveLegacyProgressionGenerationScale,
   resolveLegacyProgressionScaleDetail
 } from '../../src/legacy-runtime/legacyProgression';
+import { resolveSwitchLadderCap } from '../../src/legacy-runtime/legacyWrapLadder';
 
 // MAZER-MENU-BLEED (supersedes the MAZER-VIS-052 band profile): the menu demo follows the same bleed rules as play
 // (path cap, wrap placement, gates); gameplay profiles are untouched.
@@ -85,6 +86,7 @@ describe('MAZER-MENU-BLEED menu demo follows the play bleed rules', () => {
   };
   const SEEDS = [1000, 8919, 16838, 24757, 32676];
 
+  // The wrap ladder doubles an axis only when it is 41 cells or longer; the 39x39 menu board has none, so one per axis.
   test.each([20, 60, 100, 140, 200])('menu mazes at level %i carry at most one bleed path per axis (the play cap), never the old 9', (level) => {
     for (const seed of SEEDS.slice(0, 3)) {
       const paths = listBleedPaths(buildMenuMaze(level, seed).grid);
@@ -93,20 +95,34 @@ describe('MAZER-MENU-BLEED menu demo follows the play bleed rules', () => {
     }
   }, 60000);
 
-  // MAZER-GEN-031: past the fade a wrap survives only on a gate level (it is the wrap the gate guards); 143 and 150
-  // are not gate levels, 140 and 200 are.
-  test('wraps fade out of the menu demo where they fade out of play (non-gate levels from 140 up)', () => {
+  // DELIBERATE CHANGE (wrap ladder, 2026-12-09, Zac's pick 11B): wraps no longer fade out from level 140. Play mazes
+  // read the wrap ladder (3 wraps from level 100, 4 from 200, shaped by the board), and the menu demo follows play.
+  // The 39x39 menu board has no axis of 41 cells, so it carries one wrap per axis: 2 wraps (measured on all five
+  // SEEDS at 143 and 150). 143 and 150 are still not gate levels, so they carry no Switch.
+  test('wraps no longer fade: non-gate levels from 140 up carry the ladder wraps in the menu demo, as in play', () => {
     for (const level of [143, 150]) {
       expect(isBleedGateLevel(level), `level ${level}`).toBe(false);
-      expect(countRingOpenings(buildMenuMaze(level, 1000).grid)).toBe(0);
+      const maze = buildMenuMaze(level, 1000);
+      // MAZER-GEN-032 review: a base that cannot carry both wraps of the menu board steps down to a lone wrap on a
+      // level without Switches (seed 1000 at level 150 does), so the bar is "still wrapped", 1 or 2 wraps.
+      const wraps = listBleedPaths(maze.grid).length;
+      expect(wraps, `level ${level}`).toBeGreaterThanOrEqual(1);
+      expect(wraps, `level ${level}`).toBeLessThanOrEqual(2);
+      expect(countRingOpenings(maze.grid), `level ${level}`).toBeGreaterThanOrEqual(2 * wraps);
+      expect(maze.bleedGates, `level ${level}`).toBeUndefined();
     }
   }, 60000);
 
-  test('MAZER-GEN-031: a gate level past the fade keeps its wrap and carries one gate in the menu demo too', () => {
+  // DELIBERATE CHANGE (wrap ladder): the Switch cap is 2 from level 100 and 3 from 200 (resolveSwitchLadderCap), so a
+  // gate level can carry more than one Switch; on the 2-wrap menu board it carries at most 2 (measured: 1 or 2 on the
+  // five SEEDS at 140 and at 200).
+  test('MAZER-GEN-031: a gate level past the old fade keeps its wraps and carries Switches up to the ladder cap in the menu demo too', () => {
     for (const level of [140, 200]) {
       expect(isBleedGateLevel(level), `level ${level}`).toBe(true);
       const mazes = SEEDS.map((seed) => buildMenuMaze(level, seed));
-      expect(Math.max(...mazes.map((maze) => maze.bleedGates?.length ?? 0)), `level ${level}`).toBe(1);
+      const most = Math.max(...mazes.map((maze) => maze.bleedGates?.length ?? 0));
+      expect(most, `level ${level}`).toBeGreaterThanOrEqual(1);
+      expect(most, `level ${level}`).toBeLessThanOrEqual(Math.min(2, resolveSwitchLadderCap(level)));
       for (const maze of mazes) {
         expect(countRingOpenings(maze.grid), `level ${level}`).toBeGreaterThanOrEqual(2);
       }

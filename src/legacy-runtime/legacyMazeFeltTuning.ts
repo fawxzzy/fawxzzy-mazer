@@ -112,10 +112,11 @@ export interface FeltTuningOptions {
   // closed until its ring is lit, so the player saves less than the wrap saving by the detour to
   // the gate. Priced like the wrap (wrapPricePercent), never more than the priced wrap saving, and
   // it lowers the raw target the same amount. Omit: no gate, byte-identical to the tuner without it.
-  // It also returns the gate it priced, handed back in pricedBleedGate so the finished maze carries that gate.
-  // Given a hint it prices that gate only (penalty 0 and no gate when it is no longer valid): a later
-  // switchback bump is taken only while the hinted gate's price holds.
-  readonly bleedGatePrice?: (grid: boolean[][], hint?: LegacyBleedGate | null) => { readonly penalty: number; readonly gate: LegacyBleedGate | null };
+  // It also returns the gates it priced, handed back in pricedBleedGates so the finished maze carries those gates
+  // (wrap ladder: up to one Switch per wrap; the penalty is the detour of the whole set, legacyBleedGates.ts).
+  // Given a hint it prices those gates only (penalty 0 and no gates when any is no longer valid): a later
+  // switchback bump is taken only while the hinted gates' price holds.
+  readonly bleedGatePrice?: (grid: boolean[][], hint?: readonly LegacyBleedGate[] | null) => { readonly penalty: number; readonly gates: readonly LegacyBleedGate[] };
   // Fringe (lever 3): exactly this many cells of zero-felt-cost side stubs (1..FELT_VISION_CELLS
   // cells, hanging off corridor or junction cells) are added AFTER the felt value has landed,
   // each kept only when the re-run explorer's step count is unchanged. A maze that cannot hold
@@ -178,8 +179,10 @@ export interface FeltTuningResult {
   // with the wrap links severed (and loop connectors closed) minus the shortest route with
   // them (loop connectors closed). Measured on every tune; priced only with wrapPricePercent.
   readonly wrapSaving: number;
-  // MAZER-GEN-024: steps the level's bleed gate takes back from wrapSaving (0 on a level without a gate).
+  // MAZER-GEN-024: steps the level's bleed gates take back from wrapSaving (0 on a level without a gate).
   readonly gatePenalty: number;
+  // The gates the penalty was priced on (empty when none); pricedBleedGate is the first, or null.
+  readonly pricedBleedGates: readonly LegacyBleedGate[];
   readonly pricedBleedGate: LegacyBleedGate | null;
   // The schedule target before the priced savings; target is baseTarget + priced savings.
   readonly baseTarget: number;
@@ -515,7 +518,7 @@ const tuneOnce = (
     }
     return rows;
   };
-  let pricedBleedGate: LegacyBleedGate | null = null;
+  let pricedBleedGates: readonly LegacyBleedGate[] = [];
   const total = (): number => priced(loopSaving, FELT_LOOP_PRICE_PERCENT) + priced(wrapSaving, wrapPercent) - gatePenalty;
   ({ loop: loopSaving, wrap: wrapSaving } = measureSavings());
   {
@@ -548,7 +551,7 @@ const tuneOnce = (
     if (options.bleedGatePrice !== undefined && wrapPercent > 0 && wrapSaving > 0) {
       const gatePrice = options.bleedGatePrice(currentGrid());
       gatePenalty = Math.min(priced(wrapSaving, wrapPercent), Math.max(0, priced(Math.trunc(gatePrice.penalty), wrapPercent)));
-      pricedBleedGate = gatePrice.gate;
+      pricedBleedGates = gatePrice.gates;
     }
     // MAZER-GEN-031: the ceiling check weighs the wrap net of its gate (a gated wrap only gives back what is left
     // after the detour to the gate, which is what the target is priced with), so a gate level at the top of the
@@ -562,8 +565,8 @@ const tuneOnce = (
   // recorded saving, and so the priced value of the finished maze, wrong by the difference.
   const pricedSavingsHold = (): boolean => {
     if (loopRecords.length === 0 && wrapPercent <= 0) { return true; }
-    if (pricedBleedGate !== null && options.bleedGatePrice !== undefined) {
-      const same = options.bleedGatePrice(currentGrid(), pricedBleedGate);
+    if (pricedBleedGates.length > 0 && options.bleedGatePrice !== undefined) {
+      const same = options.bleedGatePrice(currentGrid(), pricedBleedGates);
       if (Math.min(priced(wrapSaving, wrapPercent), priced(Math.trunc(same.penalty), wrapPercent)) !== gatePenalty) { return false; }
     }
     const now = measureSavings();
@@ -1124,8 +1127,8 @@ const tuneOnce = (
   // MAZER-GEN-024: the priced gate must still cost what it was priced at on the finished grid (a lever that
   // moves a route after pricing would otherwise leave the landed number off). A miss counts as window
   // distance, so the restarts and then the next base are tried.
-  const gateShortfall = pricedBleedGate !== null && options.bleedGatePrice !== undefined
-    ? Math.abs(Math.min(priced(wrapSaving, wrapPercent), priced(Math.trunc(options.bleedGatePrice(grid, pricedBleedGate).penalty), wrapPercent)) - gatePenalty)
+  const gateShortfall = pricedBleedGates.length > 0 && options.bleedGatePrice !== undefined
+    ? Math.abs(Math.min(priced(wrapSaving, wrapPercent), priced(Math.trunc(options.bleedGatePrice(grid, pricedBleedGates).penalty), wrapPercent)) - gatePenalty)
     : 0;
   return {
     grid,
@@ -1143,7 +1146,8 @@ const tuneOnce = (
     loopSaving,
     wrapSaving,
     gatePenalty,
-    pricedBleedGate,
+    pricedBleedGates,
+    pricedBleedGate: pricedBleedGates[0] ?? null,
     baseTarget,
     loopDiagnostics,
     // Connector cells still open at the end (a later switchback bump can close one).
