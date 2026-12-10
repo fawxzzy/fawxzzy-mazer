@@ -1,5 +1,6 @@
 import { resolveLegacyAuthScopedStorageKey, type LegacyAuthSessionSnapshot } from './legacyAuth';
 import { LEGACY_BOARD_SIZE_RULE_LATEST, type LegacyBoardSizeRule } from './legacyBoardScale';
+import { resolveGeometryBudgetJourneyLegs } from './legacyGeometryBudget';
 
 // MAZER-FLOW-016: the maze seed of the current play attempt, so quitting or reloading mid-level resumes
 // the same maze instead of re-rolling it. Saved when a play maze is built, restored by the next Start only
@@ -12,6 +13,28 @@ export interface LegacyAttemptSeedStorage {
   removeItem(key: string): void;
   setItem(key: string, value: string): void;
 }
+
+// Maze generation revision a saved attempt was built under. A seed is only the SAME maze under the generator that
+// built it, so a change that re-rolls the maze of an existing seed stamps a new revision here; an attempt saved
+// under an older revision is not restored for the levels that change took (the next Start rolls a new seed instead
+// of showing the old seed as a different maze). An attempt saved before this field existed is revision 1.
+//   2 (2026-12-10): the goal of a 2-leg journey (L4-9) moved to the side opposite the start (planLegacyJourney).
+// Add the next revision's level range to `isAttemptGenerationCurrent`; levels a change does not touch keep their attempt.
+export const LEGACY_ATTEMPT_GENERATION_LATEST = 2;
+
+const resolveSavedGeneration = (value: unknown): number => (
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : 1
+);
+
+// Whether an attempt saved under `savedGeneration` still generates the same maze at `level` today.
+export const isAttemptGenerationCurrent = (savedGeneration: number, level: number | string): boolean => {
+  if (savedGeneration >= LEGACY_ATTEMPT_GENERATION_LATEST) {
+    return true;
+  }
+  const ordinal = Number(level);
+  // Revision 2 took exactly the two-leg levels (resolveGeometryBudgetJourneyLegs === 2, L4-9).
+  return !(Number.isFinite(ordinal) && resolveGeometryBudgetJourneyLegs(ordinal) === 2);
+};
 
 export interface LegacyAttemptSeedContext {
   readonly aspectRatio: number;
@@ -30,6 +53,8 @@ interface SavedAttempt {
   // same seed under another rule is another maze (another board size), so an attempt is restored only
   // under the rule it was saved with; otherwise the next Start rolls a new maze.
   readonly sizeRule?: LegacyBoardSizeRule;
+  // Maze generation revision (LEGACY_ATTEMPT_GENERATION_LATEST); absent on attempts saved before it existed.
+  readonly generation?: number;
 }
 
 const resolveSavedSizeRule = (value: unknown): LegacyBoardSizeRule => (value === 2 || value === 3 ? value : 1);
@@ -50,7 +75,8 @@ export const writeLegacyAttemptSeed = (
     completedCycles: context.completedCycles,
     level: context.level,
     seed: Math.trunc(seed),
-    sizeRule: context.sizeRule ?? LEGACY_BOARD_SIZE_RULE_LATEST
+    sizeRule: context.sizeRule ?? LEGACY_BOARD_SIZE_RULE_LATEST,
+    generation: LEGACY_ATTEMPT_GENERATION_LATEST
   };
   try {
     storage.setItem(storageKey, JSON.stringify(saved));
@@ -83,6 +109,7 @@ export const readLegacyAttemptSeed = (
       && String(saved.completedCycles) === String(context.completedCycles)
       && saved.aspect === roundAspect(context.aspectRatio)
       && resolveSavedSizeRule(saved.sizeRule) === (context.sizeRule ?? LEGACY_BOARD_SIZE_RULE_LATEST)
+      && isAttemptGenerationCurrent(resolveSavedGeneration(saved.generation), saved.level ?? context.level)
     ) {
       return saved.seed;
     }

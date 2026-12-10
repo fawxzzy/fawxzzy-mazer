@@ -2907,7 +2907,10 @@ export const planLegacyJourney = (
     // First waypoint on the side opposite the start, then alternating.
     waypoints.push(toPoint(along, sideCross(startCrossLow === (leg % 2 === 0))));
   }
-  const goalLow = legs % 2 === 0 ? startCrossLow : !startCrossLow;
+  // The goal is ALWAYS on the side opposite the start (a diagonal), whatever the leg count. It used to follow the
+  // leg parity (an even count ended on the start's side), which put the star of every 2-leg level (L4-9) in a
+  // U-shape with the start; owner pick 2026-12-10 (option B). Pinned for 1 to 4 legs in tests/legacy-runtime/legacyJourneyPlan.test.ts.
+  const goalLow = !startCrossLow;
   const plannedGoal = toPoint(alongSize - 2 - pick(0, band), sideCross(goalLow));
   waypoints.push(avoid === undefined ? plannedGoal : nudgeLegacyPointOffAvoid(width, height, plannedGoal, avoid));
   return { start, waypoints };
