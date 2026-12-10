@@ -149,7 +149,11 @@ describe('wrap ladder: generated mazes follow the ladder shape, are priced for t
           mazes += 1;
           if (owned === 0) { fellBack += 1; continue; }
           const required = maze.generation!.profile.requiredOppositeBorderConnections;
-          expect(required).toEqual({ horizontal: shape.horizontal > 0, vertical: shape.vertical > 0 });
+          // MAZER-GEN-032 review: a base that cannot carry the whole shape steps down, on a level without Switches as
+          // far as a lone wrap, so a maze may require fewer axes than its shape, never an axis outside it.
+          expect(required.horizontal || required.vertical).toBe(true);
+          if (required.horizontal) { expect(shape.horizontal).toBeGreaterThan(0); }
+          if (required.vertical) { expect(shape.vertical).toBeGreaterThan(0); }
           expect(maze.wrapTopologyDiagnostics!.horizontal.requiredSatisfied).toBe(true);
           expect(maze.wrapTopologyDiagnostics!.vertical.requiredSatisfied).toBe(true);
           const paths = listBleedPaths(maze.grid);

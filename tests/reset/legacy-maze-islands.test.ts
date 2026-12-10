@@ -101,8 +101,9 @@ describe('no generated ladder maze carries unreachable floor (MAZER-GEN-005)', (
     // phone now finds 285 (6 cells dropped) and 295 (11), and 295 was pinned. The wrap ladder (2026-12-09) gives
     // those levels 3 wraps and a felt ceiling 60 steps higher per wrap, so phone levels 100..300 drop no connector at
     // all now; a sweep of phone 301..360 finds 330 (3 dropped), desktop 200..300 finds 291 (11) and 300 (10). Phone
-    // 330 is pinned.
-    const maze = generateLadderMaze(330, boardNamed('phone'), 20261106 + 330, 'play', LADDER_CALIBRATION_SCALE);
+    // 330 was pinned. The MAZER-GEN-032 review step-down (a lone wrap on levels without Switches) changed phone 330,
+    // and phone 300..360 drops none now; desktop 200..300 still finds 291 (11 dropped), which is pinned.
+    const maze = generateLadderMaze(291, boardNamed('desktop'), 20261106 + 291, 'play', LADDER_CALIBRATION_SCALE);
     expect(maze.islandStats?.dropped ?? 0).toBeGreaterThan(0);
     expect(findFloorIslands(maze).islands).toEqual([]);
   });
