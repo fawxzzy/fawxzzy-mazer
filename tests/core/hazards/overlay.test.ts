@@ -256,7 +256,9 @@ describe('computeHazardOverlay on a small maze', () => {
   });
 
   test('shards are allocated but deferred to their slice (H8): one on a lock level, none on an open level', () => {
-    expect(run(102).deferred).toEqual([{ unit: 'shard', count: 1, slice: 'H8' }]);
+    expect(run(40).deferred).toEqual([{ unit: 'shard', count: 1, slice: 'H8' }]);
+    // Schedule C (manifest v4): two keys from level 80.
+    expect(run(102).deferred).toEqual([{ unit: 'shard', count: 2, slice: 'H8' }]);
     expect(run(10).deferred).toEqual([{ unit: 'shard', count: 1, slice: 'H8' }]);
     expect(run(13).deferred).toEqual([]);
   });

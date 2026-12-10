@@ -333,7 +333,7 @@ describe('guide copy only names things that exist', () => {
     resetLegacyBleedGates(maze);
     expect(bleedGateRenderer.drawBleedGatePlan).toBeTypeOf('function');
     expect(row('bleed-gate').heading).toBe('Switch');
-    expect(row('bleed-gate').text).toMatch(/^A Switch is the pale tile with two arrows. Walk onto it to open a hidden wrap.$/);
+    expect(row('bleed-gate').text).toBe('The pale tile with two arrows. Walk onto it to open a hidden wrap. A key may wait past it.');
   });
 
   test('Shard and Pulse Gate (first-time cards slices 7 and 8): the hazard rows are the card bodies, word for word', () => {

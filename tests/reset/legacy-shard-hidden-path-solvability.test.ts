@@ -20,8 +20,13 @@ import { createLadderJobInput, PHONE_ASPECT } from './legacy-hazard-gate-fixture
  *
  * Manifest v3 (2026-11-29) moved the shard entry to level 10 and made every level from 100 lock, so the 81 pinned levels
  * (chosen under the v2 roll) are now a SUBSET of the levels that carry both a Switch and shards. They stay as the sample:
- * step 1 re-derives them from the v2 roll (history), slice 6 proves the production roll is the v3 curve and that every
- * pinned level is a lock level in production.
+ * step 1 re-derives them from the v2 roll (history), slice 6 proves the production roll is the current curve and that
+ * every pinned level is a lock level in production.
+ *
+ * Manifest v4 (2026-12-09) ends the lock curve at 30 and, on Switch levels, puts keys BEHIND the Switch on purpose
+ * (legacyGatedKeyPlan.ts, applied by legacyGatedKeyRun.ts before the shard run). This file still pins the placer on the
+ * uncut board, which is what ships whenever no gated plan holds (the fallback). The cut boards are proved by the lit-state
+ * solver in tests/legacy-runtime/legacyGatedKeyPlan.test.ts and the census (scripts/analysis/gated-key-census.ts).
  */
 
 // K3: the levels where the Switch roll says "gate", the level can place one (P(wrap) > 0) and curve A says "lock".
@@ -51,6 +56,14 @@ const curveV3Lock = (level: number): boolean => {
   if (level < 10) return false;
   if (level === 10) return true;
   return hashUnit(level) < Math.min(1, 0.7 + (0.3 * (level - 11)) / 89);
+};
+
+// Manifest v4 (2026-12-09), written out the same way: level 10 always locks, 70% + 30% x (L - 10) / 20 up to 29, every
+// level from 30.
+const curveV4Lock = (level: number): boolean => {
+  if (level < 10) return false;
+  if (level === 10 || level >= 30) return true;
+  return hashUnit(level) < 0.7 + (0.3 * (level - 10)) / 20;
 };
 
 // A gate level from the wrap fade start keeps a wrap for its Switch (MAZER-GEN-031), so in 100..282 "Switch placeable"
@@ -146,10 +159,12 @@ describe('hidden-path solvability (first-time cards spec D8 / K3, slice 5)', () 
     expect(Object.keys(PINNED_SEEDS).map(Number)).toEqual([...SWITCH_AND_LOCK_LEVELS]);
   });
 
-  test('slice 6: the production lock roll (manifest v3) is the v3 curve, and every pinned level is a production lock level', () => {
+  test('slice 6: the production lock roll (manifest v4) is the v4 curve, and every pinned level is a production lock level', () => {
     const fromProduction: number[] = [];
     for (let level = 1; level <= 400; level += 1) {
-      expect(isShardLockLevel(level), `L${level}`).toBe(curveV3Lock(level));
+      expect(isShardLockLevel(level), `L${level}`).toBe(curveV4Lock(level));
+      // v3 history: from 100 the two curves agree (both lock every level).
+      if (level >= 100) expect(curveV3Lock(level), `v3 L${level}`).toBe(true);
       // The allocator follows the roll: shards exactly on lock levels.
       expect(allocateHazardUnits(level, { saturationLevel: GEOMETRY_BUDGET_SATURATION_LEVEL }).shards > 0, `L${level} shards`).toBe(isShardLockLevel(level));
       if (level >= 100 && level <= 282 && isShardLockLevel(level) && isSwitchPlaceable(level)) fromProduction.push(level);

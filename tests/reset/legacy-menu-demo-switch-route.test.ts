@@ -210,7 +210,9 @@ describe('planLegacyMenuDemoRoute: when to touch it', () => {
 // ---------------------------------------------------------------------------------------------------------------------
 
 interface ShardFixture { level: number; seed: number; maze: LegacyMazeSnapshot; options: LegacyShardInstallOptions; shards: LegacyPoint[] }
-const LEVELS = [28, 36, 45, 60, 72, 90];
+// 66 added with manifest v4 (the hazard seed re-rolled with the schedule version): it keeps a board whose Switch does not
+// pay in the sample (L66 seed 2).
+const LEVELS = [28, 36, 45, 60, 66, 72, 90];
 const fixtures: ShardFixture[] = [];
 const gatedShardMazes = (): ShardFixture[] => {
   if (fixtures.length > 0) {

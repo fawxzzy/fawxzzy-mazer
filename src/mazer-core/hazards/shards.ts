@@ -253,6 +253,11 @@ export interface PlaceShardsOptions {
    * the farthest qualifying key from the star wins).
    */
   readonly ruleBand?: { readonly min: number; readonly max: number } | null;
+  /**
+   * Cells no key may take, on top of the eligibility rule: the caller's reserved tiles (e.g. a Switch, a wrap tile
+   * and its mouth: a walled wrap's tile reads as a perfect dead end). Omitted or empty: the pool is unchanged.
+   */
+  readonly excludedCells?: readonly HazardCellId[];
 }
 
 /**
@@ -267,7 +272,9 @@ export const placeShards = (graph: HazardGraph, options: PlaceShardsOptions): Sh
   const { start, goal, count, min, max, seed } = options;
   if (!Number.isInteger(count) || count < 1) throw new RangeError('count must be a positive integer');
   if (!Number.isInteger(min) || !Number.isInteger(max) || max < min) throw new RangeError('band must be integers with min <= max');
-  const eligible = resolveShardEligibleCells(graph, options.specs ?? [], start, goal);
+  const excluded = options.excludedCells !== undefined && options.excludedCells.length > 0 ? new Set(options.excludedCells) : null;
+  const allEligible = resolveShardEligibleCells(graph, options.specs ?? [], start, goal);
+  const eligible = excluded === null ? allEligible : allEligible.filter((cell) => !excluded.has(cell));
   if (eligible.length === 0) return { placed: false, reason: 'no-eligible-cells', closestRoute: null };
   if (eligible.length < count) return { placed: false, reason: 'too-few-cells', closestRoute: null };
   const toGoal = shardFloorDistances(graph, goal);
@@ -437,6 +444,8 @@ export interface ComputeShardLayerOptions {
   readonly profile?: ShardPlacementProfile;
   /** Rule 8: Switch-flavour dead ends the caller found (cells); preferred inside the dead-end tier. */
   readonly preferredCells?: readonly HazardCellId[];
+  /** Cells no key may take (see `PlaceShardsOptions.excludedCells`). */
+  readonly excludedCells?: readonly HazardCellId[];
 }
 
 const fnv1a = (text: string): string => {
@@ -571,7 +580,8 @@ export const computeShardLayer = (graph: HazardGraph, options: ComputeShardLayer
       expectedWaits,
       strict: plan.strict && !keepNearest,
       rules,
-      ruleBand
+      ruleBand,
+      excludedCells: options.excludedCells
     });
     if (!placement.placed) {
       rejections.push(placement.reason);

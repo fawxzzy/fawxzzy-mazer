@@ -191,6 +191,7 @@ import {
 } from '../legacy-runtime/legacyHazardOnboarding';
 import { resolveHazardAudioSound } from '../legacy-runtime/legacyHazardAudioEvents';
 import { GEOMETRY_BUDGET_SATURATION_LEVEL } from '../legacy-runtime/legacyGeometryBudget';
+import { applyLegacyGatedKeys } from '../legacy-runtime/legacyGatedKeyRun';
 import {
   createLegacySoundEffects,
   installLegacyAudioUnlock,
@@ -6236,7 +6237,15 @@ export class MenuScene extends Phaser.Scene {
     const generationState = consumeLegacyGenerationRequestState(request, request.budget.scale);
     this.mode = request.mode;
     this.mazeSeed = request.seed;
-    this.maze = generationState.maze;
+    // Keys behind Switches (manifest v4): a play maze with keys and Switches gets its walls and moved Switches here,
+    // before anything reads or draws it (legacyGatedKeyRun.ts; every other maze is returned as-is).
+    const gatedKeyLevel = parseLegacyHazardLevel(resolveLegacyGenerationTrack(this.progressionState, this.mode).level);
+    this.maze = applyLegacyGatedKeys(generationState.maze, {
+      mode: this.mode,
+      hazardLayerOn: this.shards !== null && this.hazardGates !== null,
+      level: gatedKeyLevel,
+      exposureStage: this.resolveLegacyHazardExposureStage(this.mode, gatedKeyLevel)
+    });
     this.titleGraphics.setVisible(generationState.titleVisible);
     this.menuDemoEpisode = this.mode === 'menu' ? createLegacyDemoWalkerEpisode(this.maze) : null;
     if (this.mode === 'menu') {

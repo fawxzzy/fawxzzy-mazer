@@ -27,7 +27,7 @@ import {
 import { createLegacyMazeHazardGraph } from '../../src/legacy-runtime/legacyHazardGraphAdapter';
 import { resolveLegacyHazardOverlay } from '../../src/legacy-runtime/legacyHazardOverlay';
 import {
-  HAZARD_SHARD_GROWTH_LEVELS,
+  HAZARD_SHARD_COUNT_THRESHOLDS,
   SHARD_ROUTE_BAND,
   allocateHazardUnits,
   computeShardLayer,
@@ -83,7 +83,8 @@ export const resolveRunwayLevels = (saturationLevel: number, to: number, stride:
   const levels = new Set<number>([saturationLevel, to]);
   for (let i = 1; i < run; i += 1) levels.add(saturationLevel + i);
   for (let level = saturationLevel; level <= to; level += stride) levels.add(level);
-  for (let edge = saturationLevel + HAZARD_SHARD_GROWTH_LEVELS; edge <= to; edge += HAZARD_SHARD_GROWTH_LEVELS) {
+  // The key count steps (schedule C, manifest v4): the level before and the level of each step.
+  for (const edge of HAZARD_SHARD_COUNT_THRESHOLDS) {
     levels.add(edge - 1);
     levels.add(edge);
   }

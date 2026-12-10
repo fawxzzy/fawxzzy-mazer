@@ -24,6 +24,10 @@ import { createLegacyMazeHazardGraph } from '../../../src/legacy-runtime/legacyH
 
 const read = (size: number, seed: number) => createLegacyMazeHazardGraph(createLegacyMaze(size, size, seed, undefined, null));
 const NO_SPECS: HazardSpec[] = [];
+// These cases pin the placement rules at the key counts they were written for (manifest v3). Manifest v4's schedule C
+// adds keys from level 80; the play profile capped to the old count keeps every other input the same. Schedule C
+// itself is pinned in schedule.test.ts and shards.test.ts.
+const playCapped = (graph: HazardGraph, maxCount: number) => ({ ...resolveShardPlacementProfile('play', graph), maxCount });
 const chebyshev = (graph: HazardGraph, a: HazardCellId, b: HazardCellId): number => (
   Math.max(Math.abs(graph.cellX(a) - graph.cellX(b)), Math.abs(graph.cellY(a) - graph.cellY(b)))
 );
@@ -157,7 +161,7 @@ describe('computeShardLayer on contract v2', () => {
   test('below saturation: one key in a dead end off the route, inside the rule-2 band, clear of both ends', () => {
     for (const [size, seed, level] of [[31, 4242, 60], [41, 11, 120], [61, 7, 200]] as const) {
       const { graph, start, goal } = read(size, seed);
-      const layer = computeShardLayer(graph, { start, goal, mazeSeed: seed, level, saturationLevel: 288, specs: NO_SPECS });
+      const layer = computeShardLayer(graph, { start, goal, mazeSeed: seed, level, saturationLevel: 288, specs: NO_SPECS, profile: playCapped(graph, 1) });
       expect(layer.status).toBe('placed');
       expect(layer.shards).toHaveLength(1);
       const rules = createShardPlacementRules(graph, { start, goal, count: 1, profile: resolveShardPlacementProfile('play', graph) });
@@ -177,7 +181,7 @@ describe('computeShardLayer on contract v2', () => {
 
   test('from saturation the band is unchanged and the key is the farthest qualifying dead end from the star inside it', () => {
     const { graph, start, goal } = read(61, 7);
-    const options = { start, goal, mazeSeed: 7, level: 288, saturationLevel: 288, specs: NO_SPECS };
+    const options = { start, goal, mazeSeed: 7, level: 288, saturationLevel: 288, specs: NO_SPECS, profile: playCapped(graph, 1) };
     const v2 = computeShardLayer(graph, options);
     const v1 = computeShardLayer(graph, { ...options, placementRule: 'v1' });
     expect(v2.band).toEqual(v1.band);
@@ -230,10 +234,14 @@ describe('computeShardLayer on contract v2', () => {
   });
 
   test("placementRule 'v1' reproduces the pre-v2 pick exactly (cells read from origin/main before the change)", () => {
-    for (const [size, seed, level, cells] of [[31, 4242, 60, [921]], [41, 11, 120, [1030]], [61, 7, 400, [1390, 949, 1911]]] as const) {
+    // Manifest v4 re-rolls the hazard seed (resolveHazardSeed mixes HAZARD_SCHEDULE_VERSION). The v3-seed cells were
+    // [921], [1030], [1390, 949, 1911]; with HAZARD_SCHEDULE_VERSION set back to 3 this case still returns exactly those,
+    // so the v1 pick itself is unchanged and only the seed moved.
+    for (const [size, seed, level, cells] of [[31, 4242, 60, [147]], [41, 11, 120, [1131]], [61, 7, 400, [1053, 949, 1911]]] as const) {
       const { graph, start, goal } = read(size, seed);
       const layer = computeShardLayer(graph, {
-        start, goal, mazeSeed: seed, level, saturationLevel: 288, specs: NO_SPECS, onStrictMiss: 'nearest', placementRule: 'v1'
+        start, goal, mazeSeed: seed, level, saturationLevel: 288, specs: NO_SPECS, onStrictMiss: 'nearest', placementRule: 'v1',
+        profile: playCapped(graph, cells.length)
       });
       expect(layer.shards).toEqual(cells);
     }
@@ -247,7 +255,7 @@ describe('computeShardLayer on contract v2', () => {
     const v1 = computeShardLayer(graph, { start, goal, mazeSeed: 4242, level: 1, saturationLevel: 288, specs: NO_SPECS, placementRule: 'v1' });
     expect(early.status).toBe(v1.status);
     // A strict miss still fails by default and ships the nearest route only when asked (same as v1).
-    const strict = computeShardLayer(graph, { start, goal, mazeSeed: 4242, level: 288, saturationLevel: 288, specs: NO_SPECS });
+    const strict = computeShardLayer(graph, { start, goal, mazeSeed: 4242, level: 288, saturationLevel: 288, specs: NO_SPECS, profile: playCapped(graph, 1) });
     expect(strict).toMatchObject({ status: 'failed', shards: [], digest: '' });
     // A star the start cannot reach (here the border wall cell) places nothing under either rule, even with 'nearest'.
     const walled = graph.cellId(0, 0);

@@ -187,7 +187,10 @@ describe('legacy shard run on the shipped play board', () => {
     // Seed 1, not 0: board size rule 3 gives the 390 phone a 27 x 59 board at level 200 (rule 2: 43 x 95). On that
     // board seed 0 draws no qualifying wrap (no gate is placed), while seeds 1 to 3 each place one. Whether a gate
     // lands is a per-seed draw on the same board, so this is a fixture pin; the behaviour under test is unchanged.
-    const maze = runLegacyMazeGenerationJob(createShippedPlayJobInput(level, SHARD_SWEEP_VIEWPORTS[0]!, shardSweepSeed(level, 0, 1)));
+    // Seed 4, not 1 (manifest v4, 2026-12-09): v4 re-rolls key spots, and on seeds 1 to 3 the new keys no longer lie
+    // where the open wrap shortens their route (equal ticks), so the "shorter through the wrap" half had nothing to
+    // show. Seed 4 places a gate and its keys are 19 ticks shorter through the open wrap.
+    const maze = runLegacyMazeGenerationJob(createShippedPlayJobInput(level, SHARD_SWEEP_VIEWPORTS[0]!, shardSweepSeed(level, 0, 4)));
     const gates = maze.bleedGates ?? [];
     expect(gates.length).toBeGreaterThan(0);
     const width = maze.grid[0]!.length;
@@ -245,24 +248,33 @@ describe('placement contract v2 on the shipped play board', () => {
     // The HUD keep-out (top-right, under the Menu button) is a soft rule: when the only qualifying dead end sits inside it
     // the key takes the best clear corridor cell rather than hiding under the counter. L30 phone (seed 0) is such a board:
     // its one qualifying dead end is in the zone. The sweep pins the aggregate (about 99% dead ends before L288).
+    // One-key levels (30, 60, 75) and multi-key levels (schedule C, manifest v4: 2 keys at 100, 3 at 200). Several keys
+    // share one detour budget (resolveShardDetourBand(d, depth, count)), so on a multi-key board one key may run past
+    // the single-key cap of 0.6 d while the board's total stays within 0.6 d per key.
     let keys = 0;
     let deadEnds = 0;
-    for (const level of [30, 100, 200]) {
+    let multiKeyBoards = 0;
+    for (const level of [30, 60, 75, 100, 200]) {
       for (const boardIndex of [0, 1]) {
         const { viewport, maze } = shipped(level, boardIndex);
         const info = installShardsLikePlay(maze, level).run.describe();
         expect(info.status).toBe('placed');
         const quality = measureShardQuality(maze, info.cells, viewport);
+        const cap = Math.floor(0.6 * quality.d);
+        if (quality.shards.length > 1) multiKeyBoards += 1;
         for (const shard of quality.shards) {
           keys += 1;
           if (shard.deadEnd) deadEnds += 1;
           expect(shard, `L${level} ${viewport.name}`).toMatchObject({ onRoute: false, underHud: false });
           expect(shard.detour).toBeGreaterThanOrEqual(4);
-          expect(shard.detour).toBeLessThanOrEqual(Math.floor(0.6 * quality.d));
+          if (quality.shards.length === 1) expect(shard.detour).toBeLessThanOrEqual(cap);
           expect(Math.min(shard.fromStart, shard.toGoal)).toBeGreaterThanOrEqual(Math.max(8, Math.ceil(0.2 * quality.d)));
         }
+        const total = quality.shards.reduce((sum, shard) => sum + shard.detour, 0);
+        expect(total, `L${level} ${viewport.name} total detour`).toBeLessThanOrEqual(cap * quality.shards.length);
       }
     }
+    expect(multiKeyBoards).toBe(4);
     expect(keys).toBeGreaterThan(0);
     expect(deadEnds).toBeGreaterThanOrEqual(keys - 1);
   });

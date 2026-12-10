@@ -1,13 +1,14 @@
 /**
- * Hazard allocator on the signed schedule manifest v3 (slice H2; v2 from first-time
+ * Hazard allocator on the signed schedule manifest v4 (slice H2; v2 from first-time
  * cards spec slice 6, D4; v3 = shards-only live schedule, owner decision 2026-11-25
- * "endless = locked end tile + collect shards", re-asserted 2026-11-29). Pure: no scene,
- * no geometry, no randomness, no clock.
+ * "endless = locked end tile + collect shards", re-asserted 2026-11-29; v4 = the
+ * 2026-12-09 keys picks: every star key-locked from level 30, key count schedule C).
+ * Pure: no scene, no geometry, no randomness, no clock.
  *
- * Source of truth: docs/contracts/mazer-hazard-schedule.v3.json and
- * docs/architecture/MAZER-HAZARD-PRODUCT-CONTRACT.md section 2.5 (v3 amendment).
+ * Source of truth: docs/contracts/mazer-hazard-schedule.v4.json and
+ * docs/architecture/MAZER-HAZARD-PRODUCT-CONTRACT.md (v4 amendment).
  * A test pins every constant below to the manifest, so the two cannot drift.
- * Manifests v1 and v2 stay in docs/contracts as signed history.
+ * Manifests v1, v2 and v3 stay in docs/contracts as signed history.
  *
  * LIVE KINDS. The live game allocates only the kinds in `HAZARD_LIVE_UNIT_KINDS`: from v3 that is
  * the shard alone. Pulse Gates, Sentries and Hunters stay in the code (catalogue, caps, tail
@@ -18,18 +19,20 @@
  * `allocateHazardUnits(level)` answers how many units of each kind a level asks
  * for, before any maze is seen:
  *   - levels 1..9 carry nothing;
- *   - shards (locked stars) enter at level 10 behind the lock roll: level 10 always locks,
- *     then `isShardLockLevel(level)` rolls 70% at 11 rising linearly to 100% at 100 and held
- *     (curve A compressed, v3). The first lock level is 10, and that is where the shard is
- *     first met (`resolveHazardKindFirstLevel('shard')`);
+ *   - shards (keys; locked stars) enter at level 10 behind the lock roll: level 10 always locks,
+ *     then `isShardLockLevel(level)` rolls 70% at 11 rising linearly to 100% at 30 and held
+ *     (curve A compressed, v4; it was 100 in v3). The first lock level is 10, and that is where
+ *     the shard is first met (`resolveHazardKindFirstLevel('shard')`);
  *   - dormant kinds (only when passed as `liveKinds`): Pulse Gate 10, Sentry 20, Hunter 35,
  *     and the tail that adds exactly one unit at levels 36, 51, 66, ... up to the geometry
  *     saturation level, picked by the convex-price tape of `loadout.ts` with the static
  *     blocker removed and the readability caps applied;
  *   - past saturation the allocation is frozen (the Shard route target is the
  *     forever axis, slice H8).
- * Shards are allocated per level: in 10..99 a level without a lock roll carries none; from 100
- * every level carries them and the count only grows (one more every 50 levels past saturation).
+ * Shards are allocated per level: in 10..29 a level without a lock roll carries none; from 30
+ * every level carries them and the count only grows: schedule C, one key until level 80, then one
+ * more at each of 80, 170, 280, 420, 600 and 820 (seven at most). The count no longer reads the
+ * geometry saturation level.
  *
  * Exposure (contract 2.5): a player whose local `exposureStage` is below the
  * schedule meets the next skipped kind in its first-encounter shape, one kind per
@@ -42,7 +45,7 @@ import { MAX_GATE_TIER, MAX_PATROL_TIER } from './loadout';
 import { HAZARD_LIVE_UNIT_KINDS, type HazardUnitKind } from './liveKinds';
 
 export const HAZARD_SCHEDULE_MANIFEST_ID = 'mazer-hazard-schedule' as const;
-export const HAZARD_SCHEDULE_VERSION = 3;
+export const HAZARD_SCHEDULE_VERSION = 4;
 
 export type { HazardUnitKind };
 export { HAZARD_LIVE_UNIT_KINDS };
@@ -89,21 +92,30 @@ export const HAZARD_FAIRNESS = {
 export const HAZARD_EXPOSURE_STAGE_MIN = 0;
 export const HAZARD_EXPOSURE_STAGE_MAX = HAZARD_INTRO_SCHEDULE.length;
 
-/** Manifest `forever.shardCountGrowsEveryLevels`: one more shard per this many levels past saturation (H8). */
-export const HAZARD_SHARD_GROWTH_LEVELS = 50;
+/**
+ * Manifest `forever.shardCountSchedule.addOneAtLevels` (v4, schedule C, Zac 2026-12-09): a lock level carries one key,
+ * plus one for every level here it has reached. Replaces v3's "one more every 50 levels past saturation".
+ */
+export const HAZARD_SHARD_COUNT_THRESHOLDS: readonly number[] = [80, 170, 280, 420, 600, 820];
+
+/** Keys a lock level carries on schedule C: 1 + the thresholds reached (1..7). */
+export const resolveShardCountForLevel = (level: number): number => (
+  1 + HAZARD_SHARD_COUNT_THRESHOLDS.filter((threshold) => level >= threshold).length
+);
 
 /**
- * Curve A, compressed for v3 (spec section 3 shape; owner 2026-11-29: shards first appear at level 10): the chance a level
- * carries shards (locks its star). 0 below the shard entry level; the entry level itself always locks (the first-time
- * card lands there); 70% at the level after it, rising linearly to 100% at `HAZARD_SHARD_LOCK.fullFromLevel` (100; it was
- * 283 in v2) and held. L10..99: 79 of 90 levels lock, never two unlocked levels in a row.
+ * Curve A, compressed (spec section 3 shape; owner 2026-11-29: shards first appear at level 10; owner 2026-12-09: every
+ * star key-locked from level 30): the chance a level carries shards (locks its star). 0 below the shard entry level; the
+ * entry level itself always locks (the first-time card lands there); 70% at the level after it, rising linearly to 100% at
+ * `HAZARD_SHARD_LOCK.fullFromLevel` (30; it was 100 in v3 and 283 in v2) and held. L10..29: 14 of 20 levels lock, never
+ * two unlocked levels in a row.
  */
 export const HAZARD_SHARD_LOCK = {
   /** Salt of the level hash ("LOCK"), so the lock roll never correlates with the Switch roll (salt 0x6a09e667). */
   salt: 0x4c4f434b,
   /** Chance at the entry level on the curve. The entry level itself always locks (`isShardLockLevel`). */
   chanceAtEntry: 0.7,
-  fullFromLevel: 100
+  fullFromLevel: 30
 } as const;
 
 /** Integer hash (lowbias32) of the level with the lock salt: the same hash as the Switch cadence (F1). */
@@ -119,7 +131,7 @@ const hashShardLockLevel = (level: number): number => {
 
 const shardEntryLevel = (): number => HAZARD_SHARD_ENTRY_LEVEL;
 
-/** Curve A (v3): 0 below the entry level, then `0.7 + 0.3 * (L - entry) / (full - entry)`, 1 from `fullFromLevel`. */
+/** Curve A (v4): 0 below the entry level, then `0.7 + 0.3 * (L - entry) / (full - entry)`, 1 from `fullFromLevel`. */
 export const resolveShardLockChance = (level: number): number => {
   const entry = shardEntryLevel();
   if (!Number.isFinite(level) || level < entry) {
@@ -338,9 +350,7 @@ export const allocateHazardUnits = (level: number, options: AllocateHazardUnitsO
   }
   let shards = 0;
   if (isLive('shard') && allocationLevel >= introLevelOf('shard') && isShardLockLevel(allocationLevel)) {
-    shards = 1 + (allocationLevel >= saturationLevel
-      ? Math.floor((allocationLevel - saturationLevel) / HAZARD_SHARD_GROWTH_LEVELS)
-      : 0);
+    shards = resolveShardCountForLevel(allocationLevel);
     if (skipped?.unit === 'shard') {
       // First-encounter shape (manifest: 1 shard, star locked), even past saturation.
       shards = 1;
