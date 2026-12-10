@@ -248,26 +248,33 @@ describe('placement contract v2 on the shipped play board', () => {
     // The HUD keep-out (top-right, under the Menu button) is a soft rule: when the only qualifying dead end sits inside it
     // the key takes the best clear corridor cell rather than hiding under the counter. L30 phone (seed 0) is such a board:
     // its one qualifying dead end is in the zone. The sweep pins the aggregate (about 99% dead ends before L288).
-    // One-key levels (schedule C, manifest v4, adds keys from 80; several keys share the detour budget, which the
-    // placement sweep and tests/core/hazards/shard-placement-rules.test.ts pin).
+    // One-key levels (30, 60, 75) and multi-key levels (schedule C, manifest v4: 2 keys at 100, 3 at 200). Several keys
+    // share one detour budget (resolveShardDetourBand(d, depth, count)), so on a multi-key board one key may run past
+    // the single-key cap of 0.6 d while the board's total stays within 0.6 d per key.
     let keys = 0;
     let deadEnds = 0;
-    for (const level of [30, 60, 75]) {
+    let multiKeyBoards = 0;
+    for (const level of [30, 60, 75, 100, 200]) {
       for (const boardIndex of [0, 1]) {
         const { viewport, maze } = shipped(level, boardIndex);
         const info = installShardsLikePlay(maze, level).run.describe();
         expect(info.status).toBe('placed');
         const quality = measureShardQuality(maze, info.cells, viewport);
+        const cap = Math.floor(0.6 * quality.d);
+        if (quality.shards.length > 1) multiKeyBoards += 1;
         for (const shard of quality.shards) {
           keys += 1;
           if (shard.deadEnd) deadEnds += 1;
           expect(shard, `L${level} ${viewport.name}`).toMatchObject({ onRoute: false, underHud: false });
           expect(shard.detour).toBeGreaterThanOrEqual(4);
-          expect(shard.detour).toBeLessThanOrEqual(Math.floor(0.6 * quality.d));
+          if (quality.shards.length === 1) expect(shard.detour).toBeLessThanOrEqual(cap);
           expect(Math.min(shard.fromStart, shard.toGoal)).toBeGreaterThanOrEqual(Math.max(8, Math.ceil(0.2 * quality.d)));
         }
+        const total = quality.shards.reduce((sum, shard) => sum + shard.detour, 0);
+        expect(total, `L${level} ${viewport.name} total detour`).toBeLessThanOrEqual(cap * quality.shards.length);
       }
     }
+    expect(multiKeyBoards).toBe(4);
     expect(keys).toBeGreaterThan(0);
     expect(deadEnds).toBeGreaterThanOrEqual(keys - 1);
   });

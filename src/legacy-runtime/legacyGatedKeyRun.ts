@@ -5,7 +5,7 @@
  * `applyLegacyGatedKeys` turns the maze a play request built into the maze play uses: on a level that carries keys and
  * Switches it adds the plan's walls, moves the Switches and recomputes the solution path; on any other level, in the
  * menu, with the hazard layer off, or when no plan holds, it returns the maze itself (byte-identical behaviour).
- * The result is memoised per source maze object, so a rebuild of the same request (resume of the same attempt seed,
+ * The result is memoised per source maze object, level and exposure stage, so a rebuild of the same request (resume of the same attempt seed,
  * overlay rebuild) gets the very same cut maze. The plan is deterministic: the same seed and level give the same cut.
  *
  * Why here and not in generation: the key count depends on the player's exposure stage and on the hazard layer being
@@ -30,7 +30,7 @@ export interface LegacyGatedKeyApplyOptions {
   readonly exposureStage?: number;
 }
 
-const appliedBySource = new WeakMap<LegacyMazeSnapshot, LegacyMazeSnapshot>();
+const appliedBySource = new WeakMap<LegacyMazeSnapshot, Map<string, LegacyMazeSnapshot>>();
 const planOf = new WeakMap<LegacyMazeSnapshot, LegacyGatedKeyPlan>();
 
 /** Keys the level carries on the play schedule (manifest v4), 0 when it carries none. */
@@ -49,7 +49,11 @@ export const applyLegacyGatedKeys = (maze: LegacyMazeSnapshot, options: LegacyGa
   if (options.mode !== 'play' || !options.hazardLayerOn || (maze.bleedGates?.length ?? 0) === 0) {
     return maze;
   }
-  const known = appliedBySource.get(maze);
+  // Keyed by level and exposure stage too: the key count (so the plan) depends on both, so one source maze asked
+  // for another level or stage must never get the cut planned for the first.
+  const memoKey = `${options.level}:${options.exposureStage ?? ''}`;
+  let bySource = appliedBySource.get(maze);
+  const known = bySource?.get(memoKey);
   if (known) {
     return known;
   }
@@ -74,7 +78,11 @@ export const applyLegacyGatedKeys = (maze: LegacyMazeSnapshot, options: LegacyGa
   } catch {
     next = maze;
   }
-  appliedBySource.set(maze, next);
+  if (!bySource) {
+    bySource = new Map();
+    appliedBySource.set(maze, bySource);
+  }
+  bySource.set(memoKey, next);
   return next;
 };
 

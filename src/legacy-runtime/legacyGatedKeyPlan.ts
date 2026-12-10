@@ -4,7 +4,8 @@
  * On a play maze that carries Switches (gated wraps, legacyBleedGates.ts), key i sits behind Switch i. Step i picks a
  * Switch whose wrap is still free, adds ONE wall on the in-board path between that wrap's two mouths, and puts key i in
  * the region the wall strands (floor reachable only through that wrap). The Switch moves:
- *   - step 1: to the start side, at least max(8, 15 % of the start-to-cut walk) from the start (the generation rule);
+ *   - step 1: to the start side by the generation rule (legacyBleedGates.ts): at least max(8, 15 % of the unlit
+ *     start-to-star walk) from the wrap's mouths and off every shortest start-to-star route (`pickStartSideSwitchTile`);
  *   - step i > 1: INTO the pocket key i-1 sits in (light Switch 1, take wrap 1, find Switch 2 over there, ...) when a
  *     tile there works; else to the start side like step 1 (`chained` false for that step).
  * Every candidate is checked on the final grid by the lit-state solver (legacyLitStateSolver.ts): solvable, gated key j
@@ -297,6 +298,9 @@ export const withWallGraph = (base: HazardGraph, wall: number): HazardGraph => {
 
 // The key in `region`: a dead end passing placement rules 1 and 3 on the cut grid and not the cap the wall makes
 // (closet fix), else the pocket's corridor tile farthest from the wall, at least GATED_KEY_MIN_WALL_GAP from it.
+// Neither ever lands on a `forbidden` cell (start, star, every wrap tile and wrap mouth, every Switch, every earlier
+// key): the star may sit inside the pocket and is itself a dead end, and a key drawn on the star would be taken and
+// the level won in one step (review of #813, 2026-12-09).
 const pickRegionKey = (
   graph: HazardGraph,
   litGrid: boolean[][],
@@ -304,7 +308,7 @@ const pickRegionKey = (
   goal: GridPoint,
   region: readonly number[],
   wall: GridPoint,
-  border: ReadonlySet<number>
+  forbidden: ReadonlySet<number>
 ): { key: GridPoint; corridor: boolean; detourGap: number } | null => {
   const width = litGrid[0]?.length ?? 0;
   const rules = createShardPlacementRules(graph, {
@@ -320,51 +324,139 @@ const pickRegionKey = (
     const detour = rules.fromStart[cell]! + rules.toGoal[cell]! - d;
     return detour < range.min ? range.min - detour : detour > range.max ? detour - range.max : 0;
   };
-  const deadEnds = [...new Set(rules.rankCandidates(region, []).flat())].filter((cell) => graph.degree(cell) === 1 && gapOf(cell) > 1);
-  let best: { cell: number; near: number; gap: number; a: number } | null = null;
+  const deadEnds = [...new Set(rules.rankCandidates(region, []).flat())].filter((cell) => !forbidden.has(cell) && graph.degree(cell) === 1 && gapOf(cell) > 1);
+  // A key a step or two from the star reads as part of the star; keep it GATED_KEY_MIN_WALL_GAP walk steps away
+  // whenever the pocket has room.
+  const starNearOf = (cell: number): number => (rules.toGoal[cell]! >= 0 && rules.toGoal[cell]! < GATED_KEY_MIN_WALL_GAP ? 1 : 0);
+  let best: { cell: number; near: number; star: number; gap: number; a: number } | null = null;
   for (const cell of deadEnds) {
     const near = gapOf(cell) < GATED_KEY_MIN_WALL_GAP ? 1 : 0;
+    const star = starNearOf(cell);
     const gap = detourGapOf(cell);
     const a = rules.fromStart[cell]!;
-    if (best === null || near < best.near || (near === best.near && (gap < best.gap || (gap === best.gap && (a > best.a || (a === best.a && cell < best.cell)))))) {
-      best = { cell, near, gap, a };
+    if (best === null || near < best.near || (near === best.near && (star < best.star || (star === best.star && (gap < best.gap || (gap === best.gap && (a > best.a || (a === best.a && cell < best.cell)))))))) {
+      best = { cell, near, star, gap, a };
     }
   }
   if (best !== null) {
     return { key: at(width, best.cell), corridor: false, detourGap: best.gap };
   }
   const fromWall = measureBleedGateDistanceField(litGrid, inBoardNeighbors(litGrid, wall));
-  let corridor: { cell: number; hud: number; steps: number } | null = null;
+  let corridor: { cell: number; star: number; hud: number; steps: number } | null = null;
   for (const cell of region) {
-    if (border.has(cell) || gapOf(cell) < GATED_KEY_MIN_WALL_GAP) continue;
+    if (forbidden.has(cell) || gapOf(cell) < GATED_KEY_MIN_WALL_GAP) continue;
     const steps = fromWall[cell]!;
     if (steps < 0) continue;
+    const star = starNearOf(cell);
     const hud = rules.hudCells.has(cell) ? 1 : 0;
-    if (corridor === null || hud < corridor.hud || (hud === corridor.hud && (steps > corridor.steps || (steps === corridor.steps && cell < corridor.cell)))) {
-      corridor = { cell, hud, steps };
+    if (corridor === null || star < corridor.star || (star === corridor.star && (hud < corridor.hud || (hud === corridor.hud && (steps > corridor.steps || (steps === corridor.steps && cell < corridor.cell)))))) {
+      corridor = { cell, star, hud, steps };
     }
   }
   return corridor === null ? null : { key: at(width, corridor.cell), corridor: true, detourGap: detourGapOf(corridor.cell) };
 };
 
-// A Switch tile among `allowed` cells: meeting `minSteps` (walking from the field's source) first, then a dead end,
-// then the nearest to the minimum. When none meets it, the farthest allowed tile.
-const pickSwitchTile = (grid: Grid, fromField: Int32Array, allowed: readonly number[], minSteps: number): GridPoint | null => {
+/**
+ * Cells no key may take on a board: the start, the star, every Switch, and every wrap tile with its in-board mouth
+ * (the floor tile a wrap lands on). Row-major ids. The planner keeps every key off these and off every other key;
+ * the census and the tests assert it on shipped boards.
+ */
+export const resolveLegacyGatedKeyReservedCells = (
+  maze: Pick<LegacyGatedKeyMaze, 'width' | 'height' | 'start' | 'goal'>,
+  grid: Grid,
+  gates: readonly LegacyBleedGate[]
+): Set<number> => {
+  const { width, height } = maze;
+  const reserved = new Set<number>([idx(width, maze.start), idx(width, maze.goal)]);
+  for (const gate of gates) {
+    reserved.add(idx(width, gate));
+    for (const border of resolveLegacyBleedGateBorderCells(gate, width, height)) {
+      reserved.add(idx(width, border));
+      for (const mouth of inBoardNeighbors(grid, border)) reserved.add(idx(width, mouth));
+    }
+  }
+  return reserved;
+};
+
+// The in-pocket (chained) Switch tile among `allowed` cells: off every shortest start-to-star route first (so no
+// player lights it by accident), then meeting `minSteps` (walking from the field's source), then a dead end, then the
+// nearest to the minimum. When none meets it, the farthest allowed tile.
+const pickSwitchTile = (
+  grid: Grid,
+  fromField: Int32Array,
+  allowed: readonly number[],
+  minSteps: number,
+  onRoute: (cell: number) => boolean
+): GridPoint | null => {
   const width = grid[0]?.length ?? 0;
-  let best: { cell: number; meets: number; dead: number; steps: number } | null = null;
+  let best: { cell: number; off: number; meets: number; dead: number; steps: number } | null = null;
   for (const cell of allowed) {
     const steps = fromField[cell]!;
     if (steps < 1) continue;
+    const off = onRoute(cell) ? 1 : 0;
     const meets = steps >= minSteps ? 0 : 1;
     const x = cell % width;
     const y = (cell - x) / width;
     const open = (isOpen(grid, x - 1, y) ? 1 : 0) + (isOpen(grid, x + 1, y) ? 1 : 0) + (isOpen(grid, x, y - 1) ? 1 : 0) + (isOpen(grid, x, y + 1) ? 1 : 0);
     const dead = open === 1 ? 0 : 1;
     const wins = best === null
-      || meets < best.meets
-      || (meets === best.meets && meets === 1 && steps > best.steps)
-      || (meets === best.meets && meets === 0 && (dead < best.dead || (dead === best.dead && (steps < best.steps || (steps === best.steps && cell < best.cell)))));
-    if (wins) best = { cell, meets, dead, steps };
+      || off < best.off
+      || (off === best.off && meets < best.meets)
+      || (off === best.off && meets === best.meets && meets === 1 && steps > best.steps)
+      || (off === best.off && meets === best.meets && meets === 0 && (dead < best.dead || (dead === best.dead && (steps < best.steps || (steps === best.steps && cell < best.cell)))));
+    if (wins) best = { cell, off, meets, dead, steps };
+  }
+  return best === null ? null : at(width, best.cell);
+};
+
+/**
+ * The start-side Switch tile: the generation rule (legacyBleedGates.ts `placeLegacyBleedGateWithin`) on the cut board.
+ *   - At least max(BLEED_GATE_MIN_PATH_DISTANCE, 15 % of the unlit start-to-star walk) from the wrap's mouths (the
+ *     start-to-cut walk stands in when the star itself needs a Switch, so there is no unlit walk).
+ *   - Off every shortest start-to-star route with every wrap open and with nothing lit, so no player lights it by
+ *     accident.
+ *   - Then a dead end (the Switch is a destination), then the shortest walk through it, then farther from the mouths,
+ *     then the lowest index.
+ * When no off-route tile meets the distance: the off-route tile farthest from the mouths; when no tile is off route,
+ * the farthest tile at all (the solver still checks the board).
+ */
+const pickStartSideSwitchTile = (
+  litGrid: Grid,
+  nothingLit: Grid,
+  borders: readonly GridPoint[],
+  start: GridPoint,
+  goal: GridPoint,
+  allowed: readonly number[],
+  cutWalk: number
+): GridPoint | null => {
+  const width = litGrid[0]?.length ?? 0;
+  const mouths = borders.flatMap((cell) => inBoardNeighbors(nothingLit, cell));
+  const fromMouths = measureBleedGateDistanceField(nothingLit, mouths);
+  const unlitFromStart = measureBleedGateDistanceField(nothingLit, [start]);
+  const unlitToGoal = measureBleedGateDistanceField(nothingLit, [goal]);
+  const litFromStart = measureBleedGateDistanceField(litGrid, [start]);
+  const litToGoal = measureBleedGateDistanceField(litGrid, [goal]);
+  const goalCell = idx(width, goal);
+  const openSteps = litFromStart[goalCell]!;
+  const hiddenSteps = unlitFromStart[goalCell]!;
+  const minDistance = Math.max(
+    BLEED_GATE_MIN_PATH_DISTANCE,
+    Math.ceil(BLEED_GATE_MIN_PATH_DISTANCE_SHARE * Math.max(0, hiddenSteps >= 0 ? hiddenSteps : cutWalk))
+  );
+  const far = litFromStart.length;
+  let best: { cell: number; rank: number[] } | null = null;
+  for (const cell of allowed) {
+    const reach = unlitFromStart[cell]!;
+    if (reach < 1) continue;
+    const distance = fromMouths[cell]! >= 0 ? fromMouths[cell]! : far;
+    const litRoute = litFromStart[cell]! >= 0 && litToGoal[cell]! >= 0 ? litFromStart[cell]! + litToGoal[cell]! : far;
+    const onLit = openSteps >= 0 && litRoute <= openSteps;
+    const onUnlit = hiddenSteps >= 0 && unlitToGoal[cell]! >= 0 && reach + unlitToGoal[cell]! <= hiddenSteps;
+    const off = onLit || onUnlit ? 1 : 0;
+    const meets = distance >= minDistance ? 0 : 1;
+    const dead = inBoardNeighbors(nothingLit, at(width, cell)).length === 1 ? 0 : 1;
+    const rank = meets === 0 ? [off, 0, dead, litRoute, -distance, cell] : [off, 1, 0, -distance, 0, cell];
+    if (best === null || lexLess(rank, best.rank)) best = { cell, rank };
   }
   return best === null ? null : at(width, best.cell);
 };
@@ -428,8 +520,10 @@ const placeUngatedKeys = (
     profile: resolveShardPlacementProfile('play', graph)
   });
   const unlitReach = measureBleedGateDistanceField(resolveLegacyBleedGateHiddenGrid(grid, gates), [start]);
-  const busyPoints = [start, goal, ...gates, ...gatedKeys];
-  const busy = new Set<number>(busyPoints.map((point) => idx(width, point)));
+  // Never on the start, the star, a Switch, a wrap tile or mouth, or another key (the same rule as the gated keys).
+  const busy = resolveLegacyGatedKeyReservedCells(maze, grid, gates);
+  for (const key of gatedKeys) busy.add(idx(width, key));
+  const busyPoints = [...busy].map((cell) => at(width, cell));
   const pool: number[] = [];
   for (let cell = 0; cell < graph.cellCount; cell += 1) {
     if (graph.isWalkable(cell) && !busy.has(cell) && unlitReach[cell]! >= 1) pool.push(cell);
@@ -487,7 +581,7 @@ export const resolveLegacyGatedKeyPlan = (maze: LegacyGatedKeyMaze, keyCount: nu
       ...gates.map((gate) => idx(width, gate)),
       ...steps.map((step) => idx(width, step.key))
     ]);
-    // Start-to-cut walk with nothing lit: the base of the start-side Switch minimum (the generation rule).
+    // Start-to-cut walk with nothing lit: the base of the start-side Switch minimum when the star needs a Switch.
     const startWalk = measureBleedGateDistanceField(resolveLegacyBleedGateHiddenGrid(grid, gates), [start]);
     const litBefore = new Set(steps.map((step) => bleedGateKey(gates[step.gateIndex]!)));
     const candidates: Candidate[] = [];
@@ -550,7 +644,13 @@ export const resolveLegacyGatedKeyPlan = (maze: LegacyGatedKeyMaze, keyCount: nu
           const fromStart = measureBleedGateDistanceField(stepGrid, [start]);
           const fromPrevKey = measureBleedGateDistanceField(stepGrid, [steps[steps.length - 1]!.key]);
           const inPrev = lastRegion.filter((i) => !blocked(i) && fromStart[i]! >= 0 && fromPrevKey[i]! >= GATED_KEY_MIN_WALL_GAP);
-          tile = pickSwitchTile(stepGrid, fromPrevKey, inPrev, GATED_KEY_MIN_WALL_GAP);
+          if (inPrev.length > 0) {
+            const litFromStart = measureBleedGateDistanceField(litGrid, [start]);
+            const litToGoal = measureBleedGateDistanceField(litGrid, [goal]);
+            const openSteps = litFromStart[idx(width, goal)]!;
+            const onRoute = (i: number): boolean => openSteps >= 0 && litFromStart[i]! >= 0 && litToGoal[i]! >= 0 && litFromStart[i]! + litToGoal[i]! <= openSteps;
+            tile = pickSwitchTile(stepGrid, fromPrevKey, inPrev, GATED_KEY_MIN_WALL_GAP, onRoute);
+          }
           chained = tile !== null;
         }
         if (tile === null) {
@@ -560,11 +660,13 @@ export const resolveLegacyGatedKeyPlan = (maze: LegacyGatedKeyMaze, keyCount: nu
           for (let i = 0; i < unlitFromStart.length; i += 1) {
             if (unlitFromStart[i]! >= 1 && !blocked(i)) startSide.push(i);
           }
-          const minSteps = Math.max(BLEED_GATE_MIN_PATH_DISTANCE, Math.ceil(BLEED_GATE_MIN_PATH_DISTANCE_SHARE * Math.max(0, startWalk[cell]!)));
-          tile = pickSwitchTile(nothingLit, unlitFromStart, startSide, minSteps);
+          tile = pickStartSideSwitchTile(litGrid, nothingLit, borders, start, goal, startSide, startWalk[cell]!);
           if (tile === null) continue;
         }
-        const picked = pickRegionKey(withWallGraph(stepGraph, cell), litGrid, start, goal, region, wall, borderSet);
+        const movedGates = gates.map((other, i) => (i === gateIndex ? { ...other, x: tile!.x, y: tile!.y } : other));
+        const forbidden = resolveLegacyGatedKeyReservedCells(maze, litGrid, movedGates);
+        for (const step of steps) forbidden.add(idx(width, step.key));
+        const picked = pickRegionKey(withWallGraph(stepGraph, cell), litGrid, start, goal, region, wall, forbidden);
         if (picked === null) continue;
         const sized = region.length >= GATED_KEY_MIN_STRANDED && region.length <= maxStranded ? 0 : 1;
         const apart = manhattan(picked.key, wall) >= GATED_KEY_MIN_WALL_GAP ? 0 : 1;
@@ -598,6 +700,11 @@ export const resolveLegacyGatedKeyPlan = (maze: LegacyGatedKeyMaze, keyCount: nu
   const ungated = placeUngatedKeys(maze, grid, gates, gatedKeys, Math.floor(keyCount) - steps.length);
   if (ungated === null) return null;
   const keys = [...ungated, ...gatedKeys];
+  // Last guard: no key on a reserved cell or on another key. The pickers already keep to this; if one ever slips,
+  // the level keeps ordinary placement rather than drawing a key on the star (review of #813).
+  const reserved = resolveLegacyGatedKeyReservedCells(maze, grid, gates);
+  const keyCells = keys.map((key) => idx(width, key));
+  if (new Set(keyCells).size !== keyCells.length || keyCells.some((cell) => reserved.has(cell))) return null;
   // Extra keys are reachable unlit, so they cannot break the checks; if they ever do, every key goes back to ordinary
   // placement (null) rather than shipping fewer keys than the level carries.
   const solve = checkLegacyGatedKeyPlan(maze, grid, gates, steps, keys, ungated.length);

@@ -11,6 +11,7 @@ import {
   checkLegacyGatedKeyPlan,
   resolveCutVertexReach,
   resolveLegacyGatedKeyPlan,
+  resolveLegacyGatedKeyReservedCells,
   withWallGraph,
   type LegacyGatedKeyMaze,
   type LegacyGatedKeyPlan
@@ -124,6 +125,9 @@ const expectPlanHolds = (maze: LegacyGatedKeyMaze, plan: LegacyGatedKeyPlan, key
   expect(plan.gates.length).toBe(maze.bleedGates!.length);
   expect(addedWallsOnly(maze.grid, plan.grid)).toBe(plan.steps.length);
   for (const key of plan.keys) expect(plan.grid[key.y]![key.x], 'key on floor').toBe(true);
+  // No key on the start, the star, a Switch, a wrap tile or mouth (review of #813: a key drawn on the star).
+  const reserved = resolveLegacyGatedKeyReservedCells(maze, plan.grid, plan.gates);
+  for (const key of plan.keys) expect(reserved.has((key.y * maze.width) + key.x), `key ${key.x},${key.y} on a reserved cell`).toBe(false);
   for (const g of plan.gates) expect(plan.grid[g.y]![g.x], 'Switch on floor').toBe(true);
   const solve = solveLitState({ width: maze.width, grid: plan.grid, start: maze.start, goal: maze.goal, gates: plan.gates }, plan.keys);
   expect(solve.solvable).toBe(true);
@@ -170,6 +174,29 @@ describe('gated-key plan on a hand-built board', () => {
     expectPlanHolds(maze, plan!, 1);
   });
 
+  test('regression (review of #813): the star inside the pocket is its only dead end, and the key never lands on it', () => {
+    // The star at the foot of a spur off the wrap row: once the wall is in, the pocket holds the star, and the star is
+    // the pocket's only dead end. The lab-era pick put the key on the star (taken and won in one step).
+    const grid = board([
+      '##############',
+      '..............',
+      '#.########.###',
+      '#........#.###',
+      '##############'
+    ]);
+    const maze: LegacyGatedKeyMaze = {
+      width: grid[0]!.length, height: grid.length, grid, start: { x: 1, y: 3 }, goal: { x: 10, y: 3 }, bleedGates: [gate('horizontal', 1, 5, 3)]
+    };
+    const plan = resolveLegacyGatedKeyPlan(maze, 1);
+    expect(plan).not.toBeNull();
+    expectPlanHolds(maze, plan!, 1);
+    expect(plan!.keys[0]).not.toEqual(maze.goal);
+    for (const keyCount of [2, 3]) {
+      const more = resolveLegacyGatedKeyPlan(maze, keyCount);
+      if (more !== null) expectPlanHolds(maze, more, keyCount);
+    }
+  });
+
   test('no Switch, no keys, or a count of 0: no plan', () => {
     expect(resolveLegacyGatedKeyPlan({ ...planMaze(), bleedGates: [] }, 2)).toBeNull();
     expect(resolveLegacyGatedKeyPlan(planMaze(), 0)).toBeNull();
@@ -210,6 +237,35 @@ describe('gated-key plan on shipped Switch boards', () => {
     }
     expect(planned).toBeGreaterThanOrEqual(Math.ceil(switchBoards.length * 0.75));
   }, 120000);
+
+  test('regression (review of #813): over 100 shipped boards no key shares a cell with the start, star, a Switch, a wrap mouth or another key', () => {
+    // The reviewer's examples first (keys used to land on the star there), then 25 seeds at each of four levels.
+    const boards: { level: number; maze: LegacyMazeSnapshot }[] = [
+      { level: 31, maze: runLegacyMazeGenerationJob(createShippedPlayJobInput(31, DESKTOP, 3727955230)) as LegacyMazeSnapshot },
+      { level: 61, maze: runLegacyMazeGenerationJob(createShippedPlayJobInput(61, PHONE, 4053395923)) as LegacyMazeSnapshot }
+    ];
+    for (const [level, viewport] of [[31, PHONE], [61, DESKTOP], [110, PHONE], [140, DESKTOP]] as const) {
+      for (let k = 0; k < 25; k += 1) boards.push({ level, maze: build(level, viewport, k) });
+    }
+    expect(boards.length).toBeGreaterThanOrEqual(100);
+    let planned = 0;
+    let withSwitch = 0;
+    for (const { level, maze } of boards) {
+      if ((maze.bleedGates?.length ?? 0) > 0) withSwitch += 1;
+      const cut = applyLegacyGatedKeys(maze, { mode: 'play', hazardLayerOn: true, level });
+      const run = createLegacyShardRun();
+      run.install(cut, { mode: 'play', level, saturationLevel: 288, specs: [] });
+      const cells = run.describe().cells.map((cell) => (cell.y * cut.width) + cell.x);
+      const reserved = resolveLegacyGatedKeyReservedCells(cut, cut.grid, cut.bleedGates ?? []);
+      const where = `L${level} seed ${maze.seed}`;
+      expect(cells.filter((cell) => reserved.has(cell)), where).toEqual([]);
+      expect(new Set(cells).size, where).toBe(cells.length);
+      if (readLegacyGatedKeyPlan(cut) !== null) planned += 1;
+    }
+    // Most Switch boards still get a key behind their Switch with every key kept off reserved cells.
+    expect(withSwitch).toBeGreaterThanOrEqual(40);
+    expect(planned).toBeGreaterThanOrEqual(Math.ceil(withSwitch * 0.85));
+  }, 240000);
 });
 
 // The two speedups must give exactly what the flood fill and a rebuilt graph give (same plans, less time).
@@ -349,6 +405,9 @@ describe('applyLegacyGatedKeys and the shard run', () => {
     parkLegacyMazeHazardOverlay(source, { enabled: true, level }, null);
     const cut = applyLegacyGatedKeys(source, { mode: 'play', hazardLayerOn: true, level });
     expect(cut).not.toBe(source);
+    expect(applyLegacyGatedKeys(source, { mode: 'play', hazardLayerOn: true, level })).toBe(cut);
+    // The memo is per level and stage too (review of #813): the same source asked for a keyless level is not cut.
+    expect(applyLegacyGatedKeys(source, { mode: 'play', hazardLayerOn: true, level: 5 })).toBe(source);
     expect(applyLegacyGatedKeys(source, { mode: 'play', hazardLayerOn: true, level })).toBe(cut);
     const plan = readLegacyGatedKeyPlan(cut)!;
     expect(cut.grid).toBe(plan.grid);

@@ -3,6 +3,8 @@
 //   - boards that carry a Switch, and how many of those get a key behind it (the hit rate);
 //   - every cut board solvable by the lit-state solver and every gated key really guarded by its Switch;
 //   - keys shipped on every board (the shard run places the level's full count, cut or not);
+//   - every shipped key clear: never on the start, the star, a Switch, a wrap tile or mouth, or another key (the run
+//     exits 1 when any board breaks this; review of #813, a key drawn on the star);
 //   - board build time (generation + gate controller + key cut + shard run), p50 / p90.
 //
 //   npx vite-node --script scripts/analysis/gated-key-census.ts -- [--levels=30,60,100,150,250,400]
@@ -17,6 +19,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { measureBleedGateDistanceField, resolveLegacyBleedGateHiddenGrid } from '../../src/legacy-runtime/legacyBleedGates';
 import { bleedGateKey } from '../../src/legacy-runtime/legacyBleedGateState';
+import { resolveLegacyGatedKeyReservedCells } from '../../src/legacy-runtime/legacyGatedKeyPlan';
 import { applyLegacyGatedKeys, readLegacyGatedKeyPlan, resolveLegacyGatedKeyCount } from '../../src/legacy-runtime/legacyGatedKeyRun';
 import { solveLitState } from '../../src/legacy-runtime/legacyLitStateSolver';
 import type { LegacyMazeSnapshot } from '../../src/legacy-runtime/legacyMaze';
@@ -54,6 +57,8 @@ interface BoardRow {
   readonly solvable: boolean | null;
   readonly guarded: boolean | null;
   readonly shipped: number;
+  /** Shipped keys on a reserved cell or on another key (0 = clear). */
+  readonly overlap: number;
   readonly status: string;
   readonly beforeHit: boolean | null;
   readonly buildMs: number;
@@ -66,7 +71,7 @@ const measureBoard = (level: number, viewport: ShardSweepViewport, seed: number,
   const cutAt = performance.now();
   const maze = applyLegacyGatedKeys(source, { mode: 'play', hazardLayerOn: true, level });
   const cutMs = performance.now() - cutAt;
-  const { result } = installShardsLikePlay(maze, level);
+  const { result, run } = installShardsLikePlay(maze, level);
   const buildMs = performance.now() - startedAt;
   const switches = source.bleedGates?.length ?? 0;
   const plan = readLegacyGatedKeyPlan(maze);
@@ -81,6 +86,9 @@ const measureBoard = (level: number, viewport: ShardSweepViewport, seed: number,
       return reach[(step.key.y * maze.width) + step.key.x]! < 0;
     });
   }
+  const reserved = resolveLegacyGatedKeyReservedCells(maze, maze.grid, maze.bleedGates ?? []);
+  const keyCells = run.describe().cells.map((cell) => (cell.y * maze.width) + cell.x);
+  const overlap = keyCells.filter((cell) => reserved.has(cell)).length + (keyCells.length - new Set(keyCells).size);
   return {
     level,
     board: viewport.name,
@@ -93,6 +101,7 @@ const measureBoard = (level: number, viewport: ShardSweepViewport, seed: number,
     solvable,
     guarded,
     shipped: result.status === 'placed' ? result.count : 0,
+    overlap,
     status: result.status,
     beforeHit: beforeCut !== null && switches > 0 ? beforeCut(source) !== null : null,
     buildMs,
@@ -114,6 +123,7 @@ const summarize = (rows: readonly BoardRow[]) => {
     guarded: planned.filter((row) => row.guarded === true).length,
     planned: planned.length,
     fullKeys: rows.filter((row) => row.shipped === row.keyCount).length,
+    clear: rows.filter((row) => row.overlap === 0).length,
     beforeBoards: beforeRows.length,
     beforeHit: beforeRows.filter((row) => row.beforeHit === true).length,
     buildP50: quantile(rows.map((row) => row.buildMs), 0.5),
@@ -138,7 +148,7 @@ const main = async (): Promise<void> => {
       `hit ${s.hit}/${s.switchBoards} (${pct(s.hit, s.switchBoards)})`,
       s.beforeBoards > 0 ? `before ${s.beforeHit}/${s.beforeBoards} (${pct(s.beforeHit, s.beforeBoards)})` : 'before -',
       `allWanted ${s.allWantedGated}`, `solvable ${s.solvable}/${s.planned}`, `guarded ${s.guarded}/${s.planned}`,
-      `fullKeys ${s.fullKeys}/${s.boards} (${pct(s.fullKeys, s.boards)})`,
+      `fullKeys ${s.fullKeys}/${s.boards} (${pct(s.fullKeys, s.boards)})`, `clear ${s.clear}/${s.boards}`,
       `build p50 ${s.buildP50.toFixed(0)}ms p90 ${s.buildP90.toFixed(0)}ms`, `cut p90 ${s.cutP90.toFixed(1)}ms`
     ].join(' | '));
     console.log(lines.at(-1));
@@ -163,6 +173,9 @@ const main = async (): Promise<void> => {
   }
   const out = arg('out', '');
   if (out !== '') writeFileSync(out, `${JSON.stringify({ lines, rows }, null, 2)}\n`);
+  const bad = rows.filter((row) => row.overlap > 0);
+  console.log(`overlap boards ${bad.length}/${rows.length}${bad.length > 0 ? ` e.g. ${bad.slice(0, 5).map((row) => `L${row.level} ${row.board} ${row.seed}`).join(', ')}` : ''}`);
+  if (bad.length > 0) process.exitCode = 1;
 };
 
 void main();
