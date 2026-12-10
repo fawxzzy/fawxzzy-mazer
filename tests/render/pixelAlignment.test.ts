@@ -69,7 +69,10 @@ describe('pixel alignment: Phaser (roundPixels) floors an Image position, so our
     const source = readFileSync('src/scenes/MenuScene.ts', 'utf8');
     expect(source).toContain('const bounds = alignBoundsToWholePixels(rawBounds);');
     expect(source).toMatch(/const bounds = alignBoundsToWholePixels\(\s*computePlayerGlowCanvasBounds\(/);
-    expect(source).toContain('boardLeft: Math.round(boardLeft + safeInset),');
-    expect(source).toContain('boardTop: Math.round(boardTop + safeInset),');
+    // The maze frame maths lives in legacyMazeRenderFrame.ts (shared with the HUD keep-out); MenuScene delegates to it.
+    const frameSource = readFileSync('src/legacy-runtime/legacyMazeRenderFrame.ts', 'utf8');
+    expect(frameSource).toContain('boardLeft: Math.round(boardLeft + safeInset),');
+    expect(frameSource).toContain('boardTop: Math.round(boardTop + safeInset),');
+    expect(source).toContain('resolveLegacyMazeRenderFrameFor(');
   });
 });

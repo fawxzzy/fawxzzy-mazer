@@ -720,9 +720,14 @@ describe('resolveLegacyMenuPathRenderFrame', () => {
     expect(menuSceneSource).not.toContain('LEGACY_BOARD_SIGIL_CORNER_FACET_SIZE_RATIO');
     expect(menuSceneSource).not.toContain('LEGACY_BOARD_SIGIL_CORNER_FACET_SHIMMER_MS');
     expect(menuSceneSource).not.toContain('LEGACY_BOARD_SIGIL_CORNER_FACET_FRAME_MS');
-    expect(menuSceneSource).toContain('const LEGACY_BOARD_MAZE_SAFE_INSET_RATIO = 0.018;');
-    expect(menuSceneSource).toContain('const LEGACY_BOARD_MAZE_SAFE_INSET_MIN = 4;');
-    expect(menuSceneSource).toContain('const LEGACY_BOARD_MAZE_SAFE_INSET_MAX = 7;');
+    // The safe-inset maths moved out of MenuScene into legacyMazeRenderFrame.ts (the HUD keep-out maps HUD pixels to cells
+    // with the same frame); same constants, and MenuScene must keep delegating to it.
+    const mazeRenderFrameSource = readFileSync(resolve(process.cwd(), 'src/legacy-runtime/legacyMazeRenderFrame.ts'), 'utf8');
+    expect(mazeRenderFrameSource).toContain('export const LEGACY_BOARD_MAZE_SAFE_INSET_RATIO = 0.018;');
+    expect(mazeRenderFrameSource).toContain('export const LEGACY_BOARD_MAZE_SAFE_INSET_MIN = 4;');
+    expect(mazeRenderFrameSource).toContain('export const LEGACY_BOARD_MAZE_SAFE_INSET_MAX = 7;');
+    expect(menuSceneSource).toContain('resolveLegacyMazeRenderFrameFor(');
+    expect(menuSceneSource).not.toContain('const LEGACY_BOARD_MAZE_SAFE_INSET_');
     expect(menuSceneSource).toContain('if (isMenuMode && LEGACY_BOARD_GRID_ALPHA > 0) {');
     expect(menuSceneSource).toContain('Keep the board top-down: no pseudo bevel/highlight pass over the maze.');
     // Play mode no longer gets a slab backdrop/edge frame/glass tint either
