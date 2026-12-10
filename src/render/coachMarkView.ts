@@ -1,7 +1,8 @@
 /**
  * Coach mark: a reusable first-time pointer at one spot on the board. A pulsing dotted ring round the
  * spot (board space, so it tracks the tile at any zoom) and a small label pill beside it (screen space,
- * so the text stays a readable caption size). No copy lives here: the caller passes the label.
+ * so the text stays a readable caption size). No copy lives here: the caller passes the label. `ring: false` draws the
+ * pill alone (the Switch / wrap edge coach, 2026-12-09).
  *
  * First user: the shard first-time hint (legacyShardHint.ts). The planned first-time card system can
  * reuse it unchanged: give it an anchor, a label, an accent and whether to show it.
@@ -42,11 +43,18 @@ export interface CoachMarkProps {
   /** The pill never goes above this screen y (keeps clear of the header). */
   readonly minTop: number;
   readonly viewWidth: number;
+  /** View height in CSS px (bounds the move below the player); omitted = unbounded. */
+  readonly viewHeight?: number;
   /** Optional registry icon at the start of the pill (the thing the mark points at). */
   readonly icon?: MechanicIconId;
   readonly iconEnv?: MechanicIconEnv;
   /** Optional screen box the pill must not cover when the other side of the ring is clear (the player). */
   readonly avoid?: CoachMarkRect | null;
+  /**
+   * False: the label pill only, no dotted ring (the Switch / wrap edge coach, Zac's pick 2026-12-09). The pill keeps the
+   * place it would have beside the ring. Omitted: true.
+   */
+  readonly ring?: boolean;
 }
 
 /** A screen rect (CSS px). */
@@ -78,8 +86,9 @@ const rectsOverlap = (a: CoachMarkRect, b: CoachMarkRect): boolean => (
 
 /**
  * Where the pill goes: centred over the ring when there is room under the header, else under it;
- * clamped inside the view. Whole pixels. With `avoid` (the player's box), a pill that would cover it goes to the
- * other side of the ring when that side is clear (a Pulse Gate card rings the gate the player stands next to).
+ * clamped inside the view and never above `minTop`. Whole pixels. With `avoid` (the player's box), a pill that would cover it goes to the
+ * other side of the ring when that side is clear (a Pulse Gate card rings the gate the player stands next to), and a
+ * pill that still covers it after the `minTop` clamp moves just below, above or beside the box: never over the player.
  */
 export const resolveCoachMarkPill = (input: {
   centre: CoachMarkPoint;
@@ -88,6 +97,8 @@ export const resolveCoachMarkPill = (input: {
   height: number;
   minTop: number;
   viewWidth: number;
+  /** View height in CSS px; 0 or omitted = unbounded below (the pill may go under the player). */
+  viewHeight?: number;
   avoid?: CoachMarkRect | null;
 }): { left: number; top: number; side: 'above' | 'below' } => {
   const k = COACH_MARK;
@@ -98,12 +109,32 @@ export const resolveCoachMarkPill = (input: {
   const left = Math.round(cx - half);
   let side: 'above' | 'below' = aboveTop >= input.minTop ? 'above' : 'below';
   const avoid = input.avoid ?? null;
+  const covers = (atLeft: number, atTop: number): boolean => (
+    avoid !== null && rectsOverlap({ x: atLeft, y: atTop, width: input.width, height: input.height }, avoid)
+  );
   if (avoid !== null) {
-    const covers = (top: number): boolean => rectsOverlap({ x: left, y: top, width: input.width, height: input.height }, avoid);
-    if (side === 'above' && covers(aboveTop) && !covers(belowTop)) side = 'below';
-    else if (side === 'below' && covers(belowTop) && aboveTop >= input.minTop && !covers(aboveTop)) side = 'above';
+    if (side === 'above' && covers(left, aboveTop) && !covers(left, belowTop)) side = 'below';
+    else if (side === 'below' && covers(left, belowTop) && aboveTop >= input.minTop && !covers(left, aboveTop)) side = 'above';
   }
-  const top = side === 'above' ? aboveTop : belowTop;
+  // Never above minTop: a spot deep under the header (a pill-only edge coach on an opening in the top rows) puts its
+  // pill at the top of the clear board, under the header, instead of on the header controls.
+  const top = Math.max(input.minTop, side === 'above' ? aboveTop : belowTop);
+  if (avoid === null || !covers(left, top)) return { left, top: Math.round(top), side };
+  // The clamp (or a header with the player beside the spot) can still put the pill on the player (review of #812,
+  // 2026-12-10: L100 seed 4, the player walking to an opening under the header). Re-check after the clamp and move the
+  // pill clear of the player box: just below it, else just above it (never above minTop), else beside it at the same
+  // height. Nothing clear in the view: the default place stays (a box that fills the view).
+  const viewHeight = input.viewHeight ?? 0;
+  const underTop = avoid.y + avoid.height + k.gap;
+  if (viewHeight <= 0 || underTop + input.height <= viewHeight - k.edge) {
+    return { left, top: Math.round(underTop), side: 'below' };
+  }
+  const overTop = avoid.y - k.gap - input.height;
+  if (overTop >= input.minTop) return { left, top: Math.round(overTop), side: 'above' };
+  const leftOf = Math.floor(avoid.x - k.gap - input.width);
+  if (leftOf >= k.edge) return { left: leftOf, top: Math.round(top), side };
+  const rightOf = Math.ceil(avoid.x + avoid.width + k.gap);
+  if (rightOf + input.width <= input.viewWidth - k.edge) return { left: rightOf, top: Math.round(top), side };
   return { left, top: Math.round(top), side };
 };
 
@@ -173,13 +204,17 @@ export class CoachMarkView {
       this.labelText.setVisible(false);
       return;
     }
-    const pulse = resolveCoachMarkPulse(props.nowMs, props.reducedMotion);
-    const radius = props.ringRadius * pulse.scale;
-    ring.setVisible(true);
-    ring.fillStyle(props.accent, Math.min(1, props.alpha * pulse.alpha));
-    for (let i = 0; i < COACH_MARK.dots; i += 1) {
-      const a = (i / COACH_MARK.dots) * Math.PI * 2;
-      ring.fillCircle(props.anchor.x + (Math.cos(a) * radius), props.anchor.y + (Math.sin(a) * radius), props.dotRadius);
+    if (props.ring === false) {
+      ring.setVisible(false);
+    } else {
+      const pulse = resolveCoachMarkPulse(props.nowMs, props.reducedMotion);
+      const radius = props.ringRadius * pulse.scale;
+      ring.setVisible(true);
+      ring.fillStyle(props.accent, Math.min(1, props.alpha * pulse.alpha));
+      for (let i = 0; i < COACH_MARK.dots; i += 1) {
+        const a = (i / COACH_MARK.dots) * Math.PI * 2;
+        ring.fillCircle(props.anchor.x + (Math.cos(a) * radius), props.anchor.y + (Math.sin(a) * radius), props.dotRadius);
+      }
     }
     if (props.label === '') {
       this.labelText.setVisible(false);
@@ -199,6 +234,7 @@ export class CoachMarkView {
       height,
       minTop: props.minTop,
       viewWidth: props.viewWidth,
+      viewHeight: props.viewHeight ?? 0,
       avoid: props.avoid ?? null
     });
     drawCoachMarkNeonPill(pill, place.left, place.top, width, height, props.accent, props.alpha);

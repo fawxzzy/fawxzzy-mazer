@@ -275,7 +275,14 @@ export interface PlayerLocatorDrawInput {
    * are drawn in it. Omitted: the shared player colour at `timeMs` (`resolvePlayerColour`, trail start).
    */
   colour?: number;
+  /** Multiplier on the ping's reach (playerLocatorPingScale.ts: a bit further on big boards). Omitted: 1. */
+  pingTravelScale?: number;
 }
+
+/** `pingTravelHalfCss` scaled by a board's ping scale (a bad or missing scale is 1). */
+export const resolveScaledPingTravel = (travelHalfCss: number, scale: number | undefined): number => (
+  scale !== undefined && Number.isFinite(scale) && scale > 0 ? travelHalfCss * scale : travelHalfCss
+);
 
 /** The colour the glow, ring and ping are drawn in: the caller's player colour, else the shared one (MAZER-VIS-062). */
 export const resolvePlayerLocatorColour = (input: Pick<PlayerLocatorDrawInput, 'colour' | 'timeMs' | 'reducedMotion'>): number => (
@@ -317,13 +324,14 @@ const drawPlayerLocatorImpl = (g: LocatorGraphics, input: PlayerLocatorDrawInput
   // 3. find-me ping: expanding rings (never in reduced motion; the caller also never starts one).
   if (!input.reducedMotion && input.pingStartMs >= 0) {
     const elapsed = input.timeMs - input.pingStartMs;
+    const travel = resolveScaledPingTravel(m.pingTravelHalfCss, input.pingTravelScale);
     for (let i = 0; i < k.pingCount; i += 1) {
       const t = resolvePingRingProgress(elapsed, i);
       if (t < 0) {
         continue;
       }
       const eased = 1 - ((1 - t) * (1 - t));
-      const radius = innerRadius + ((m.pingTravelHalfCss - innerRadius) * eased);
+      const radius = innerRadius + ((travel - innerRadius) * eased);
       const fade = k.pingPeakAlpha * (1 - t) * alpha;
       g.lineStyle(k.pingStrokeCss + k.pingKeylineExtraCss, boardMaterial.void, fade * 0.7);
       strokeSquare(g, cx, cy, radius, half, tileRadii, blend);
@@ -354,7 +362,8 @@ export const drawPlayerLocator: typeof drawPlayerLocatorImpl = (...args: Paramet
  *   - `live`: the player marker is on screen and the game is running (play mode, no overlay, build/spawn done);
  *   - the player's logical cell (a change means the player moved: idle clock resets, a running ping stops).
  * A rising edge of `live` (spawn, unpause, next level) starts a ping; so does `idleMs` without movement, then
- * every `idleRepeatMs` while still idle. Reduced motion never starts one.
+ * every `idleRepeatMs` while still idle (the caller may pass a shorter board-scaled repeat, playerLocatorPingScale.ts).
+ * Reduced motion never starts one.
  */
 export class PlayerLocatorState {
   private wasLive = false;
@@ -369,8 +378,16 @@ export class PlayerLocatorState {
     return this.pingStartMs;
   }
 
-  update(timeMs: number, live: boolean, cellX: number, cellY: number, reducedMotion: boolean): void {
+  update(
+    timeMs: number,
+    live: boolean,
+    cellX: number,
+    cellY: number,
+    reducedMotion: boolean,
+    idleRepeatMs: number = PLAYER_LOCATOR.idleRepeatMs
+  ): void {
     const k = PLAYER_LOCATOR;
+    const repeatMs = Number.isFinite(idleRepeatMs) && idleRepeatMs > 0 ? idleRepeatMs : k.idleRepeatMs;
     if (!live) {
       this.wasLive = false;
       this.cancelPing();
@@ -387,7 +404,7 @@ export class PlayerLocatorState {
       this.nextIdlePingAtMs = timeMs + k.idleMs;
       this.cancelPing();
     } else if (timeMs >= this.nextIdlePingAtMs) {
-      this.nextIdlePingAtMs = timeMs + k.idleRepeatMs;
+      this.nextIdlePingAtMs = timeMs + repeatMs;
       this.startPing(timeMs, reducedMotion);
     }
     if (this.pingStartMs >= 0 && timeMs - this.pingStartMs >= PLAYER_LOCATOR_PING_TOTAL_MS) {

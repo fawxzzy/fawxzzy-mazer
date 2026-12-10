@@ -26,6 +26,7 @@ import { drawLockedPadlock } from './lockedPadlock';
 import { drawShardGem, SHARD_LOOK, SHARD_TONE_REST } from './shardLook';
 import { createSparkFrame, createSparkMaterial, drawSparkPlayer, resolveSparkFrame, resolveSparkMaterial } from './sparkPlayerSkin';
 import { drawStarDustToGraphics, type StarDustSegment } from './starDustTrailCanvas';
+import { drawSwitchHalo } from './switchAsleepLook';
 import { resolveIridescentRestingCore } from './trailIridescence';
 import { TRAIL_WIDTH_RATIO } from './trailLegibility';
 import { designTokens, phaserMaterialAliases } from '../theme/tokens';
@@ -314,15 +315,35 @@ const drawWrapGlyph = (g: IconGraphics, env: MechanicIconEnv, centerX: number, c
   if (count > 0) drawWrapDock(g, env, left + cell, centerY, cell, count);
 };
 
-/** A switch: the pale plate (a disc, to sit in the round badge) and the board's own sleeping gate draw. */
+/** Switch icon proportions, shares of the badge radius: the plate, the asleep halo past it, the gate drawn on it. */
+export const SWITCH_ICON = Object.freeze({
+  plateOfBadge: 0.72,
+  haloReachOfBadge: 0.22,
+  gateTileOfBadge: 1.72
+});
+
+/**
+ * A switch as the board shows it asleep: the pale plate (a disc, to sit in the round badge), the board's own asleep
+ * halo round it (switchAsleepLook drawSwitchHalo, still: the Reduce Motion share) and the board's own sleeping gate draw.
+ */
 const drawSwitchGlyph = (g: IconGraphics, centerX: number, centerY: number, badgeRadius: number): void => {
+  const plate = badgeRadius * SWITCH_ICON.plateOfBadge;
   g.fillStyle(BLEED_GATE_PLATE, 1);
-  g.fillCircle(centerX, centerY, badgeRadius * 0.92);
+  g.fillCircle(centerX, centerY, plate);
+  drawSwitchHalo(g, {
+    rect: { x: centerX - plate, y: centerY - plate, width: plate * 2, height: plate * 2 },
+    tileSize: plate * 2,
+    nowMs: 0,
+    reducedMotion: true,
+    alpha: 1,
+    reachPx: badgeRadius * SWITCH_ICON.haloReachOfBadge,
+    cornerPx: plate
+  });
   drawBleedGatePlan(g, resolveBleedGateDrawPlan({
     axis: 'horizontal',
     centerX,
     centerY,
-    tileSize: badgeRadius * 2.2,
+    tileSize: badgeRadius * SWITCH_ICON.gateTileOfBadge,
     activation: 0,
     timeSec: 0,
     reducedMotion: true,

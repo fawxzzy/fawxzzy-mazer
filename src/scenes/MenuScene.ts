@@ -30,11 +30,11 @@ import { MazeIconReveal, type MazeIconSet } from '../render/mazeIconReveal';
 import { centerOfCell, drawBoardMarkers, type BoardTileDock } from '../render/boardTileBake';
 import { resolvePlayerCoreAlphaScale, shouldDrawEndpointMarker } from '../render/endpointMarkerLayering';
 import { isGoalStarSpinning, resolveGoalStarRotation } from '../render/goalStarSpin';
-import { drawLegacyBleedGateLayer } from '../render/bleedGateSceneLayer';
-import { BLEED_GATE_LIT, drawBleedGatePlan, resolveBleedGateDrawPlan } from '../render/bleedGateRenderer';
+import { drawLegacyBleedGateLayer, hasLegacyBleedGateLayerMotion, syncSwitchLayerFrameGate } from '../render/bleedGateSceneLayer';
+import { BLEED_GATE_LIT } from '../render/bleedGateRenderer';
 import { MECHANIC_ICON_ACCENT, drawMechanicIconGlyph } from '../render/mechanicIcons';
 import type { IconGraphics } from '../render/iconGraphics';
-import { BLEED_GATE_PLATE, resolveBoardTileGates } from '../render/bleedGateTileLook';
+import { resolveBoardTileGates } from '../render/bleedGateTileLook';
 import {
   hasLegacyBleedGates,
   isLegacyBleedGateAnimating,
@@ -77,6 +77,7 @@ import { resolveUiTransitionPlan, type UiTransitionKind } from '../render/uiTran
 import { UiTransitionGhost } from '../render/uiTransitionGhost';
 import { UiEntranceDriver } from '../render/uiEntranceDriver';
 import { PlayerLocatorState } from '../render/playerLocator';
+import { resolvePlayerLocatorPingScale } from '../render/playerLocatorPingScale';
 import { stepTrailColourRedraw } from '../render/trailColourRedraw';
 import {
   resolvePlayerMarkerCenter,
@@ -8551,10 +8552,19 @@ export class MenuScene extends Phaser.Scene {
       this.boardDynamicDirty = true;
     }
     const reducedMotion = this.prefersLegacyReducedMotion();
+    // No Switch pulse / halo / beam repaint behind an overlay or menu; the guide clock also holds during a key fly.
+    const live = syncSwitchLayerFrameGate(this.maze, time, {
+      overlayOpen: this.overlay !== 'none',
+      menuOpen: this.menuDropdown?.isOpen() === true || this.playMenu?.isOpen() === true,
+      keyFlying: this.shards?.isKeyFlying(time, reducedMotion) === true
+    });
     if (isLegacyBleedGateAnimating(this.maze, time, reducedMotion)) {
       this.boardDynamicDirty = true;
-    } else if (!reducedMotion && readLegacyBleedGateTriggeredKeys(this.maze).size > 0
+    } else if (live && !reducedMotion && readLegacyBleedGateTriggeredKeys(this.maze).size > 0
       && this.isLegacyColourRedrawDue(time)) {
+      this.boardDynamicDirty = true;
+    } else if (live && hasLegacyBleedGateLayerMotion(this.maze, time, reducedMotion) && this.isLegacyColourRedrawDue(time)) {
+      // An asleep Switch's halo / guide line, or a lit one's beams: same colour cadence, no schedule of their own.
       this.boardDynamicDirty = true;
     }
   }
@@ -9780,7 +9790,11 @@ export class MenuScene extends Phaser.Scene {
         reducedMotion: this.prefersLegacyReducedMotion(),
         fieldColor: this.settings.darkMode ? SHARED_BACKDROP_PHASER : resolveLegacyMenuBackdropPalette(this.settings.darkMode).fieldColor,
         isVisible: (point) => this.isLegacyMenuPointVisibleInStaticDraw(point),
-        brackets: this.boardTileLayer.snappedOrigin && { origin: this.boardTileLayer.snappedOrigin, plans: this.boardTileLayer.bleedGateBrackets }
+        brackets: this.boardTileLayer.snappedOrigin && { origin: this.boardTileLayer.snappedOrigin, plans: this.boardTileLayer.bleedGateBrackets },
+        // Switch beams (play only) in the player colour, like the edge lasers.
+        beams: this.mode === 'play'
+          ? { colour: resolvePlayerColour(this.trailPaletteHead, time, this.prefersLegacyReducedMotion()), devicePixelRatio: this.resolveBoardTileBackingScale() }
+          : null
       });
     }
     this.drawLegacyProgressionBadge();
@@ -11147,6 +11161,7 @@ export class MenuScene extends Phaser.Scene {
       coreAlphaScale: resolvePlayerCoreAlphaScale(
         this.maze.goal ? resolveEndpointRingBlend(point.x, point.y, this.maze.goal, reducedMotion) : 0
       ),
+      pingTravelScale: resolvePlayerLocatorPingScale(this.maze.width, this.maze.height).travelScale,
       pingStartMs: this.playerLocatorState.activePingStartMs,
       reducedMotion
     });
@@ -11671,7 +11686,9 @@ export class MenuScene extends Phaser.Scene {
       && this.overlay === 'none'
       && (this.menuStaticDrawLifecyclePhase === 'idle' || this.menuStaticDrawLifecyclePhase === 'settled')
       && this.resolveLegacyPlayerSpawnBurstState(time).markerRevealAlpha >= 1;
-    this.playerLocatorState.update(time, live, this.player?.x ?? -1, this.player?.y ?? -1, this.prefersLegacyReducedMotion());
+    // Idle repeats come sooner on bigger boards (playerLocatorPingScale.ts); the first ping still waits 5 s.
+    const repeatMs = this.maze ? resolvePlayerLocatorPingScale(this.maze.width, this.maze.height).repeatMs : undefined;
+    this.playerLocatorState.update(time, live, this.player?.x ?? -1, this.player?.y ?? -1, this.prefersLegacyReducedMotion(), repeatMs);
   }
 
   private hasLegacyPlayTrailPulsePendingFrame(time: number): boolean {
@@ -12787,20 +12804,9 @@ export class MenuScene extends Phaser.Scene {
         });
         return;
       case 'bleed-gate':
-        // MAZER-L10: the board's own gate draw (src/render/bleedGateRenderer.ts). MAZER-VIS-067: the sleeping gate,
-        // still: the pale plate (a disc, to sit in the round badge) with the ink ring and chevrons on it.
-        graphics.fillStyle(BLEED_GATE_PLATE, 1);
-        graphics.fillCircle(centerX, centerY, badgeRadius * 0.92);
-        drawBleedGatePlan(graphics, resolveBleedGateDrawPlan({
-          axis: 'horizontal',
-          centerX,
-          centerY,
-          tileSize: badgeRadius * 2.2,
-          activation: 0,
-          timeSec: 0,
-          reducedMotion: true,
-          lit: false
-        }));
+        // MAZER-L10 / MAZER-VIS-067: the board's own asleep Switch (plate, still halo, sleeping gate), through the
+        // mechanic icon registry (src/render/mechanicIcons.ts drawSwitchGlyph): one drawing path.
+        drawMechanicIconGlyph(graphics as unknown as IconGraphics, 'switch', centerX, centerY, badgeRadius);
         return;
       case 'level-numeral': {
         // The same dot-matrix chip renderer the level announcer and wordmarks use, at icon scale.
