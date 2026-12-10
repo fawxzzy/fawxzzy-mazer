@@ -9,6 +9,7 @@
 //
 //   npx vite-node --script scripts/analysis/gated-key-census.ts -- [--levels=30,60,100,150,250,400]
 //     [--hit-levels=110,140] [--seeds=40] [--max-seeds=240] [--out=<file.json>] [--before-module=<path>]
+//     [--viewports=phone390:390x844,phone320:320x568,laptop1440:1440x900]
 //
 // `--levels`: fixed seeds (shardSweepSeed index 0..seeds-1). `--hit-levels`: seeds until `--seeds` Switch boards are
 // found (or `--max-seeds` tried). `--before-module`: a module exporting `resolveLegacyGatedKeyCut(maze)` (the one-key
@@ -37,6 +38,17 @@ const arg = (name: string, fallback: string): string => {
   return hit ? hit.slice(name.length + 3) : fallback;
 };
 const levelsArg = (name: string, fallback: string): number[] => arg(name, fallback).split(',').filter(Boolean).map(Number);
+/** `--viewports=phone390:390x844,phone320:320x568,laptop1440:1440x900` (default: the two sweep viewports). */
+const viewportsArg = (): readonly ShardSweepViewport[] => {
+  const raw = arg('viewports', '');
+  if (raw === '') return SHARD_SWEEP_VIEWPORTS;
+  return raw.split(',').filter(Boolean).map((entry) => {
+    const [name, size] = entry.split(':');
+    const [width, height] = (size ?? '').split('x').map(Number);
+    if (!name || !Number.isFinite(width) || !Number.isFinite(height)) throw new Error(`bad --viewports entry: ${entry}`);
+    return { name, width: width!, height: height! };
+  });
+};
 const quantile = (values: readonly number[], q: number): number => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted.length === 0 ? 0 : sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!;
@@ -53,6 +65,9 @@ interface BoardRow {
   readonly switches: number;
   readonly planned: boolean;
   readonly gatedKeys: number;
+  /** Gated keys after the first (each could have its Switch in the previous key's pocket), and how many do. */
+  readonly chainable: number;
+  readonly chained: number;
   readonly wanted: number;
   readonly solvable: boolean | null;
   readonly guarded: boolean | null;
@@ -97,6 +112,8 @@ const measureBoard = (level: number, viewport: ShardSweepViewport, seed: number,
     switches,
     planned: plan !== null,
     gatedKeys: plan?.steps.length ?? 0,
+    chainable: Math.max(0, (plan?.steps.length ?? 0) - 1),
+    chained: plan?.steps.filter((step, j) => j > 0 && step.chained).length ?? 0,
     wanted: plan?.wanted ?? Math.min(switches, resolveLegacyGatedKeyCount(level)),
     solvable,
     guarded,
@@ -117,6 +134,10 @@ const summarize = (rows: readonly BoardRow[]) => {
     boards: rows.length,
     keyCount: rows[0]?.keyCount ?? 0,
     switchBoards: switchRows.length,
+    multiSwitch: switchRows.filter((row) => row.switches >= 2).length,
+    multiGated: switchRows.filter((row) => row.gatedKeys >= 2).length,
+    chainable: switchRows.reduce((sum, row) => sum + row.chainable, 0),
+    chained: switchRows.reduce((sum, row) => sum + row.chained, 0),
     hit: switchRows.filter((row) => row.gatedKeys > 0).length,
     allWantedGated: switchRows.filter((row) => row.planned && row.gatedKeys === row.wanted).length,
     solvable: planned.filter((row) => row.solvable === true).length,
@@ -128,6 +149,7 @@ const summarize = (rows: readonly BoardRow[]) => {
     beforeHit: beforeRows.filter((row) => row.beforeHit === true).length,
     buildP50: quantile(rows.map((row) => row.buildMs), 0.5),
     buildP90: quantile(rows.map((row) => row.buildMs), 0.9),
+    cutP50: quantile(switchRows.map((row) => row.cutMs), 0.5),
     cutP90: quantile(switchRows.map((row) => row.cutMs), 0.9)
   };
 };
@@ -135,6 +157,7 @@ const summarize = (rows: readonly BoardRow[]) => {
 const main = async (): Promise<void> => {
   const seeds = Number(arg('seeds', '40'));
   const maxSeeds = Number(arg('max-seeds', '240'));
+  const viewports = viewportsArg();
   const beforePath = arg('before-module', '');
   const beforeCut: BeforeCut | null = beforePath === ''
     ? null
@@ -145,16 +168,17 @@ const main = async (): Promise<void> => {
     const s = summarize(set);
     lines.push([
       label, `L${level}`, viewport.name, `boards ${s.boards}`, `keys ${s.keyCount}`, `Switch ${s.switchBoards}`,
-      `hit ${s.hit}/${s.switchBoards} (${pct(s.hit, s.switchBoards)})`,
+      `multiSwitch ${s.multiSwitch}`, `hit ${s.hit}/${s.switchBoards} (${pct(s.hit, s.switchBoards)})`,
+      `multiGated ${s.multiGated}`, `chained ${s.chained}/${s.chainable}`,
       s.beforeBoards > 0 ? `before ${s.beforeHit}/${s.beforeBoards} (${pct(s.beforeHit, s.beforeBoards)})` : 'before -',
       `allWanted ${s.allWantedGated}`, `solvable ${s.solvable}/${s.planned}`, `guarded ${s.guarded}/${s.planned}`,
       `fullKeys ${s.fullKeys}/${s.boards} (${pct(s.fullKeys, s.boards)})`, `clear ${s.clear}/${s.boards}`,
-      `build p50 ${s.buildP50.toFixed(0)}ms p90 ${s.buildP90.toFixed(0)}ms`, `cut p90 ${s.cutP90.toFixed(1)}ms`
+      `build p50 ${s.buildP50.toFixed(0)}ms p90 ${s.buildP90.toFixed(0)}ms`, `cut p50 ${s.cutP50.toFixed(1)}ms p90 ${s.cutP90.toFixed(1)}ms`
     ].join(' | '));
     console.log(lines.at(-1));
   };
   for (const level of levelsArg('levels', '30,60,100,150,250,400')) {
-    for (const [boardIndex, viewport] of SHARD_SWEEP_VIEWPORTS.entries()) {
+    for (const [boardIndex, viewport] of viewports.entries()) {
       const set: BoardRow[] = [];
       for (let k = 0; k < seeds; k += 1) set.push(measureBoard(level, viewport, shardSweepSeed(level, boardIndex, k), beforeCut));
       rows.push(...set);
@@ -162,7 +186,7 @@ const main = async (): Promise<void> => {
     }
   }
   for (const level of levelsArg('hit-levels', '110,140')) {
-    for (const [boardIndex, viewport] of SHARD_SWEEP_VIEWPORTS.entries()) {
+    for (const [boardIndex, viewport] of viewports.entries()) {
       const set: BoardRow[] = [];
       for (let k = 0; k < maxSeeds && set.filter((row) => row.switches > 0).length < seeds; k += 1) {
         set.push(measureBoard(level, viewport, shardSweepSeed(level, boardIndex, k), beforeCut));

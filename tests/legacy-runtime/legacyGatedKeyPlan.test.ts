@@ -216,8 +216,11 @@ const build = (level: number, viewport: typeof PHONE, k: number): LegacyMazeSnap
   runLegacyMazeGenerationJob(createShippedPlayJobInput(level, viewport, shardSweepSeed(level, 0, k))) as LegacyMazeSnapshot
 );
 
+// L61, not L60: under the wrap ladder (#814) the Switch cadence follows the real level and L60 is not a Switch level
+// (measured 2026-12-10: 0/24 boards with a Switch on phone and laptop, so this sample fell to 6, all L100). L61 is
+// the next Switch level (8/24 phone, 12/24 laptop), which restores the 12-board, two-level sample.
 const switchBoards: { level: number; maze: LegacyMazeSnapshot }[] = [];
-for (const level of [60, 100]) {
+for (const level of [61, 100]) {
   for (const viewport of [PHONE, DESKTOP]) {
     for (let k = 0, found = 0; k < 24 && found < 3; k += 1) {
       const maze = build(level, viewport, k);
@@ -231,7 +234,8 @@ for (const level of [60, 100]) {
 
 describe('gated-key plan on shipped Switch boards', () => {
   test('the sample has Switch boards and most get a key behind their Switch; every plan holds', () => {
-    expect(switchBoards.length).toBeGreaterThanOrEqual(6);
+    // 12 found on the wrap-ladder generator (3 per level and viewport); 10 leaves room for one pair to come up short.
+    expect(switchBoards.length).toBeGreaterThanOrEqual(10);
     let planned = 0;
     for (const { level, maze } of switchBoards) {
       const keyCount = resolveLegacyGatedKeyCount(level);
