@@ -30,6 +30,7 @@ import {
   type ShardPlacementProfileId
 } from '../mazer-core/hazards/shardPlacementRules';
 import { advanceShardProgress, computeShardLayer, isStarUnlocked, shardFloorDistances, type ShardLayerStatus } from '../mazer-core/hazards/shards';
+import { resolveLegacyGatedKeyReservedCells } from './legacyGatedKeyPlan';
 import { resolveLegacyGatedKeyDigest, resolveLegacyGatedKeyPinnedCells } from './legacyGatedKeyRun';
 import { createLegacyMazeHazardGraph } from './legacyHazardGraphAdapter';
 import type { LegacyMazeSnapshot, LegacyPoint } from './legacyMaze';
@@ -204,7 +205,12 @@ export class LegacyShardRun {
         onStrictMiss: 'nearest',
         placementRule: options.placementRule ?? 'v2',
         profile: options.hudKeepOut === undefined ? profile : { ...profile, hudKeepOut: options.hudKeepOut },
-        preferredCells: resolveLegacyShardSwitchFlavourCells(maze, options.level)
+        preferredCells: resolveLegacyShardSwitchFlavourCells(maze, options.level),
+        // No key on a Switch, a wrap tile or its mouth (review of #813): the graph walls every gated wrap, so the wrap
+        // tile reads as a perfect dead end. Boards without a Switch pass nothing (pool unchanged).
+        excludedCells: (maze.bleedGates?.length ?? 0) > 0
+          ? [...resolveLegacyGatedKeyReservedCells(maze, maze.grid, maze.bleedGates ?? [])]
+          : undefined
       });
       this.width = graph.width;
       this.status = result.status;

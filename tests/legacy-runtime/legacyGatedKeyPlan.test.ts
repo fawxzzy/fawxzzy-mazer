@@ -242,7 +242,11 @@ describe('gated-key plan on shipped Switch boards', () => {
     // The reviewer's examples first (keys used to land on the star there), then 25 seeds at each of four levels.
     const boards: { level: number; maze: LegacyMazeSnapshot }[] = [
       { level: 31, maze: runLegacyMazeGenerationJob(createShippedPlayJobInput(31, DESKTOP, 3727955230)) as LegacyMazeSnapshot },
-      { level: 61, maze: runLegacyMazeGenerationJob(createShippedPlayJobInput(61, PHONE, 4053395923)) as LegacyMazeSnapshot }
+      { level: 61, maze: runLegacyMazeGenerationJob(createShippedPlayJobInput(61, PHONE, 4053395923)) as LegacyMazeSnapshot },
+      // No plan on these two: the shard run's own placer used to put a key on the wrap tile (phone) and on the wrap's
+      // mouth (desktop), since the walled wrap tile reads as a dead end.
+      { level: 250, maze: runLegacyMazeGenerationJob(createShippedPlayJobInput(250, PHONE, 1288306382)) as LegacyMazeSnapshot },
+      { level: 250, maze: runLegacyMazeGenerationJob(createShippedPlayJobInput(250, DESKTOP, 297315879)) as LegacyMazeSnapshot }
     ];
     for (const [level, viewport] of [[31, PHONE], [61, DESKTOP], [110, PHONE], [140, DESKTOP]] as const) {
       for (let k = 0; k < 25; k += 1) boards.push({ level, maze: build(level, viewport, k) });

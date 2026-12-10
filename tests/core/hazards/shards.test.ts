@@ -279,6 +279,20 @@ describe('placement', () => {
     expect(other.placed).toBe(true);
   });
 
+  test('excludedCells: no key takes an excluded cell; an empty list leaves the placement unchanged', () => {
+    const options = { start, goal, count: 3, min: base + 40, max: base + 41, seed: 99 };
+    const first = placeShards(graph, options);
+    if (!first.placed) throw new Error(`expected placement, got ${first.reason}`);
+    expect(placeShards(graph, { ...options, excludedCells: [] })).toEqual(first);
+    const without = placeShards(graph, { ...options, excludedCells: first.shards });
+    if (!without.placed) throw new Error(`expected placement, got ${without.reason}`);
+    for (const cell of first.shards) expect(without.shards).not.toContain(cell);
+    const layer = computeShardLayer(graph, { start, goal, mazeSeed: 4242, level: 120, saturationLevel: 288, specs: [] });
+    const avoided = computeShardLayer(graph, { start, goal, mazeSeed: 4242, level: 120, saturationLevel: 288, specs: [], excludedCells: layer.shards });
+    expect(layer.shards.length).toBeGreaterThan(0);
+    for (const cell of layer.shards) expect(avoided.shards).not.toContain(cell);
+  });
+
   test('an unreachable band fails strictly and degrades to the closest route when not strict', () => {
     const strict = placeShards(graph, { start, goal, count: 1, min: 10_000, max: 10_001, seed: 1 });
     expect(strict).toMatchObject({ placed: false, reason: 'band-missed' });
