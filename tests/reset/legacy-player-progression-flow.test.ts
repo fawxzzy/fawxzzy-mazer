@@ -4,8 +4,15 @@ import { createLegacyGuestAuthSnapshot } from '../../src/legacy-runtime/legacyAu
 import {
   createEmptyLegacyProgressionState,
   LEGACY_PROGRESSION_STORAGE_KEY,
+  resolveLegacyMazeGenerationProfileForProgression,
   type LegacyProgressionState
 } from '../../src/legacy-runtime/legacyProgression';
+import {
+  LegacyMazePrefetchSlot,
+  LegacyMazeWorkerHost,
+  resolveLegacyMazeGenerationJobKey,
+  type LegacyMazeGenerationJobInput
+} from '../../src/legacy-runtime/legacyMazeGenerationJob';
 import type { LegacyMazeSnapshot } from '../../src/legacy-runtime/legacyMaze';
 import type { MazeCycleTelemetryHistory } from '../../src/legacy-runtime/mazeCycleTelemetry';
 import type { LegacyRemoteProgressionSyncResult } from '../../src/legacy-runtime/legacyRemoteProgression';
@@ -332,5 +339,72 @@ describe('player progression completion flow', () => {
     expect(scene.latestRemoteSyncResult).toBe(result);
     expect(scene.pushLegacyPlayerMessage).not.toHaveBeenCalled();
     expect(scene.visualDiagnosticsLastPublishedAtMs).toBe(Number.NEGATIVE_INFINITY);
+  });
+});
+
+// Wrap ladder (MAZER-GEN-032 review): from level 100 the next play maze starts in the worker when the current one goes
+// live, and the goal-reset adopts it only when the real post-goal inputs match. Driven through the real
+// recordMazeCycleCompletion, so the prediction is checked against what a completion actually records.
+describe('early next-level maze build (wrap ladder)', () => {
+  type EarlyScene = PlayerProgressionSceneHarness & {
+    deconstructResetMazeSlot: LegacyMazePrefetchSlot;
+    deconstructResetMazeSlotInstance: LegacyMazePrefetchSlot;
+    resolveLegacyHazardJob: () => undefined;
+  };
+  const proto = MenuScene.prototype as unknown as {
+    primeLegacyEarlyNextPlayMaze: (this: EarlyScene) => void;
+    adoptLegacyEarlyNextPlayMaze: (this: EarlyScene) => boolean;
+    createLegacyDeconstructResetJobInput: (this: EarlyScene, mode: 'play', seed: number) => LegacyMazeGenerationJobInput;
+  };
+  const silentWorker = { onerror: null, onmessage: null, postMessage: () => undefined, terminate: () => undefined };
+  const createEarlyScene = (level: number, scale = 37): EarlyScene => {
+    const { scene } = createScene();
+    const slot = new LegacyMazePrefetchSlot(new LegacyMazeWorkerHost(() => ({ ...silentWorker })));
+    const early = Object.assign(scene, {
+      deconstructResetMazeSlot: slot,
+      deconstructResetMazeSlotInstance: slot,
+      resolveLegacyHazardJob: () => undefined,
+      createLegacyDeconstructResetJobInput: proto.createLegacyDeconstructResetJobInput,
+      resolveLegacyProgressionScaleForMode: () => scale,
+      resolveLegacyMazeGenerationProfileForMode: () => resolveLegacyMazeGenerationProfileForProgression(early.progressionState.tracks.player)
+    }) as EarlyScene;
+    early.progressionState.tracks.player = { ...early.progressionState.tracks.player, completedCycles: level - 1, level, targetComplexity: 200, peakComplexity: 200 };
+    return early;
+  };
+
+  test('a play maze from level 99 starts the level-100 maze early, and the goal-reset adopts it with its seed', () => {
+    const scene = createEarlyScene(99);
+    proto.primeLegacyEarlyNextPlayMaze.call(scene);
+    const early = scene.deconstructResetMazeSlot.peekInput('play-next');
+    expect(early?.seed).toBe(742);
+    recordMazeCycleCompletion.call(scene, 'play');
+    expect(String(scene.progressionState.tracks.player.level)).toBe('100');
+    expect(resolveLegacyMazeGenerationJobKey(proto.createLegacyDeconstructResetJobInput.call(scene, 'play', 742)))
+      .toBe(resolveLegacyMazeGenerationJobKey(early!));
+    expect(proto.adoptLegacyEarlyNextPlayMaze.call(scene)).toBe(true);
+    expect(scene.deconstructResetMazeSlot.peekSeed('play')).toBe(742);
+  });
+
+  test('below level 100 nothing starts early', () => {
+    const scene = createEarlyScene(98);
+    proto.primeLegacyEarlyNextPlayMaze.call(scene);
+    expect(scene.deconstructResetMazeSlot.occupied).toBe(false);
+    expect(proto.adoptLegacyEarlyNextPlayMaze.call(scene)).toBe(false);
+  });
+
+  test('an input that changed during the level (here the board scale) or a stale seed drops the early build', () => {
+    const scene = createEarlyScene(150);
+    proto.primeLegacyEarlyNextPlayMaze.call(scene);
+    recordMazeCycleCompletion.call(scene, 'play');
+    scene.resolveLegacyProgressionScaleForMode = () => 38;
+    expect(proto.adoptLegacyEarlyNextPlayMaze.call(scene)).toBe(false);
+    expect(scene.deconstructResetMazeSlot.occupied).toBe(false);
+
+    const stale = createEarlyScene(150);
+    proto.primeLegacyEarlyNextPlayMaze.call(stale);
+    recordMazeCycleCompletion.call(stale, 'play');
+    stale.mazeSeed = 742;
+    expect(proto.adoptLegacyEarlyNextPlayMaze.call(stale)).toBe(false);
+    expect(stale.deconstructResetMazeSlot.peekSeed('play')).toBeNull();
   });
 });

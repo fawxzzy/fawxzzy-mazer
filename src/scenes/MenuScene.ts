@@ -566,6 +566,7 @@ import {
   LEGACY_PROGRESSION_PHONE_MENU_MAX_WIDTH,
   LEGACY_PROGRESSION_STORAGE_KEY,
   createEmptyLegacyProgressionState,
+  predictLegacyProgressionTrackAfterCycle,
   readLegacyProgressionState,
   recordLegacyProgressionCycle,
   resolveLegacyMazeGenerationProfileForProgression,
@@ -1686,6 +1687,10 @@ const LEGACY_PRESENCE_CHIP_FILL = cyberArcadeMaterial.rail.mint;
 // enormous margin left in the 340ms ACTIVE_PLAY_GOAL_RESET_HOLD_MS window
 // this needs to finish inside. See that call site's own comment.
 const LEGACY_PLAY_GOAL_DECONSTRUCT_PRECOMPUTE_DEFER_MS = 16;
+// Wrap ladder: from this level (3 wraps, Switch cap 2) the next play maze starts in the worker when the current one
+// goes live (primeLegacyEarlyNextPlayMaze), under its own slot label.
+const LEGACY_EARLY_NEXT_PLAY_MAZE_FROM_LEVEL = 100;
+const LEGACY_EARLY_NEXT_PLAY_MAZE_LABEL = 'play-next';
 // Comfortably covers every string this renders today (level numbers are at
 // most a handful of digits) with real headroom.
 const LEGACY_TILE_FONT_GLYPH_POOL_SIZE = 8;
@@ -6320,6 +6325,7 @@ export class MenuScene extends Phaser.Scene {
     } else if (generationState.startsPlayTimer) {
       this.playStartedAtMs = this.time.now;
     }
+    this.primeLegacyEarlyNextPlayMaze();
   }
 
   private shouldDelayLegacyMenuDeconstructRebuild(request: LegacyGenerationRequest, time: number): boolean {
@@ -6899,6 +6905,11 @@ export class MenuScene extends Phaser.Scene {
   // maze's own tile order, none of which change in the few hundred ms
   // between this call and the arm call consuming its result.
   private precomputeLegacyDeconstructResetMaze(mode: LegacyGenerationMode): void {
+    // Wrap ladder: the next play maze may already be building since this level went live.
+    if (mode === 'play' && this.adoptLegacyEarlyNextPlayMaze()) {
+      this.pendingLegacyDeconstructResetMaze = null;
+      return;
+    }
     const scale = this.resolveLegacyProgressionScaleForMode(mode);
     const profile = this.resolveLegacyMazeGenerationProfileForMode(mode);
     const aspectRatio = this.resolveLegacyBoardAspectRatioForMode(mode, scale);
@@ -6924,12 +6935,7 @@ export class MenuScene extends Phaser.Scene {
     // reveal animation the player is already watching, not mid-motion, so
     // full candidate-search quality is worth its cost there.
     // MAZER-PERF-008: off the main thread when a worker is available (identical call, identical maze).
-    if (this.deconstructResetMazeSlot.start(
-      createLegacyMazeGenerationJobInput({
-        aspectRatio, mode, profile, scale, seed, selection: { candidateCount: 1, targetComplexity }, hazard: this.resolveLegacyHazardJob(mode)
-      }),
-      mode
-    )) {
+    if (this.deconstructResetMazeSlot.start(this.createLegacyDeconstructResetJobInput(mode, seed), mode)) {
       this.pendingLegacyDeconstructResetMaze = null;
       return;
     }
@@ -6942,6 +6948,69 @@ export class MenuScene extends Phaser.Scene {
       aspectRatio
     );
     this.pendingLegacyDeconstructResetMaze = { mode, seed, maze };
+  }
+
+  // The goal-reset job for `seed`, resolved from the CURRENT progression state exactly as the precompute builds it.
+  private createLegacyDeconstructResetJobInput(mode: LegacyGenerationMode, seed: number) {
+    const scale = this.resolveLegacyProgressionScaleForMode(mode);
+    return createLegacyMazeGenerationJobInput({
+      aspectRatio: this.resolveLegacyBoardAspectRatioForMode(mode, scale),
+      mode,
+      profile: this.resolveLegacyMazeGenerationProfileForMode(mode),
+      scale,
+      seed,
+      selection: { candidateCount: 1, targetComplexity: this.resolveLegacyTargetComplexityForMode(mode) },
+      hazard: this.resolveLegacyHazardJob(mode)
+    });
+  }
+
+  // Wrap ladder (MAZER-PERF-008 follow-on): a big board's maze takes up to a few seconds in the worker on a phone,
+  // longer than the ~0.3 s between the goal and the goal-reset take, which then rebuilt it on the main thread (a
+  // freeze). So as soon as a play maze from LEGACY_EARLY_NEXT_PLAY_MAZE_FROM_LEVEL goes live, the NEXT level's maze
+  // starts in the worker, with a fresh seed and the progression the next level will have
+  // (predictLegacyProgressionTrackAfterCycle). It is parked under its own label, so no other deconstruct can take it.
+  private primeLegacyEarlyNextPlayMaze(): void {
+    if (this.mode !== 'play' || !this.deconstructResetMazeSlot.available) {
+      return;
+    }
+    const track = this.progressionState.tracks.player;
+    const next = predictLegacyProgressionTrackAfterCycle(track);
+    // Levels are ordinals that may be stored as strings (very long runs); past 2^53 Number() is still far above the gate.
+    if (!(Number(next.level) >= LEGACY_EARLY_NEXT_PLAY_MAZE_FROM_LEVEL)) {
+      return;
+    }
+    const saved = this.progressionState;
+    this.progressionState = { ...saved, tracks: { ...saved.tracks, player: next } };
+    try {
+      // The saved attempt seed is keyed on level and cycle count, so the current level's saved seed never applies here.
+      const input = this.createLegacyDeconstructResetJobInput('play', this.createFreshLegacyPlayGenerationSeed());
+      this.deconstructResetMazeSlot.start(input, LEGACY_EARLY_NEXT_PLAY_MAZE_LABEL);
+    } finally {
+      this.progressionState = saved;
+    }
+  }
+
+  // At the goal (progression already recorded): the early build becomes the goal-reset build only when every generation
+  // input matches what the goal-reset would build now (resolveLegacyMazeGenerationJobKey: profile, scale, aspect ratio,
+  // selection, hazard) and its seed is still fresh; else it is dropped and the goal-reset builds as before. A seed
+  // builds the same maze on either path, so this only changes WHEN the build starts, never which maze a seed makes.
+  private adoptLegacyEarlyNextPlayMaze(): boolean {
+    const slot = this.deconstructResetMazeSlotInstance;
+    const early = slot?.peekInput(LEGACY_EARLY_NEXT_PLAY_MAZE_LABEL) ?? null;
+    if (!slot || early === null) {
+      return false;
+    }
+    const track = this.progressionState.tracks.player;
+    const now = this.createLegacyDeconstructResetJobInput('play', early.seed);
+    if (
+      resolveLegacyMazeGenerationJobKey(now) !== resolveLegacyMazeGenerationJobKey(early)
+      || early.seed === this.mazeSeed
+      || early.seed === track.lastMazeSeed
+    ) {
+      slot.clear(LEGACY_EARLY_NEXT_PLAY_MAZE_LABEL);
+      return false;
+    }
+    return slot.relabel(LEGACY_EARLY_NEXT_PLAY_MAZE_LABEL, 'play');
   }
 
   // Consumes (and clears) a maze precomputeLegacyDeconstructResetMaze already

@@ -1598,6 +1598,25 @@ const applyTrackSignal = (
   };
 };
 
+/**
+ * The track after one more completed cycle, as far as it is known before the receipt: level and cycle count step by
+ * one and the target complexity is the paced target, exactly as applyTrackSignal writes them. The fields that need the
+ * receipt (signals, pace, best time) are left as they are. Used only to start the next maze's build early; the caller
+ * compares the whole generation input with the real one before it uses that build.
+ */
+export const predictLegacyProgressionTrackAfterCycle = (track: LegacyProgressionTrack): LegacyProgressionTrack => {
+  const targetComplexity = resolveLegacyProgressionPacedTarget(track);
+  return {
+    ...track,
+    colorTier: resolveLegacyProgressionColorTier(targetComplexity),
+    completedCycles: incrementLegacyProgressionOrdinal(track.completedCycles),
+    level: incrementLegacyProgressionOrdinal(track.level),
+    peakComplexity: Math.max(track.peakComplexity, targetComplexity),
+    rank: resolveLegacyProgressionRank(targetComplexity),
+    targetComplexity
+  };
+};
+
 export const summarizeLegacyProgressionPacing = (
   track: LegacyProgressionTrack,
   measuredMazeComplexity: number,

@@ -78,14 +78,16 @@ const isSwitchPlaceable = (level: number): boolean => isBleedGateLevel(level) &&
  * real level, so 33 of the old boards came out without a Switch): the same search, first seed in 1..120 whose board
  * carries a Switch and places its shards. The highest seed needed fell from 35 to 7. The wrap ladder review's
  * adaptive step-down changed three more boards (262, 272, 282 lost their Switch): re-pinned with the same search.
+ * The MAZER-GEN-032 review step-down (lone wrap on levels without Switches, lone-wrap tail on Switch levels) changed
+ * two more (262, 276): re-pinned with the same search.
  */
 const PINNED_SEEDS: Readonly<Record<number, number>> = {
   106: 1, 108: 1, 110: 1, 115: 1, 129: 1, 132: 1, 135: 1, 140: 1, 142: 1, 144: 1, 146: 1, 147: 2, 151: 1, 153: 1,
   160: 1, 164: 1, 166: 1, 167: 1, 168: 1, 173: 1, 179: 2, 180: 3, 181: 1, 182: 1, 183: 1, 186: 2, 187: 1, 190: 1,
   192: 1, 195: 3, 197: 2, 199: 1, 200: 2, 207: 2, 210: 1, 212: 1, 214: 2, 215: 4, 216: 1, 217: 1, 223: 4, 224: 1,
   225: 4, 227: 2, 229: 2, 230: 1, 232: 1, 234: 1, 235: 2, 239: 2, 240: 2, 241: 3, 242: 1, 243: 6, 246: 4, 249: 2,
-  250: 1, 251: 1, 252: 1, 253: 1, 255: 7, 256: 2, 261: 6, 262: 4, 263: 1, 264: 3, 265: 2, 266: 1, 267: 3, 269: 3,
-  270: 1, 271: 3, 272: 7, 273: 1, 274: 2, 276: 5, 277: 1, 278: 3, 279: 2, 280: 3, 282: 4
+  250: 1, 251: 1, 252: 1, 253: 1, 255: 7, 256: 2, 261: 6, 262: 7, 263: 1, 264: 3, 265: 2, 266: 1, 267: 3, 269: 3,
+  270: 1, 271: 3, 272: 7, 273: 1, 274: 2, 276: 2, 277: 1, 278: 3, 279: 2, 280: 3, 282: 4
 };
 
 const key = (point: LegacyPoint): string => `${point.x},${point.y}`;

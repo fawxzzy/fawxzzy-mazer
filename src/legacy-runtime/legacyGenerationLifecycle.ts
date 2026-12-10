@@ -694,13 +694,22 @@ const LADDER_SHORTFALL_RANK_CAP = 0.32;
 // find a tile.
 const LADDER_SHAPE_SEARCH_BASES = 4;
 // Wrap ladder step-down: once the LADDER_SHAPE_SEARCH_BASES shape bases are spent, every further block of
-// LADDER_STEP_DOWN_BASES wrapped bases asks for one wrap fewer (reduceWrapLadderShape) until the maze asks for the
-// one wrap per axis every maze from level 30 asked for before the ladder (a two-wrap shape on one long axis becomes
-// one wrap per axis too). It never asks for fewer than that. So a board that cannot land its shape searches most of
-// its wrapped bases with the shape the old ladder landed, and falls back to plain about as often as before (within 3 of 100 seeds). The
-// first version stepped down only on the last 8 wrapped bases: a 390 phone at level 100 then fell back to plain on
-// 10 of 100 seeds (main: 0; now 1); the before/after table is in the wrap ladder PR.
+// LADDER_STEP_DOWN_BASES wrapped bases asks for one wrap fewer (reduceWrapLadderShape; a two-wrap shape on one long
+// axis becomes one wrap per axis first). A level without a Switch steps down to a lone wrap; a Switch level to one
+// wrap per axis (stepping a Switch level to a lone wrap the same way cost Switches: measured 37% vs 42% of 390-phone
+// mazes at levels 100-114 carried one). The first version stepped down only on the last 8 wrapped bases (10 of 100
+// plain at level 100 on a 390 phone, main 0); the second stopped at one wrap per axis on every level, and main's wrap
+// fade, which asks more mazes for ONE wrap from level 101 (about 70% at level 114), left fewer plain mazes: 153 vs 65 of
+// 1,500 on a 390 phone at levels 100-114 (37 vs 8 at level 114). The tables are in the wrap ladder PR.
 const LADDER_STEP_DOWN_BASES = 4;
+// A level without a Switch that steps down searches this many wrapped bases more than GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS
+// (its lone-wrap stage would otherwise get no bases). Only a board that misses its shape reaches them.
+const LADDER_STEP_DOWN_EXTRA_BASES = 4;
+// A Switch level whose step-down ends at one wrap per axis asks for a lone wrap (on the shape's own axis) on its last
+// this-many wrapped bases, before its plain fallback bases, while no wrapped base has landed yet (see wrappedLanded).
+// Measured at levels 100-114 (salt 77, 100 seeds per level): without it 57/41/16 of 1,500 mazes were plain on the
+// 390/320/1440 boards, with it 18/13/5 (main 65/48/28).
+const LADDER_GATE_LONE_WRAP_BASES = 4;
 // Wrap ladder late step-down: a board that landed every wrap of its shape in the shape search bases (only a Switch
 // short) keeps asking for the shape and steps down only on its last LADDER_LATE_STEP_DOWN_BASES wrapped bases. Measured
 // at levels 283-400 (wrap ladder PR review): stepping down early there spent most bases on smaller shapes that rarely
@@ -807,29 +816,46 @@ const selectLegacyGeometryBudgetMaze = (
   };
   // Wrap ladder: the shape a wrapped base asks for. The first LADDER_SHAPE_SEARCH_BASES bases ask for the whole shape.
   // If none of them landed it, each later block of LADDER_STEP_DOWN_BASES asks for one wrap fewer
-  // (reduceWrapLadderShape) down to one wrap per axis, so a board that cannot carry the whole shape degrades to fewer
-  // wraps before it falls back to plain. If one of them did land every wrap (a Switch short, or off its window), the
-  // board can carry the shape: the search keeps asking for it and steps down only on the last
-  // LADDER_LATE_STEP_DOWN_BASES wrapped bases. A forced wrapRungs option keeps its shape on every wrapped base.
-  const wrappedBaseCount = gateSearch ? GEOMETRY_BUDGET_BASE_CANDIDATES - GATE_PLAIN_FALLBACK_BASES : GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS;
+  // (reduceWrapLadderShape) down to its floor, so a board that cannot carry the whole shape degrades to fewer wraps
+  // before it falls back to plain. The floor is a lone wrap on a level without a Switch, and one wrap per axis on a
+  // Switch level, whose last LADDER_GATE_LONE_WRAP_BASES wrapped bases then ask for a lone wrap (see those constants).
+  // If one of them did land every wrap (a Switch short, or off its window), the board can carry the shape: the search
+  // keeps asking for it and steps down only on the last LADDER_LATE_STEP_DOWN_BASES wrapped bases. A forced wrapRungs
+  // option keeps its shape on every wrapped base.
   const stepDownShapes: WrapLadderShape[] = [wrapShape];
   if (ladderGrid !== null) {
     let shape = wrapShape;
-    while (countWrapLadderShape(shape) > 2) {
-      shape = reduceWrapLadderShape(shape, ladderLevel, seed, ladderGrid.width, ladderGrid.height);
+    const floor = gateSearch ? 2 : 1;
+    while (countWrapLadderShape(shape) > floor) {
+      shape = countWrapLadderShape(shape) === 2 && isWrapLadderDoubled(shape)
+        ? { horizontal: 1, vertical: 1 }
+        : reduceWrapLadderShape(shape, ladderLevel, seed, ladderGrid.width, ladderGrid.height);
       stepDownShapes.push(shape);
-    }
-    if (countWrapLadderShape(shape) === 2 && isWrapLadderDoubled(shape)) {
-      stepDownShapes.push({ horizontal: 1, vertical: 1 });
     }
   }
   const stepDownStages = stepDownShapes.length - 1;
+  const wrappedBaseCount = gateSearch
+    ? GEOMETRY_BUDGET_BASE_CANDIDATES - GATE_PLAIN_FALLBACK_BASES
+    : (ladderGrid !== null && stepDownStages > 0
+      ? Math.min(GEOMETRY_BUDGET_BASE_CANDIDATES - GATE_PLAIN_FALLBACK_BASES, GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS + LADDER_STEP_DOWN_EXTRA_BASES)
+      : GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS);
   // Set once a shape search base lands in its window carrying every wrap of the shape (only a Switch short, if
   // anything). Counting an off-window landing too was measured (wrap ladder PR review): it raised plain mazes at
   // level 100 to 4 of 40 seeds on a 320 phone (main: 1 of 100), so only an in-window landing counts.
   let shapeLanded = false;
   const lateStepDownFrom = Math.max(LADDER_SHAPE_SEARCH_BASES, wrappedBaseCount - LADDER_LATE_STEP_DOWN_BASES);
+  // A Switch level's lone-wrap tail: one wrap on the board's own long axis (a doubled axis keeps one of its wraps).
+  const gateLoneShape = gateSearch && ladderGrid !== null && countWrapLadderShape(stepDownShapes[stepDownStages]!) > 1
+    ? reduceWrapLadderShape({ horizontal: Math.min(1, wrapShape.horizontal), vertical: Math.min(1, wrapShape.vertical) }, ladderLevel, seed, ladderGrid.width, ladderGrid.height)
+    : null;
+  // Set once any wrapped base lands in its window with its wraps joined. A Switch level asks its tail bases for a lone
+  // wrap only while none has: then the maze would otherwise fall back to plain. Once one has, a gateless wrapped landing
+  // already beats every plain base, and the tail keeps asking for one wrap per axis, which carries a Switch more often
+  // (measured, 40 seeds x levels 200/283/300/400/600 x 3 boards: an unconditional tail left 558 of 600 mazes with a
+  // Switch, this rule 574, the same as without the tail).
+  let wrappedLanded = false;
   const shapeForBase = (index: number): WrapLadderShape => {
+    if (gateLoneShape !== null && !wrappedLanded && index >= wrappedBaseCount - LADDER_GATE_LONE_WRAP_BASES) { return gateLoneShape; }
     if (stepDownStages === 0 || index < LADDER_SHAPE_SEARCH_BASES) { return wrapShape; }
     const from = shapeLanded ? lateStepDownFrom : LADDER_SHAPE_SEARCH_BASES;
     if (index < from) { return wrapShape; }
@@ -946,6 +972,9 @@ const selectLegacyGeometryBudgetMaze = (
       : measureLadderShortfall(tuned.grid, baseRungs, tuned.pricedBleedGates.length);
     if (ladderShortfall !== null && index < LADDER_SHAPE_SEARCH_BASES && distance === 0 && !wrapLost && baseRungs === wrapRungs && ladderShortfall.wraps === 0) {
       shapeLanded = true;
+    }
+    if (distance === 0 && !wrapLost && baseRungs > 0) {
+      wrappedLanded = true;
     }
     const shortfall = ladderShortfall === null || !shapeSearch ? 0 : ladderShortfall.wraps + ladderShortfall.switches;
     const shortfallRankPenalty = Math.min(LADDER_SHORTFALL_RANK_CAP, shortfall * LADDER_SHORTFALL_RANK_PENALTY);

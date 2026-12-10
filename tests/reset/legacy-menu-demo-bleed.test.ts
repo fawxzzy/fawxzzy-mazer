@@ -103,8 +103,12 @@ describe('MAZER-MENU-BLEED menu demo follows the play bleed rules', () => {
     for (const level of [143, 150]) {
       expect(isBleedGateLevel(level), `level ${level}`).toBe(false);
       const maze = buildMenuMaze(level, 1000);
-      expect(listBleedPaths(maze.grid).length, `level ${level}`).toBe(2);
-      expect(countRingOpenings(maze.grid), `level ${level}`).toBeGreaterThanOrEqual(4);
+      // MAZER-GEN-032 review: a base that cannot carry both wraps of the menu board steps down to a lone wrap on a
+      // level without Switches (seed 1000 at level 150 does), so the bar is "still wrapped", 1 or 2 wraps.
+      const wraps = listBleedPaths(maze.grid).length;
+      expect(wraps, `level ${level}`).toBeGreaterThanOrEqual(1);
+      expect(wraps, `level ${level}`).toBeLessThanOrEqual(2);
+      expect(countRingOpenings(maze.grid), `level ${level}`).toBeGreaterThanOrEqual(2 * wraps);
       expect(maze.bleedGates, `level ${level}`).toBeUndefined();
     }
   }, 60000);
