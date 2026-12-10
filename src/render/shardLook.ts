@@ -43,8 +43,6 @@ export const SHARD_LOOK = Object.freeze({
     shadeMix: 0.42,
     /** The bright sliver on the lit edge: alpha of text.primary. */
     sliverAlpha: 0.85,
-    /** Later shards (not next in order) are drawn at this alpha so the order reads at a glance. */
-    laterAlpha: 0.55,
     /** The next shard breathes between these scales, one cycle per loop.blink. */
     breatheMin: 0.92,
     breatheMax: 1.08,
@@ -339,15 +337,16 @@ export const resolveShardCollectPop = (sinceCollectMs: number, reducedMotion: bo
 };
 
 /**
- * HUD pill model (2026-12-01, Zac: "needs the numbers still like 0/1"): the count is ALWAYS shown as taken/total. One
- * slot per key up to the cap (filled = taken, a solid outline while missing); past the cap, one filled slot and the count.
+ * HUD pill model (2026-12-01, Zac: "needs the numbers still like 0/1"): the count is ALWAYS shown as taken/total, with
+ * one slot per key (filled = taken, a solid outline while missing). Up to SHARD_HUD_MAX_PIPS slots sit in one row; above
+ * it the slots wrap to two rows (keyCounterLook.ts, Zac's pick 2026-12-09). Every key always has its own slot.
  */
 export const SHARD_HUD_MAX_PIPS = 4;
 
-export const resolveShardHudModel = (count: number, collected: number): { pips: boolean[] | null; label: string } => {
-  const taken = Math.max(0, Math.min(collected, count));
-  const pips = count > 0 && count <= SHARD_HUD_MAX_PIPS ? Array.from({ length: count }, (_, i) => i < taken) : null;
-  return { pips, label: `${taken}/${count}` };
+export const resolveShardHudModel = (count: number, collected: number): { pips: boolean[]; label: string } => {
+  const total = Math.max(0, count);
+  const taken = Math.max(0, Math.min(collected, total));
+  return { pips: Array.from({ length: total }, (_, i) => i < taken), label: `${taken}/${total}` };
 };
 
 /**
