@@ -2,6 +2,7 @@ import {
   createLegacyGeneratedMenuMaze,
   createLegacyMaze,
   LEGACY_MIN_GRID_AXIS,
+  normalizeGridDimension,
   normalizeLegacyMazeGenerationProfile,
   resolveLegacyShortestPath,
   resolveLegacyWrapTopologyDiagnostics,
@@ -11,7 +12,22 @@ import {
 } from './legacyMaze';
 import { timeLegacyMazeGeneration } from './legacyGenerationTiming';
 import type { LegacyBleedGate } from './legacyBleedGateState';
-import { isBleedGateLevel, measureLegacyBleedGateWrapPenalty, placeLegacyBleedGateWithHint, resolveLegacyBleedGatesForLevel } from './legacyBleedGates';
+import {
+  isBleedGateLevel,
+  measureLegacyBleedGateWrapPenalty,
+  placeLegacyBleedGateSet,
+  resolveLegacyBleedGatesForLevel,
+  type LegacyBleedGatePlacement
+} from './legacyBleedGates';
+import { listBleedPaths } from './legacyBleedPaths';
+import {
+  countWrapLadderShape,
+  isWrapLadderDoubled,
+  resolveSwitchLadderCap,
+  resolveWrapLadderShape,
+  reduceWrapLadderShape,
+  type WrapLadderShape
+} from './legacyWrapLadder';
 import {
   GEOMETRY_BUDGET_BASE_CANDIDATES,
   GEOMETRY_BUDGET_WINDOW,
@@ -35,9 +51,8 @@ import {
   resolveGeometryBudgetRouteTarget,
   resolveGeometryBudgetTarget,
   resolveGeometryBudgetGateSearch,
-  resolveGeometryBudgetGateWrapFloor,
   resolveGeometryBudgetLoneWrapAxis,
-  resolveGeometryBudgetWrapRungs
+  resolveGeometryBudgetWrapCeilingAllowance
 } from './legacyGeometryBudget';
 import { LEGACY_EMPTY_LOOP_PLAN, type LegacyLoopPlan } from './legacyMazeLoops';
 import { forceRemoveOneTileStubs } from './legacyMazeStubs';
@@ -574,6 +589,23 @@ const buildLegacyRuntimeMazeForMode = (
     : createLegacyMaze(width, height, seed, resolvedShortcutCount, profile);
 };
 
+// Wrap ladder: the grid size buildLegacyRuntimeMazeForMode builds for a scale and profile (seed-independent), read
+// before any base is built so the ladder can shape its wraps for the board (legacyWrapLadder.ts).
+const resolveLegacyBuildGridSize = (
+  _mode: LegacyGenerationMode,
+  scale: number,
+  generationProfile: Partial<LegacyMazeGenerationProfile> | null | undefined,
+  aspectRatio: number
+): { width: number; height: number } => {
+  const profile = normalizeLegacyMazeGenerationProfile(generationProfile);
+  const { width, height } = applyLegacyGridGrowth(
+    resolveLegacyMazeDimensionsForScale(scale, aspectRatio),
+    profile.gridGrowth,
+    profile.minGridAxis
+  );
+  return { width: normalizeGridDimension(width, profile.minGridAxis), height: normalizeGridDimension(height, profile.minGridAxis) };
+};
+
 // MAZER-GEN-006: every maze that does not go through the budget ladder's felt tuner (the menu demo,
 // profiles without a geometryBudgetLevel) gets the one-tile stub rule as a post-pass of its build. The
 // ladder's own bases keep calling buildLegacyRuntimeMazeForMode: its tuner clears stubs under verification.
@@ -652,6 +684,29 @@ const GATE_MISSED_RANK_PENALTY = 0.6;
 const GATE_MISSED_TIE_RANK_PENALTY = 0.4;
 // Bases at the end of the budget that stay plain on a gate level that keeps its wrap.
 const GATE_PLAIN_FALLBACK_BASES = 4;
+// Wrap ladder: rank penalty per wrap or Switch a landed base is short of its shape, capped so a short landing still
+// outranks a gateless one (GATE_MISSED_RANK_PENALTY) and every on-window landing outranks an off-window one.
+const LADDER_SHORTFALL_RANK_PENALTY = 0.08;
+const LADDER_SHORTFALL_RANK_CAP = 0.32;
+// Wrap ladder: bases searched for a landing that carries the whole shape (every wrap and Switch) before the best
+// landing so far is taken. Measured on the device table (wrap ladder PR): searching every wrapped base for a full
+// shape cost up to 20 bases and ~2.5 s at level 400 on a phone, because the most Switches the cap allows rarely all
+// find a tile.
+const LADDER_SHAPE_SEARCH_BASES = 4;
+// Wrap ladder step-down: once the LADDER_SHAPE_SEARCH_BASES shape bases are spent, every further block of
+// LADDER_STEP_DOWN_BASES wrapped bases asks for one wrap fewer (reduceWrapLadderShape) until the maze asks for the
+// one wrap per axis every maze from level 30 asked for before the ladder (a two-wrap shape on one long axis becomes
+// one wrap per axis too). It never asks for fewer than that. So a board that cannot land its shape searches most of
+// its wrapped bases with the shape the old ladder landed, and falls back to plain about as often as before (within 3 of 100 seeds). The
+// first version stepped down only on the last 8 wrapped bases: a 390 phone at level 100 then fell back to plain on
+// 10 of 100 seeds (main: 0; now 1); the before/after table is in the wrap ladder PR.
+const LADDER_STEP_DOWN_BASES = 4;
+// Wrap ladder late step-down: a board that landed every wrap of its shape in the shape search bases (only a Switch
+// short) keeps asking for the shape and steps down only on its last LADDER_LATE_STEP_DOWN_BASES wrapped bases. Measured
+// at levels 283-400 (wrap ladder PR review): stepping down early there spent most bases on smaller shapes that rarely
+// found their Switch either, and cost up to ~1.3 s at p90 on a phone; asking for the shape the board already carried
+// landed a Switch sooner.
+const LADDER_LATE_STEP_DOWN_BASES = 8;
 
 // Selection for geometry-budget profiles (progression levels 2..LAST_BUDGET_LEVEL).
 // There is no target-complexity search and no pressure/adaptive retry: those
@@ -690,70 +745,160 @@ const selectLegacyGeometryBudgetMaze = (
   const unscaledGateTarget = resolveGeometryBudgetTarget(feltLevel);
   const gateTarget = unscaledGateTarget === null ? null : scaleGeometryBudgetFelt(unscaledGateTarget, feltPermille);
   const routeTarget = scaleGeometryBudgetFelt(resolveGeometryBudgetRouteTarget(feltLevel), feltPermille);
-  const feltCeiling = scaleGeometryBudgetFelt(GEOMETRY_BUDGET_CEILING, feltPermille);
   const maxBranch = resolveGeometryBudgetMaxBranch(feltLevel);
   const routeBranch = resolveGeometryBudgetRouteBranch(feltLevel);
   const forks = resolveGeometryBudgetForks(feltLevel);
-  // Wrap corridors fade out over levels 100..140 (legacyGeometryBudget.ts): this maze's
-  // rung count is a seeded roll on (level, seed), never more than the profile asks for.
+  // Wrap ladder: the player's real level, which keeps counting past LAST_BUDGET_LEVEL (budgetLevel stops there).
+  // It keys the wrap ladder, the Switch cap and the Switch cadence (up to LAST_BUDGET_LEVEL it IS budgetLevel).
+  const ladderLevel = generationProfile.wrapLadderLevel ?? budgetLevel;
+  // MAZER-GEN-024: a gate level's wrap is closed until lit, so the tuner prices the gate's detour (the gate is
+  // placed after tuning, on the same cadence, attachLegacyBleedGates). Other levels pass nothing: unchanged.
+  const gateLevel = isBleedGateLevel(ladderLevel);
   const profileRungs = generationProfile.requiredOppositeBorderConnections.horizontal
     ? 2
     : (generationProfile.requiredOppositeBorderConnections.vertical ? 1 : 0);
-  // MAZER-GEN-024: a gate level's wrap is closed until lit, so the tuner prices the gate's detour (the gate is
-  // placed after tuning, on the same cadence, attachLegacyBleedGates). Other levels pass nothing: unchanged.
-  const gateLevel = isBleedGateLevel(budgetLevel);
-  // MAZER-GEN-031: a gate level past the fade start keeps a wrap for its gate to guard, even where the level's
-  // profile owns none (a forced wrapRungs option is taken as given, capped by the profile, as before).
-  const gateKeepsWrap = resolveGeometryBudgetGateWrapFloor(feltLevel, gateLevel) > 0;
-  const wrapRungs = selectionOptions.wrapRungs === undefined
-    ? Math.max(
-      gateKeepsWrap ? 1 : 0,
-      Math.min(profileRungs, Math.max(0, Math.trunc(resolveGeometryBudgetWrapRungs(feltLevel, seed))))
-    )
-    : Math.min(profileRungs, Math.max(0, Math.trunc(selectionOptions.wrapRungs)));
-  // MAZER-GEN-033: below the fade start a gate level with a wrap to guard searches for a gated base too (it used to take
-  // the first base that landed, gate or not). From the fade start this is exactly gateKeepsWrap (MAZER-GEN-031).
-  const gateSearch = resolveGeometryBudgetGateSearch(feltLevel, gateLevel, wrapRungs);
-  const wrapPricePercent = selectionOptions.wrapPricePercent ?? FELT_WRAP_PRICE_PERCENT;
-  // A maze with exactly one wrap rung puts it on a seeded axis (resolveGeometryBudgetLoneWrapAxis), so the vertical
-  // corridor is no longer the only wrap (and the only gate) a level can have. Two rungs own both axes; none own none.
-  const loneWrapAxis = resolveGeometryBudgetLoneWrapAxis(feltLevel, seed);
-  const profileWithRungs = (rungs: number): LegacyMazeGenerationProfile => {
-    if (rungs === 1 && loneWrapAxis === 'horizontal') {
-      return {
-        ...generationProfile,
-        requiredOppositeBorderConnections: { horizontal: true, vertical: false }
-      };
+  // The wraps this maze asks for, per axis. Production mazes follow the wrap ladder (legacyWrapLadder.ts, Zac's pick
+  // 11B): 1 wrap from level 10 up to 4 from level 200, shaped by what the board can carry. A forced wrapRungs option
+  // (calibration, tests) keeps the old reading: the forced count capped by the level's profile, a lone rung on the
+  // seeded axis (resolveGeometryBudgetLoneWrapAxis).
+  const ladderGrid = selectionOptions.wrapRungs === undefined
+    ? resolveLegacyBuildGridSize(mode, scale, generationProfile, aspectRatio)
+    : null;
+  const wrapShape = ((): WrapLadderShape => {
+    if (ladderGrid !== null) {
+      return resolveWrapLadderShape(ladderLevel, seed, ladderGrid.width, ladderGrid.height);
     }
-    return rungs === profileRungs
-      ? generationProfile
-      : {
-        ...generationProfile,
-        requiredOppositeBorderConnections: { horizontal: rungs >= 2, vertical: rungs >= 1 }
-      };
+    const rungs = Math.min(profileRungs, Math.max(0, Math.trunc(selectionOptions.wrapRungs ?? 0)));
+    if (rungs === 1) {
+      return resolveGeometryBudgetLoneWrapAxis(feltLevel, seed) === 'horizontal' ? { horizontal: 1, vertical: 0 } : { horizontal: 0, vertical: 1 };
+    }
+    return { horizontal: rungs >= 2 ? 1 : 0, vertical: rungs >= 1 ? 1 : 0 };
+  })();
+  const wrapRungs = countWrapLadderShape(wrapShape);
+  // Switches a gate level's maze may carry: one per wrap, capped by level (legacyWrapLadder.ts). A forced wrapRungs
+  // option keeps the single gate.
+  const switchCap = gateLevel
+    ? (selectionOptions.wrapRungs === undefined ? Math.min(wrapRungs, resolveSwitchLadderCap(ladderLevel)) : 1)
+    : 0;
+  // MAZER-GEN-031/033: a gate level with a wrap to guard searches for a base that lands with its gates. The wrap ladder
+  // gives every gate level from level 20 a wrap, so this is every such level (the old reading for a forced option).
+  const gateSearch = selectionOptions.wrapRungs === undefined
+    ? gateLevel && wrapRungs > 0 && switchCap > 0
+    : resolveGeometryBudgetGateSearch(feltLevel, gateLevel, wrapRungs);
+  // The felt ceiling grows with the wraps a maze carries (legacyGeometryBudget.ts), so a wrapped maze at the top of
+  // the ladder is not marked over the ceiling by a saving it gives back.
+  const feltCeilingFor = (wraps: number): number => scaleGeometryBudgetFelt(GEOMETRY_BUDGET_CEILING + resolveGeometryBudgetWrapCeilingAllowance(wraps), feltPermille);
+  const wrapPricePercent = selectionOptions.wrapPricePercent ?? FELT_WRAP_PRICE_PERCENT;
+  const profileWithShape = (shape: WrapLadderShape): LegacyMazeGenerationProfile => {
+    if (countWrapLadderShape(shape) === 0) {
+      return profileRungs === 0
+        ? generationProfile
+        : { ...generationProfile, requiredOppositeBorderConnections: { horizontal: false, vertical: false } };
+    }
+    const required = { horizontal: shape.horizontal > 0, vertical: shape.vertical > 0 };
+    const sameRequired = required.horizontal === generationProfile.requiredOppositeBorderConnections.horizontal
+      && required.vertical === generationProfile.requiredOppositeBorderConnections.vertical;
+    // Only a doubled axis carries the shape on the profile (second-wrap pass and per-axis caps, legacyMaze.ts): every shape of
+    // at most one wrap per axis builds exactly the maze the same required axes always built.
+    if (isWrapLadderDoubled(shape)) {
+      return { ...generationProfile, requiredOppositeBorderConnections: required, wrapShape: { ...shape } };
+    }
+    return sameRequired ? generationProfile : { ...generationProfile, requiredOppositeBorderConnections: required };
+  };
+  // Wrap ladder: the shape a wrapped base asks for. The first LADDER_SHAPE_SEARCH_BASES bases ask for the whole shape.
+  // If none of them landed it, each later block of LADDER_STEP_DOWN_BASES asks for one wrap fewer
+  // (reduceWrapLadderShape) down to one wrap per axis, so a board that cannot carry the whole shape degrades to fewer
+  // wraps before it falls back to plain. If one of them did land every wrap (a Switch short, or off its window), the
+  // board can carry the shape: the search keeps asking for it and steps down only on the last
+  // LADDER_LATE_STEP_DOWN_BASES wrapped bases. A forced wrapRungs option keeps its shape on every wrapped base.
+  const wrappedBaseCount = gateSearch ? GEOMETRY_BUDGET_BASE_CANDIDATES - GATE_PLAIN_FALLBACK_BASES : GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS;
+  const stepDownShapes: WrapLadderShape[] = [wrapShape];
+  if (ladderGrid !== null) {
+    let shape = wrapShape;
+    while (countWrapLadderShape(shape) > 2) {
+      shape = reduceWrapLadderShape(shape, ladderLevel, seed, ladderGrid.width, ladderGrid.height);
+      stepDownShapes.push(shape);
+    }
+    if (countWrapLadderShape(shape) === 2 && isWrapLadderDoubled(shape)) {
+      stepDownShapes.push({ horizontal: 1, vertical: 1 });
+    }
+  }
+  const stepDownStages = stepDownShapes.length - 1;
+  // Set once a shape search base lands in its window carrying every wrap of the shape (only a Switch short, if
+  // anything). Counting an off-window landing too was measured (wrap ladder PR review): it raised plain mazes at
+  // level 100 to 4 of 40 seeds on a 320 phone (main: 1 of 100), so only an in-window landing counts.
+  let shapeLanded = false;
+  const lateStepDownFrom = Math.max(LADDER_SHAPE_SEARCH_BASES, wrappedBaseCount - LADDER_LATE_STEP_DOWN_BASES);
+  const shapeForBase = (index: number): WrapLadderShape => {
+    if (stepDownStages === 0 || index < LADDER_SHAPE_SEARCH_BASES) { return wrapShape; }
+    const from = shapeLanded ? lateStepDownFrom : LADDER_SHAPE_SEARCH_BASES;
+    if (index < from) { return wrapShape; }
+    const block = shapeLanded ? Math.max(1, Math.floor(LADDER_LATE_STEP_DOWN_BASES / stepDownStages)) : LADDER_STEP_DOWN_BASES;
+    const stage = Math.floor((index - from) / block) + 1;
+    return stepDownShapes[Math.min(stage, stepDownStages)]!;
+  };
+  // Only a play maze searches on for its whole shape. The menu demo (built on the main thread at boot, on a board too
+  // small for a doubled axis) takes its first clean landing, as every maze did before the ladder, and stops looking
+  // for a Switch once the shape search bases are spent (a landing without one is taken then). Measured at levels
+  // 283-400 (wrap ladder PR review): before the ladder those menu mazes were plain (the wrap fade) and cost 20-80 ms;
+  // the ladder's full Switch search cost them 240-300 ms at p90. A forced wrapRungs option never searches for a shape.
+  const shapeSearch = mode === 'play' && selectionOptions.wrapRungs === undefined;
+  const menuLadder = mode === 'menu' && selectionOptions.wrapRungs === undefined;
+  // Wraps a tuned grid is short of the shape, and Switches short of the cap (each guards one landed wrap).
+  const measureLadderShortfall = (grid: boolean[][], rungs: number, gates: number): { wraps: number; switches: number } => {
+    if (rungs === 0) { return { wraps: countWrapLadderShape(wrapShape), switches: gateSearch ? switchCap : 0 }; }
+    let horizontal = 0;
+    let vertical = 0;
+    for (const path of listBleedPaths(grid)) {
+      if (path.axis === 'horizontal') { horizontal += 1; } else { vertical += 1; }
+    }
+    return {
+      wraps: Math.max(0, wrapShape.horizontal - horizontal) + Math.max(0, wrapShape.vertical - vertical),
+      switches: gateSearch ? Math.max(0, Math.min(switchCap, horizontal + vertical) - gates) : 0
+    };
   };
   let selectedMaze: Omit<LegacyMazeSnapshot, 'generation'> | null = null;
   let selectedProfile: LegacyMazeGenerationProfile = generationProfile;
   let selectedDistance = Number.POSITIVE_INFINITY;
   let selectedRank = Number.POSITIVE_INFINITY;
+  let selectedShortLanding = false;
   let selectedFringe: { x: number; y: number }[] = [];
   let searched = 0;
+  // Wrap ladder rescue: when no base of the budget lands in its window, the bases that were tried wrapped are tried
+  // again plain, with the same seeds, so the search covers every plain base a maze without the ladder would have
+  // tried. Before the ladder the levels past the fade searched all GEOMETRY_BUDGET_BASE_CANDIDATES bases plain; with the
+  // ladder only the last few stay plain, and a board too small for its shape (measured: a 45x27 board at level
+  // 283-288, 3 of 8 seeds) otherwise kept an off-window maze up to 44 felt steps under its target. Landed mazes never
+  // reach these bases, so they cost nothing there.
+  const rescueBases = ladderGrid !== null && wrapRungs > 0 ? Math.min(wrappedBaseCount, GEOMETRY_BUDGET_BASE_CANDIDATES) : 0;
   // Usually the first base maze tunes into the window and the loop ends after one
   // build. A base can miss when its wrap corridors give the explorer a shortcut
   // the tuner cannot lengthen enough (its capacity is below the target), so the
   // next mixed-seed base is tried, up to GEOMETRY_BUDGET_BASE_CANDIDATES.
-  for (let index = 0; index < GEOMETRY_BUDGET_BASE_CANDIDATES; index += 1) {
+  for (let step = 0; step < GEOMETRY_BUDGET_BASE_CANDIDATES + rescueBases; step += 1) {
+    const rescue = step >= GEOMETRY_BUDGET_BASE_CANDIDATES;
+    if (rescue && selectedDistance === 0) { break; }
+    const index = rescue ? step - GEOMETRY_BUDGET_BASE_CANDIDATES : step;
     const candidateSeed = resolveGeometryBudgetCandidateSeed(seed, feltLevel, index);
     // The rolled wraps are tried on the first few bases only; a base that cannot land
     // with them (priced, they raise the raw target) is retried plain.
     // MAZER-GEN-031: a gate level that must keep its wrap tries wrapped bases for most of the budget (the last few
     // bases stay plain so the ladder can still land when no wrapped base does). MAZER-GEN-033: so does a searching
     // gate level below the fade start.
-    const baseRungs = index < (gateSearch ? GEOMETRY_BUDGET_BASE_CANDIDATES - GATE_PLAIN_FALLBACK_BASES : GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS) ? wrapRungs : 0;
-    const baseProfile = profileWithRungs(baseRungs);
+    const wrappedBase = !rescue && wrapRungs > 0 && index < wrappedBaseCount;
+    const baseShape: WrapLadderShape = wrappedBase ? shapeForBase(index) : { horizontal: 0, vertical: 0 };
+    const baseRungs = countWrapLadderShape(baseShape);
+    // Wrap ladder: past the wrapped bases, a landing already selected that is only short of its shape ends the search
+    // (a plain base is short of the whole shape, so it cannot outrank it). Before the ladder such a landing broke the
+    // loop at once; this keeps the extra search to the wrapped bases.
+    if (baseRungs === 0 && wrapRungs > 0 && selectionOptions.wrapRungs === undefined && selectedMaze !== null && selectedRank <= LADDER_SHORTFALL_RANK_CAP) {
+      break;
+    }
+    const baseProfile = profileWithShape(baseShape);
     // Every maze is double-lured and held to the reverse floor of its level and wrap rungs
     // (legacyGeometryBudget.ts).
     const reverseFloor = scaleGeometryBudgetFelt(resolveGeometryBudgetReverseFloor(feltLevel, baseRungs), feltPermille);
+    const feltCeiling = feltCeilingFor(baseRungs);
     const base = buildLegacyRuntimeMazeForMode(mode, scale, candidateSeed, baseProfile, aspectRatio);
     searched += 1;
     let tuned: ReturnType<typeof tuneMazeFeltToTarget> | null = null;
@@ -767,7 +912,11 @@ const selectLegacyGeometryBudgetMaze = (
         ? (selectionOptions.loopPlan ?? resolveQualityLoopPlan(feltLevel, base.width * base.height, resolveGeometryBudgetLoopPlan(feltLevel, seed, base.width * base.height)))
         : LEGACY_EMPTY_LOOP_PLAN;
       const bleedGatePrice = gateLevel
-        ? (grid: boolean[][], hint?: LegacyBleedGate | null) => measureLegacyBleedGateWrapPenalty({ width: grid[0]?.length ?? 0, height: grid.length, grid, start: base.start, goal: base.goal }, hint)
+        ? (grid: boolean[][], hint?: readonly LegacyBleedGate[] | null) => measureLegacyBleedGateWrapPenalty(
+          { width: grid[0]?.length ?? 0, height: grid.length, grid, start: base.start, goal: base.goal },
+          hint,
+          Math.max(1, switchCap)
+        )
         : undefined;
       tuned = tuneMazeFeltToTarget(
         base,
@@ -787,9 +936,20 @@ const selectLegacyGeometryBudgetMaze = (
     const wrapLost = (base.islandStats?.base ?? 0) > 0 && baseRungs > 0;
     // MAZER-GEN-031: a gate level past the fade keeps trying bases (up to the budget) until one lands with a gate.
     // MAZER-GEN-033: a searching gate level below the fade does the same.
-    const gateMissed = gateSearch && tuned !== null && tuned.pricedBleedGate === null;
+    const gateMissed = gateSearch && tuned !== null && tuned.pricedBleedGates.length === 0;
     const gateRankPenalty = gateMissed && distance === 0 ? (tieBiased ? GATE_MISSED_TIE_RANK_PENALTY : GATE_MISSED_RANK_PENALTY) : 0;
-    const rank = (tieBiased ? distance + 0.5 : distance) + (wrapLost ? WRAP_LOST_RANK_PENALTY : gateRankPenalty);
+    // Wrap ladder: a landed base short of its shape (a wrap the bleed limits rejected, or a Switch that found no tile)
+    // ranks a little behind one that carries the whole shape, so the search keeps going while wrapped bases remain,
+    // and the best landing is kept: a short landing still outranks a gateless or off-window one.
+    const ladderShortfall = tuned === null || ladderGrid === null
+      ? null
+      : measureLadderShortfall(tuned.grid, baseRungs, tuned.pricedBleedGates.length);
+    if (ladderShortfall !== null && index < LADDER_SHAPE_SEARCH_BASES && distance === 0 && !wrapLost && baseRungs === wrapRungs && ladderShortfall.wraps === 0) {
+      shapeLanded = true;
+    }
+    const shortfall = ladderShortfall === null || !shapeSearch ? 0 : ladderShortfall.wraps + ladderShortfall.switches;
+    const shortfallRankPenalty = Math.min(LADDER_SHORTFALL_RANK_CAP, shortfall * LADDER_SHORTFALL_RANK_PENALTY);
+    const rank = (tieBiased ? distance + 0.5 : distance) + (wrapLost ? WRAP_LOST_RANK_PENALTY : gateRankPenalty) + shortfallRankPenalty;
     if (selectedMaze === null || rank < selectedRank) {
       // Only a maze that becomes the selection is assembled (route, wrap diagnostics): a base that
       // missed its window or floor is discarded for the price of the tuning alone.
@@ -798,8 +958,18 @@ const selectLegacyGeometryBudgetMaze = (
       selectedFringe = tuned === null ? [] : tuned.fringeTiles;
       selectedDistance = distance;
       selectedRank = rank;
+      selectedShortLanding = distance === 0 && !wrapLost && (!gateMissed || menuLadder) && !tieBiased;
     }
-    if (distance === 0 && !wrapLost && !gateMissed && (!tieBiased || index >= GEOMETRY_BUDGET_TIE_RETRY_BASES - 1)) {
+    if (distance === 0 && !wrapLost && !gateMissed && (baseRungs === 0 || shortfall === 0) && (!tieBiased || index >= GEOMETRY_BUDGET_TIE_RETRY_BASES - 1)) {
+      break;
+    }
+    // A rescue base ends the search as soon as anything lands in its window.
+    if (rescue && selectedDistance === 0) {
+      break;
+    }
+    // Wrap ladder: once the shape search budget is spent, a clean landing already selected (in its window, wrap
+    // joined, at least one Switch where the level has them) is taken even if it is short of the whole shape.
+    if (selectedShortLanding && wrapRungs > 0 && index >= LADDER_SHAPE_SEARCH_BASES - 1) {
       break;
     }
   }
@@ -881,8 +1051,11 @@ const assembleTunedMaze = (
   }
   // The wrap corridors the base was built with, and the steps they give back to a player
   // who knows the map (priced into the felt target like a loop saving).
-  const wraps = (generationProfile.requiredOppositeBorderConnections.vertical ? 1 : 0)
-    + (generationProfile.requiredOppositeBorderConnections.horizontal ? 1 : 0);
+  // Wrap ladder: a doubled axis can carry two, so a wrap-ladder shape counts the wraps that landed.
+  const wraps = generationProfile.wrapShape !== undefined
+    ? listBleedPaths(tuned.grid).length
+    : (generationProfile.requiredOppositeBorderConnections.vertical ? 1 : 0)
+      + (generationProfile.requiredOppositeBorderConnections.horizontal ? 1 : 0);
   if (wraps > 0 || tuned.wrapSaving > 0) {
     // MAZER-GEN-024: a gated wrap is closed until lit, so what it saves is net of the detour to the gate.
     next.wrapStats = { rungs: wraps, saved: Math.max(0, tuned.wrapSaving - tuned.gatePenalty) };
@@ -915,11 +1088,12 @@ const assembleTunedMaze = (
   // MAZER-GEN-024: a tuned gate level carries exactly the gate its price was built on (it goes on the finished
   // maze when still valid there), or none: a gate that first appears on the finished grid (the tuner's side
   // branches can create the far tile it needs) would be a gate the level was not priced for.
+  // Wrap ladder: the same for a set of Switches, all or none.
   if (gateLevel) {
     gateDecidedMazes.add(next);
-    if (tuned.pricedBleedGate !== null) {
-      const placement = placeLegacyBleedGateWithHint(next, tuned.pricedBleedGate);
-      if (placement !== null) { next.bleedGates = [placement.gate]; }
+    if (tuned.pricedBleedGates.length > 0) {
+      const placements = placeLegacyBleedGateSet(next, tuned.pricedBleedGates.length, tuned.pricedBleedGates);
+      if (placements !== null && placements.length > 0) { next.bleedGates = placements.map((placement) => placement.gate); }
     }
   }
   return next;
@@ -944,13 +1118,21 @@ const applyQualityPassToMaze = (
   const floor = maze.reverseStats?.floor ?? 0;
   // MAZER-GEN-031: on a gate level every edit must leave the gate landing again with exactly the saving it was priced at
   // (gated and ungated), so the pass cleans the maze edit by edit and the gate's puzzle is untouched.
-  const pricedGate = gateDecidedMazes.has(maze) ? maze.bleedGates?.[0] : undefined;
-  const keepsGate = pricedGate === undefined
+  // Wrap ladder: every Switch of the set must land again with its savings.
+  const pricedGates = gateDecidedMazes.has(maze) && (maze.bleedGates?.length ?? 0) > 0 ? maze.bleedGates! : undefined;
+  const sameGates = (placements: LegacyBleedGatePlacement[] | null, gates: readonly LegacyBleedGate[]): boolean => (
+    placements !== null
+    && placements.length === gates.length
+    && placements.every((placement, index) => (
+      placement.gate.gatedSaving === gates[index]!.gatedSaving && placement.gate.ungatedSaving === gates[index]!.ungatedSaving
+    ))
+  );
+  const keepsGate = pricedGates === undefined
     ? undefined
-    : (grid: boolean[][]): boolean => {
-      const placement = placeLegacyBleedGateWithHint({ width: maze.width, height: maze.height, grid, start: maze.start, goal: maze.goal }, pricedGate);
-      return placement !== null && placement.gate.gatedSaving === pricedGate.gatedSaving && placement.gate.ungatedSaving === pricedGate.ungatedSaving;
-    };
+    : (grid: boolean[][]): boolean => sameGates(
+      placeLegacyBleedGateSet({ width: maze.width, height: maze.height, grid, start: maze.start, goal: maze.goal }, pricedGates.length, pricedGates),
+      pricedGates
+    );
   const pass = applyMazeQualityPass(maze, level, seed, floor > 0 ? floor + savings : 0, fringe, loopConnectors, keepsGate);
   if (!pass.changed) { return maze; }
   const routed = resolveLegacyShortestPath(pass.grid, maze.start, maze.goal, 'direct-floor');
@@ -969,13 +1151,13 @@ const applyQualityPassToMaze = (
     };
   }
   if (gateDecidedMazes.has(maze)) {
-    const old = maze.bleedGates?.[0];
-    if (old) {
-      // The tuner priced this maze for its gate (the detour to it is part of the felt number), so the edit stays only
-      // if the gate lands again with exactly the same gated and ungated saving; otherwise the maze is left as tuned.
-      const placement = placeLegacyBleedGateWithHint(next, old);
-      if (placement === null || placement.gate.gatedSaving !== old.gatedSaving || placement.gate.ungatedSaving !== old.ungatedSaving) { return maze; }
-      next.bleedGates = [placement.gate];
+    const old = maze.bleedGates ?? [];
+    if (old.length > 0) {
+      // The tuner priced this maze for its gates (the detour to them is part of the felt number), so the edit stays only
+      // if every gate lands again with exactly the same gated and ungated saving; otherwise the maze is left as tuned.
+      const placements = placeLegacyBleedGateSet(next, old.length, old);
+      if (!sameGates(placements, old)) { return maze; }
+      next.bleedGates = placements!.map((placement) => placement.gate);
     }
     gateDecidedMazes.add(next);
   }
@@ -986,7 +1168,8 @@ const applyQualityPassToMaze = (
 // level's golden fingerprint holds). Keyed on the level, see legacyBleedGates.ts for the cadence.
 const attachLegacyBleedGates = <T extends { maze: Omit<LegacyMazeSnapshot, 'generation'> }>(result: T, level: number): T => {
   if (gateDecidedMazes.has(result.maze)) { return result; }
-  const bleedGates = resolveLegacyBleedGatesForLevel(level, result.maze);
+  // Wrap ladder: up to the level's Switch cap (each Switch still needs a wrap of its own to guard).
+  const bleedGates = resolveLegacyBleedGatesForLevel(level, result.maze, Math.max(1, resolveSwitchLadderCap(level)));
   return bleedGates.length > 0 ? { ...result, maze: { ...result.maze, bleedGates } } : result;
 };
 
@@ -1016,7 +1199,7 @@ const selectLegacyRuntimeMazeForMode = (
         selectionOptions,
         aspectRatio
       ),
-      budgetProfile.geometryBudgetLevel
+      budgetProfile.wrapLadderLevel ?? budgetProfile.geometryBudgetLevel
     );
   }
   const targetComplexity = selectionOptions.targetComplexity;

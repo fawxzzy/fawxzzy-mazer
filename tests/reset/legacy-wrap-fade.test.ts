@@ -4,15 +4,14 @@ import {
   GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS,
   GEOMETRY_BUDGET_WRAP_FADE_FROM_LEVEL,
   GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL,
-  LAST_BUDGET_LEVEL,
-  resolveGeometryBudgetGateWrapFloor,
-  resolveGeometryBudgetLoneWrapAxis,
   resolveGeometryBudgetProfileForRungs,
   resolveGeometryBudgetRungCount,
   resolveGeometryBudgetTarget,
   resolveGeometryBudgetWrapRungs
 } from '../../src/legacy-runtime/legacyGeometryBudget';
-import { isBleedGateLevel } from '../../src/legacy-runtime/legacyBleedGates';
+import { listBleedPaths } from '../../src/legacy-runtime/legacyBleedPaths';
+import { measureBleedGateDistanceField, resolveLegacyBleedGateRoute } from '../../src/legacy-runtime/legacyBleedGates';
+import { resolveWrapLadderShape } from '../../src/legacy-runtime/legacyWrapLadder';
 import { createLegacyRuntimeMazeForMode } from '../../src/legacy-runtime/legacyGenerationLifecycle';
 import { measureFelt, measurePricedFeltSteps } from '../../src/legacy-runtime/legacyMazeFeltDifficulty';
 import {
@@ -37,11 +36,9 @@ const SEEDS = Array.from({ length: 400 }, (_, index) => seedForIndex(index));
 
 type Generated = ReturnType<typeof generateLadderMaze>;
 
-// The generator keys the gate cadence on the budget level, which stops at LAST_BUDGET_LEVEL.
-const isGateBudgetLevel = (level: number): boolean => isBleedGateLevel(Math.min(level, LAST_BUDGET_LEVEL));
-// Levels that own no wrap: a gate level past the fade keeps a wrap for its gate (MAZER-GEN-031, legacy-gate-survival.test.ts).
-const PLAIN_LEVELS = [2, 5, 9, TO, TO + 1, 160, LAST_BUDGET_LEVEL, 300, 141, 142, 143, 144, 145, 146, 147, 148]
-  .filter((level) => resolveGeometryBudgetGateWrapFloor(level, isGateBudgetLevel(level)) === 0).slice(0, 8);
+// Levels that own no wrap. Wrap ladder (2026-12-09): only the levels below 10 now; the fade end (140) and the levels
+// past it carry the ladder's wraps (legacyWrapLadder.ts).
+const PLAIN_LEVELS = [2, 3, 5, 7, 9];
 
 // Independent measure of a maze's shortest route over the finished grid: with or without the
 // wrap links, with the loop connector cells closed (they are the first `loopStats.cells`
@@ -76,6 +73,9 @@ const routeLength = (maze: Generated, wrap: boolean, closeLoops: boolean): numbe
   return -1;
 };
 
+// Wrap ladder (2026-12-09): production mazes no longer read the fade roll (they follow legacyWrapLadder.ts, see the
+// next describe). The roll stays exported for the calibration scripts (scripts/analysis/progression-wrap-capacity.ts)
+// and is pinned here so those keep their meaning.
 describe('wrap fade: the number of wrap corridors a maze owns is a seeded, deterministic roll', () => {
   test('the band count holds up to the fade start and nothing is left from the fade end, whatever the seed', () => {
     expect(FROM).toBeLessThan(TO);
@@ -132,8 +132,11 @@ describe('wrap fade: the number of wrap corridors a maze owns is a seeded, deter
   });
 });
 
-describe('wrap fade: generated mazes follow the roll, are priced for their wraps and keep the ladder ordering', () => {
-  test('a maze owns the rungs of its roll (a base that cannot land falls back to plain, rarely) and records them in its profile', () => {
+describe('wrap ladder: generated mazes follow the ladder shape, are priced for their wraps and keep the ladder ordering', () => {
+  // Wrap ladder (2026-12-09, Zac's pick 11B): production mazes no longer read the fade roll above; their wraps come
+  // from legacyWrapLadder.ts (3 wraps from level 100, shaped by the board). This test used to assert the fade roll on
+  // generated mazes; it now asserts the ladder shape on the same levels and boards.
+  test('a maze asks for the axes of its ladder shape, never owns more wraps than the shape, and its required axes are satisfied', () => {
     let mazes = 0;
     let fellBack = 0;
     for (const board of LADDER_BOARDS) {
@@ -141,29 +144,23 @@ describe('wrap fade: generated mazes follow the roll, are priced for their wraps
         for (let index = 0; index < 8; index += 1) {
           const seed = seedForIndex(index);
           const maze = generateLadderMaze(level, board, seed);
-          const rolled = resolveGeometryBudgetWrapRungs(level, seed);
+          const shape = resolveWrapLadderShape(level, seed, maze.width, maze.height);
           const owned = maze.wrapStats?.rungs ?? 0;
           mazes += 1;
-          // MAZER-GEN-031: a gate level keeps at least the wrap its gate guards, whatever the fade rolled.
-          expect(owned).toBeLessThanOrEqual(Math.max(rolled, resolveGeometryBudgetGateWrapFloor(level, isBleedGateLevel(level))));
-          if (owned < rolled) { fellBack += 1; }
+          if (owned === 0) { fellBack += 1; continue; }
           const required = maze.generation!.profile.requiredOppositeBorderConnections;
-          // Two rungs own both axes; a lone rung lands on its seeded axis (resolveGeometryBudgetLoneWrapAxis).
-          const loneHorizontal = owned === 1 && resolveGeometryBudgetLoneWrapAxis(level, seed) === 'horizontal';
-          const wantHorizontal = owned >= 2 || loneHorizontal;
-          const wantVertical = owned >= 2 || (owned === 1 && !loneHorizontal);
-          expect(required).toEqual({ horizontal: wantHorizontal, vertical: wantVertical });
-          expect(maze.wrapTopologyDiagnostics!.horizontal.required).toBe(wantHorizontal);
-          expect(maze.wrapTopologyDiagnostics!.vertical.required).toBe(wantVertical);
+          expect(required).toEqual({ horizontal: shape.horizontal > 0, vertical: shape.vertical > 0 });
           expect(maze.wrapTopologyDiagnostics!.horizontal.requiredSatisfied).toBe(true);
           expect(maze.wrapTopologyDiagnostics!.vertical.requiredSatisfied).toBe(true);
+          const paths = listBleedPaths(maze.grid);
+          expect(paths.filter((path) => path.axis === 'horizontal').length).toBeLessThanOrEqual(Math.max(shape.horizontal, 0));
+          expect(paths.filter((path) => path.axis === 'vertical').length).toBeLessThanOrEqual(Math.max(shape.vertical, 0));
         }
       }
     }
     expect(mazes).toBe(80);
-    // MAZER-GEN-021 puts a play maze's start and goal in opposite end bands of the board's long axis. A wrap rung
-    // joins those same two ends through the border, so a few more bases miss their landing window and fall back
-    // to plain: 6 of 80 here (the limit was 5 percent, 4 of 80). Still rare, still a safe fallback.
+    // A base that cannot land with its wraps falls back to plain (the last bases of the budget): measured 0 of 80
+    // in the wrap ladder PR; the limit keeps the old 10 percent.
     expect(fellBack / mazes).toBeLessThan(0.1);
   }, 120_000);
 
@@ -179,8 +176,14 @@ describe('wrap fade: generated mazes follow the roll, are priced for their wraps
           expect(planar).toBeGreaterThan(0);
           // MAZER-GEN-024: a gated wrap is closed until lit, so a gated maze records its saving net of the
           // detour to its gate (what the gate costs the player who knows the map).
-          const gate = maze.bleedGates?.[0];
-          const gateDetour = gate ? gate.ungatedSaving - gate.gatedSaving : 0;
+          // Wrap ladder: with several Switches the detour is the best gate-aware route (every Switch unlit) minus the
+          // all-open route, which for one Switch is exactly its ungated minus gated saving.
+          const gates = maze.bleedGates ?? [];
+          const gateDetour = gates.length === 0
+            ? 0
+            : gates.length === 1
+              ? gates[0]!.ungatedSaving - gates[0]!.gatedSaving
+              : resolveLegacyBleedGateRoute(maze)!.steps - measureBleedGateDistanceField(maze.grid, [maze.start])[(maze.goal.y * maze.width) + maze.goal.x]!;
           const ungated = Math.max(0, planar - torus);
           expect((maze.wrapStats?.saved ?? 0) + gateDetour).toBe(ungated);
           if ((maze.wrapStats?.saved ?? 0) > 0) { wrapped += 1; }
@@ -216,7 +219,7 @@ describe('wrap fade: generated mazes follow the roll, are priced for their wraps
     expect(raised).toBeGreaterThan(15);
   }, 120_000);
 
-  test('plain levels are untouched: no wrap stats below level 10 and from the fade end, and no wrap link shortens their route', () => {
+  test('plain levels are untouched: no wrap stats below level 10, and no wrap link shortens their route', () => {
     for (const board of LADDER_BOARDS) {
       for (const level of PLAIN_LEVELS) {
         for (let index = 0; index < 4; index += 1) {

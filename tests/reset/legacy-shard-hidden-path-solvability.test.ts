@@ -66,22 +66,26 @@ const curveV4Lock = (level: number): boolean => {
   return hashUnit(level) < 0.7 + (0.3 * (level - 10)) / 20;
 };
 
-// A gate level from the wrap fade start up to the felt ceiling keeps one wrap for its Switch (MAZER-GEN-031), so
-// in 100..282 "Switch placeable" is the gate roll alone. Above 282 there are no wraps at all.
+// A gate level from the wrap fade start keeps a wrap for its Switch (MAZER-GEN-031), so in 100..282 "Switch placeable"
+// is the gate roll alone. Wrap ladder (2026-12-09): the same holds past 282 (it used to stop there, no wraps at all).
 const isSwitchPlaceable = (level: number): boolean => isBleedGateLevel(level) && resolveGeometryBudgetGateWrapFloor(level, true) > 0;
 
 /*
  * Step 2: one fixed ladder seed per level (phone ladder board, 25x51), chosen at build as the first seed whose
  * board carries a Switch (offline search over seeds 1..120, 2026-11-27). One board per level keeps the folder
  * inside the serial CI budget; step 5 fails, naming the level, if a pinned board ever stops carrying a Switch.
+ * Re-pinned 2026-12-09 for the wrap ladder (every maze here now carries 2-4 wraps and the Switch cadence follows the
+ * real level, so 33 of the old boards came out without a Switch): the same search, first seed in 1..120 whose board
+ * carries a Switch and places its shards. The highest seed needed fell from 35 to 7. The wrap ladder review's
+ * adaptive step-down changed three more boards (262, 272, 282 lost their Switch): re-pinned with the same search.
  */
 const PINNED_SEEDS: Readonly<Record<number, number>> = {
-  106: 1, 108: 1, 110: 1, 115: 1, 129: 1, 132: 1, 135: 2, 140: 1, 142: 1, 144: 2, 146: 1, 147: 1, 151: 2, 153: 2,
-  160: 1, 164: 3, 166: 2, 167: 2, 168: 1, 173: 2, 179: 2, 180: 2, 181: 2, 182: 3, 183: 1, 186: 4, 187: 1, 190: 6,
-  192: 1, 195: 2, 197: 1, 199: 2, 200: 2, 207: 2, 210: 2, 212: 1, 214: 2, 215: 1, 216: 1, 217: 1, 223: 8, 224: 6,
-  225: 1, 227: 1, 229: 3, 230: 1, 232: 1, 234: 1, 235: 1, 239: 1, 240: 1, 241: 1, 242: 1, 243: 6, 246: 2, 249: 6,
-  250: 3, 251: 3, 252: 1, 253: 6, 255: 12, 256: 3, 261: 14, 262: 16, 263: 1, 264: 1, 265: 4, 266: 3, 267: 3, 269: 4,
-  270: 5, 271: 1, 272: 9, 273: 9, 274: 2, 276: 4, 277: 33, 278: 8, 279: 2, 280: 12, 282: 35
+  106: 1, 108: 1, 110: 1, 115: 1, 129: 1, 132: 1, 135: 1, 140: 1, 142: 1, 144: 1, 146: 1, 147: 2, 151: 1, 153: 1,
+  160: 1, 164: 1, 166: 1, 167: 1, 168: 1, 173: 1, 179: 2, 180: 3, 181: 1, 182: 1, 183: 1, 186: 2, 187: 1, 190: 1,
+  192: 1, 195: 3, 197: 2, 199: 1, 200: 2, 207: 2, 210: 1, 212: 1, 214: 2, 215: 4, 216: 1, 217: 1, 223: 4, 224: 1,
+  225: 4, 227: 2, 229: 2, 230: 1, 232: 1, 234: 1, 235: 2, 239: 2, 240: 2, 241: 3, 242: 1, 243: 6, 246: 4, 249: 2,
+  250: 1, 251: 1, 252: 1, 253: 1, 255: 7, 256: 2, 261: 6, 262: 4, 263: 1, 264: 3, 265: 2, 266: 1, 267: 3, 269: 3,
+  270: 1, 271: 3, 272: 7, 273: 1, 274: 2, 276: 5, 277: 1, 278: 3, 279: 2, 280: 3, 282: 4
 };
 
 const key = (point: LegacyPoint): string => `${point.x},${point.y}`;
@@ -147,8 +151,9 @@ describe('hidden-path solvability (first-time cards spec D8 / K3, slice 5)', () 
     }
     expect(recomputed).toEqual([...SWITCH_AND_LOCK_LEVELS]);
     expect([SWITCH_AND_LOCK_LEVELS.length, SWITCH_AND_LOCK_LEVELS[0], SWITCH_AND_LOCK_LEVELS.at(-1)]).toEqual([81, 106, 282]);
-    // From 283 no level can carry a Switch, so the clash ends there.
-    for (let level = 283; level <= GEOMETRY_BUDGET_SATURATION_LEVEL; level += 1) expect(isSwitchPlaceable(level), `L${level}`).toBe(false);
+    // Wrap ladder (2026-12-09): from 283 a gate level can carry Switches again (the felt ceiling grows per wrap), so
+    // the clash no longer ends at 282. The pinned sample stays 100..282 (it was chosen under the v2 roll).
+    for (let level = 283; level <= GEOMETRY_BUDGET_SATURATION_LEVEL; level += 1) expect(isSwitchPlaceable(level), `L${level}`).toBe(isBleedGateLevel(level));
     expect(Object.keys(PINNED_SEEDS).map(Number)).toEqual([...SWITCH_AND_LOCK_LEVELS]);
   });
 

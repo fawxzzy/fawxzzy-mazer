@@ -2,7 +2,6 @@
 // level really carries a gate, what the gate saves, and the dead-end figures of the gated mazes. Shared by
 // scripts/analysis/gate-survival-report.ts and tests/reset/legacy-gate-survival.test.ts.
 import { isBleedGateLevel } from '../../../src/legacy-runtime/legacyBleedGates';
-import { LAST_BUDGET_LEVEL } from '../../../src/legacy-runtime/legacyGeometryBudget';
 import type { LegacyMazeSnapshot } from '../../../src/legacy-runtime/legacyMaze';
 import { measureMazeQuality } from '../../../src/legacy-runtime/legacyMazeQualityMetrics';
 import { LADDER_BOARDS, generateLadderMaze, seedForIndex } from './progressionLadderSampling';
@@ -35,8 +34,8 @@ export const sweepGateSurvival = (
   seedCount: number,
   board: typeof LADDER_BOARDS[number] = LADDER_BOARDS[0]
 ): GateSurvivalAggregate => {
-  // The generator keys the cadence on the budget level, which stops at the felt saturation level (LAST_BUDGET_LEVEL).
-  const gateLevels = levels.filter((level) => isBleedGateLevel(Math.min(level, LAST_BUDGET_LEVEL)));
+  // The generator keys the cadence on the player's level (wrap ladder: it no longer stops at LAST_BUDGET_LEVEL).
+  const gateLevels = levels.filter((level) => isBleedGateLevel(level));
   let mazes = 0;
   let wrapped = 0;
   const savings: number[] = [];

@@ -221,14 +221,9 @@ const gatedShardMazes = (): ShardFixture[] => {
   for (const level of LEVELS) {
     let found = 0;
     for (let seed = 1; found < 3 && seed < 60; seed += 1) {
-      const maze = runLegacyMazeGenerationJob(createLadderJobInput(level, PHONE_ASPECT, seed, undefined, 'menu'));
-      if ((maze.bleedGates?.length ?? 0) === 0) {
-        continue;
-      }
-      const options: LegacyShardInstallOptions = { mode: 'menu', level, saturationLevel: GEOMETRY_BUDGET_SATURATION_LEVEL, specs: [] };
-      const run = createLegacyShardRun();
-      if (run.install(maze, options).status === 'placed' && run.count > 0) {
-        fixtures.push({ level, seed, maze, options, shards: [...run.describe().cells] });
+      const fixture = gatedShardFixture(level, seed);
+      if (fixture !== null) {
+        fixtures.push(fixture);
         found += 1;
       }
     }
@@ -237,6 +232,39 @@ const gatedShardMazes = (): ShardFixture[] => {
     throw new Error('no gated menu shard fixtures');
   }
   return fixtures;
+};
+
+// A menu maze with a Switch and placed shards, or null.
+const gatedShardFixture = (level: number, seed: number): ShardFixture | null => {
+  const maze = runLegacyMazeGenerationJob(createLadderJobInput(level, PHONE_ASPECT, seed, undefined, 'menu'));
+  if ((maze.bleedGates?.length ?? 0) === 0) {
+    return null;
+  }
+  const options: LegacyShardInstallOptions = { mode: 'menu', level, saturationLevel: GEOMETRY_BUDGET_SATURATION_LEVEL, specs: [] };
+  const run = createLegacyShardRun();
+  return run.install(maze, options).status === 'placed' && run.count > 0
+    ? { level, seed, maze, options, shards: [...run.describe().cells] }
+    : null;
+};
+
+// Shard mazes whose Switch does not pay. The shared fixtures above held exactly one before the wrap ladder (level 90
+// seed 3); the ladder's Switch placement (2026-12-09) re-rolled that maze into a payer, so the first three seeds of
+// every level now all pay (measured). Searched further instead of dropping the case: seeds up to 20 hold idle mazes
+// at 28, 36, 72 and 90 (measured 2026-12-09: 28 s5/s8, 36 s8/s10, 72 s8, 90 s7).
+const idleFixtures: ShardFixture[] = [];
+const idleShardMazes = (): ShardFixture[] => {
+  if (idleFixtures.length > 0) {
+    return idleFixtures;
+  }
+  for (const level of LEVELS) {
+    for (let seed = 1; idleFixtures.length < 3 && seed <= 20; seed += 1) {
+      const fixture = gatedShardFixture(level, seed);
+      if (fixture !== null && planLegacyMenuDemoRoute(fixture.maze, waypointsOf(fixture))?.gate == null) {
+        idleFixtures.push(fixture);
+      }
+    }
+  }
+  return idleFixtures;
 };
 
 const same = (a: LegacyPoint, b: LegacyPoint): boolean => a.x === b.x && a.y === b.y;
@@ -452,7 +480,7 @@ describe('the menu demo AI drives the planned Switch route', () => {
   }, 240000);
 
   test('a Switch that does not pay is left alone: every leg is walled, the gate wrap is never taken', () => {
-    const idle = gatedShardMazes().filter((candidate) => planLegacyMenuDemoRoute(candidate.maze, waypointsOf(candidate))?.gate == null);
+    const idle = idleShardMazes();
     expect(idle.length, 'fixtures where the Switch does not pay').toBeGreaterThan(0);
     for (const { maze, options, shards, level, seed } of idle) {
       const label = `level ${level} seed ${seed}`;
