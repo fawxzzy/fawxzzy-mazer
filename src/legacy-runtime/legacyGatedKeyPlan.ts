@@ -415,12 +415,14 @@ const pickSwitchTile = (
  *     start-to-cut walk stands in when the star itself needs a Switch, so there is no unlit walk).
  *   - Off every shortest start-to-star route with every wrap open and with nothing lit, so no player lights it by
  *     accident.
+ *   - It pays: the walk through it (unlit to the Switch, then lit to the star) is shorter than the unlit walk.
  *   - Then a dead end (the Switch is a destination), then the shortest walk through it, then farther from the mouths,
  *     then the lowest index.
- * When no off-route tile meets the distance: the off-route tile farthest from the mouths; when no tile is off route,
- * the farthest tile at all (the solver still checks the board).
+ * When no off-route tile meets the distance and pays: the same order over the rest (off route first, then paying,
+ * then farthest from the mouths); the solver still checks the board. On an uncut board with every tile allowed this
+ * picks the generator's own tile (pinned by a test on shipped boards).
  */
-const pickStartSideSwitchTile = (
+export const pickStartSideSwitchTile = (
   litGrid: Grid,
   nothingLit: Grid,
   borders: readonly GridPoint[],
@@ -447,15 +449,17 @@ const pickStartSideSwitchTile = (
   let best: { cell: number; rank: number[] } | null = null;
   for (const cell of allowed) {
     const reach = unlitFromStart[cell]!;
-    if (reach < 1) continue;
+    if (reach < 1 || cell === goalCell) continue;
     const distance = fromMouths[cell]! >= 0 ? fromMouths[cell]! : far;
-    const litRoute = litFromStart[cell]! >= 0 && litToGoal[cell]! >= 0 ? litFromStart[cell]! + litToGoal[cell]! : far;
-    const onLit = openSteps >= 0 && litRoute <= openSteps;
+    // As generated: walk to the Switch with nothing lit, then to the star with its wrap open.
+    const gatedRoute = litToGoal[cell]! >= 0 ? reach + litToGoal[cell]! : far;
+    const onLit = openSteps >= 0 && gatedRoute <= openSteps;
     const onUnlit = hiddenSteps >= 0 && unlitToGoal[cell]! >= 0 && reach + unlitToGoal[cell]! <= hiddenSteps;
     const off = onLit || onUnlit ? 1 : 0;
-    const meets = distance >= minDistance ? 0 : 1;
+    const pays = hiddenSteps < 0 || gatedRoute < hiddenSteps ? 0 : 1;
+    const meets = distance >= minDistance && pays === 0 ? 0 : 1;
     const dead = inBoardNeighbors(nothingLit, at(width, cell)).length === 1 ? 0 : 1;
-    const rank = meets === 0 ? [off, 0, dead, litRoute, -distance, cell] : [off, 1, 0, -distance, 0, cell];
+    const rank = meets === 0 ? [off, 0, dead, gatedRoute, -distance, cell] : [off, 1, pays, -distance, 0, cell];
     if (best === null || lexLess(rank, best.rank)) best = { cell, rank };
   }
   return best === null ? null : at(width, best.cell);

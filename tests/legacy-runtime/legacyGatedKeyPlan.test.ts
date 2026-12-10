@@ -4,11 +4,16 @@
 // gated for the multi-Switch chain (production boards carry at most one Switch today).
 import { describe, expect, test } from 'vitest';
 import { SHARD_SWEEP_VIEWPORTS, createShippedPlayJobInput, shardSweepSeed } from '../../scripts/analysis/lib/shardPlacementSweep';
-import { measureBleedGateDistanceField, resolveLegacyBleedGateHiddenGrid } from '../../src/legacy-runtime/legacyBleedGates';
-import { bleedGateKey, type LegacyBleedGate } from '../../src/legacy-runtime/legacyBleedGateState';
+import {
+  measureBleedGateDistanceField,
+  placeLegacyBleedGate,
+  resolveLegacyBleedGateHiddenGrid
+} from '../../src/legacy-runtime/legacyBleedGates';
+import { bleedGateKey, resolveLegacyBleedGateBorderCells, type LegacyBleedGate } from '../../src/legacy-runtime/legacyBleedGateState';
 import { HAZARD_MOVE_ORDER, createHazardGraph } from '../../src/mazer-core/hazards/graphContract';
 import {
   checkLegacyGatedKeyPlan,
+  pickStartSideSwitchTile,
   resolveCutVertexReach,
   resolveLegacyGatedKeyPlan,
   resolveLegacyGatedKeyReservedCells,
@@ -237,6 +242,33 @@ describe('gated-key plan on shipped Switch boards', () => {
     }
     expect(planned).toBeGreaterThanOrEqual(Math.ceil(switchBoards.length * 0.75));
   }, 120000);
+
+  test('the moved Switch follows the generation rule: on an uncut board with every tile allowed it picks the rule\'s own tile', () => {
+    // Review of #813 (P2): the start-side Switch tile is the generation rule (legacyBleedGates.ts), not a distance from
+    // the start. Same inputs as the rule (one wrap, nothing cut, no hint): the same tile. (A shipped Switch can differ:
+    // the tuner prices it on an earlier grid and keeps it by hint.)
+    let checked = 0;
+    const boards = [...switchBoards.map(({ maze }) => maze)];
+    for (let k = 0; k < 10; k += 1) boards.push(build(110, PHONE, k), build(140, DESKTOP, k));
+    for (const maze of boards) {
+      const gate = placeLegacyBleedGate({ width: maze.width, height: maze.height, grid: maze.grid, start: maze.start, goal: maze.goal })?.gate;
+      if (gate === undefined) continue;
+      const floor: number[] = [];
+      for (let y = 0; y < maze.height; y += 1) for (let x = 0; x < maze.width; x += 1) if (maze.grid[y]![x]) floor.push((y * maze.width) + x);
+      const tile = pickStartSideSwitchTile(
+        maze.grid,
+        resolveLegacyBleedGateHiddenGrid(maze.grid, [gate]),
+        resolveLegacyBleedGateBorderCells(gate, maze.width, maze.height),
+        maze.start,
+        maze.goal,
+        floor,
+        0
+      );
+      expect(tile, `seed ${maze.seed}`).toEqual({ x: gate.x, y: gate.y });
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThanOrEqual(6);
+  });
 
   test('regression (review of #813): over 100 shipped boards no key shares a cell with the start, star, a Switch, a wrap mouth or another key', () => {
     // The reviewer's examples first (keys used to land on the star there), then 25 seeds at each of four levels.
