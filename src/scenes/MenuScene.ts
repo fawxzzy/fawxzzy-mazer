@@ -11155,8 +11155,8 @@ export class MenuScene extends Phaser.Scene {
       coreAlphaScale: resolvePlayerCoreAlphaScale(
         this.maze.goal ? resolveEndpointRingBlend(point.x, point.y, this.maze.goal, reducedMotion) : 0
       ),
-      pingStartMs: this.playerLocatorState.activePingStartMs,
       pingTravelScale: resolvePlayerLocatorPingScale(this.maze.width, this.maze.height).travelScale,
+      pingStartMs: this.playerLocatorState.activePingStartMs,
       reducedMotion
     });
   }
