@@ -156,15 +156,17 @@ describe('drawKeyLooks paints the key silhouette, never a circle', () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(glyph.halfHeight * 2);
   });
 
-  test('collected keys get nothing; a later key glows dimmer than the next one', () => {
+  // Zac 2026-12-09 pick 1 (keyQueuedLook.ts): only the next key glows; a queued key waits in grey with no halo.
+  test('collected keys get nothing; only the next key glows, a queued key gets no halo', () => {
     expect(paint(set('glow', 'sonar'), { nowMs: 400, reducedMotion: false, collected: 1, count: 1 })).toEqual([]);
-    const both = paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2 });
     const steps = KEY_LOOK.glow.widthsCss.length;
-    const alphas = both.filter((c) => c.op === 'lineStyle').map((c) => c.args[2] as number);
-    expect(alphas).toHaveLength(steps * 2);
-    expect(alphas[steps]).toBeLessThan(alphas[0]!);
+    const centreX = (calls: Call[]): number[] => calls.filter((c) => c.op === 'strokePoints').map((c) => (c.args[0] as { x: number }[])[0]!.x);
+    const both = paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2 });
+    expect(both.filter((c) => c.op === 'lineStyle')).toHaveLength(steps);
     const afterFirst = paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 1, count: 2 });
     expect(afterFirst.filter((c) => c.op === 'strokePoints')).toHaveLength(steps);
+    // The halo moves to the new next key once the first is taken.
+    expect(Math.min(...centreX(afterFirst))).toBeGreaterThan(Math.max(...centreX(both)));
   });
 
   test('the sonar of the next key waits for its own beam (mazeIconReveal.ts): no ring over an empty cell', () => {
@@ -179,18 +181,16 @@ describe('drawKeyLooks paints the key silhouette, never a circle', () => {
     expect(shown.filter((c) => c.op === 'lineStyle').map((c) => c.args[2])).toEqual(paint(set('sonar'), live).filter((c) => c.op === 'lineStyle').map((c) => c.args[2]));
   });
 
-  test('each key glows only once its own beam has landed (mazeIconReveal.ts): a hidden key paints nothing', () => {
+  test('the next key glows only once its own beam has landed (mazeIconReveal.ts): a hidden key paints nothing', () => {
     const steps = KEY_LOOK.glow.widthsCss.length;
     const centreX = (calls: Call[]): number[] => calls.filter((c) => c.op === 'strokePoints').map((c) => (c.args[0] as { x: number }[])[0]!.x);
-    const onlyLater = paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2, iconAlpha: (x) => (x === 0 ? 0 : 1) });
-    expect(onlyLater.filter((c) => c.op === 'strokePoints')).toHaveLength(steps);
-    expect(new Set(centreX(onlyLater).map((x) => Math.round(x / 10))).size).toBe(1);
+    // Next key hidden, queued key visible: nothing glows (a queued key never has a halo).
+    expect(paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2, iconAlpha: (x) => (x === 0 ? 0 : 1) })).toEqual([]);
     const onlyNext = paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2, iconAlpha: (x) => (x === 1 ? 0 : 1) });
     expect(onlyNext.filter((c) => c.op === 'strokePoints')).toHaveLength(steps);
-    // Different keys were drawn in the two runs (the glow outline sits on its own key).
-    expect(Math.min(...centreX(onlyLater))).toBeGreaterThan(Math.max(...centreX(onlyNext)));
+    expect(new Set(centreX(onlyNext).map((x) => Math.round(x / 10))).size).toBe(1);
     expect(paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2, iconAlpha: () => 0 })).toEqual([]);
-    expect(paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2 }).filter((c) => c.op === 'strokePoints')).toHaveLength(steps * 2);
+    expect(paint(set('glow'), { nowMs: 0, reducedMotion: true, collected: 0, count: 2 }).filter((c) => c.op === 'strokePoints')).toHaveLength(steps);
   });
 
   test('the plain key (none) paints nothing extra', () => {

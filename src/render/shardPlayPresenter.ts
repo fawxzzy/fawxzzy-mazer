@@ -360,9 +360,10 @@ export class ShardPlayPresenter {
       if (p !== null) keepClear.push(p);
     }
     const hud = resolveShardHudFrame(input.header);
-    this.layer.drawHud(this.run, hud, input.nowMs, input.reducedMotion, input.hudVisible, keepClear);
+    this.layer.drawHud(this.run, hud, input.nowMs, input.reducedMotion, input.hudVisible, keepClear, input.toScreen);
     if (hud !== null) {
-      this.noticeTop = hud.top + hud.size + designTokens.spacingPx[1]!;
+      // Below the pill actually drawn: the two-row counter (more than 4 keys) is taller than the one-row slot.
+      this.noticeTop = Math.max(hud.top + hud.size, this.layer.hudBottom ?? 0) + designTokens.spacingPx[1]!;
     }
     // The coach mark first, so the card can keep clear of its pill too.
     this.drawCoach(input);
