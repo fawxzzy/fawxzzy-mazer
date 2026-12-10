@@ -693,16 +693,20 @@ const LADDER_SHORTFALL_RANK_CAP = 0.32;
 // shape cost up to 20 bases and ~2.5 s at level 400 on a phone, because the most Switches the cap allows rarely all
 // find a tile.
 const LADDER_SHAPE_SEARCH_BASES = 4;
-// Wrap ladder step-down: the last LADDER_STEP_DOWN_BASES wrapped bases before the plain fallback ask for one wrap
-// fewer (reduceWrapLadderShape), so a board that cannot land 3 wraps lands 2 instead of falling back to a plain maze.
-// It never asks for fewer than LADDER_STEP_DOWN_MIN_WRAPS: a two-wrap shape keeps both wraps on every wrapped base,
-// as before the ladder. Measured on the device table at level 100 (12 seeds per device): with no step-down a 390
-// phone fell back to plain on 14 of 40 seeds; stepping down from base 4 kept 3 wraps on 1 of 12 phone seeds (gate
-// levels often land the whole shape with its Switch only on bases 8-19), and stepping a two-wrap iPad or desktop
-// board down to one wrap dropped it to 1 wrap on 5-6 of 12 seeds where the whole shape had landed late.
-const LADDER_STEP_DOWN_BASES = 8;
-const LADDER_MAX_STEP_DOWNS = 1;
-const LADDER_STEP_DOWN_MIN_WRAPS = 2;
+// Wrap ladder step-down: once the LADDER_SHAPE_SEARCH_BASES shape bases are spent, every further block of
+// LADDER_STEP_DOWN_BASES wrapped bases asks for one wrap fewer (reduceWrapLadderShape) until the maze asks for the
+// one wrap per axis every maze from level 30 asked for before the ladder (a two-wrap shape on one long axis becomes
+// one wrap per axis too). It never asks for fewer than that. So a board that cannot land its shape searches most of
+// its wrapped bases with the shape the old ladder landed, and falls back to plain about as often as before (within 3 of 100 seeds). The
+// first version stepped down only on the last 8 wrapped bases: a 390 phone at level 100 then fell back to plain on
+// 10 of 100 seeds (main: 0; now 1); the before/after table is in the wrap ladder PR.
+const LADDER_STEP_DOWN_BASES = 4;
+// Wrap ladder late step-down: a board that landed every wrap of its shape in the shape search bases (only a Switch
+// short) keeps asking for the shape and steps down only on its last LADDER_LATE_STEP_DOWN_BASES wrapped bases. Measured
+// at levels 283-400 (wrap ladder PR review): stepping down early there spent most bases on smaller shapes that rarely
+// found their Switch either, and cost up to ~1.3 s at p90 on a phone; asking for the shape the board already carried
+// landed a Switch sooner.
+const LADDER_LATE_STEP_DOWN_BASES = 8;
 
 // Selection for geometry-budget profiles (progression levels 2..LAST_BUDGET_LEVEL).
 // There is no target-complexity search and no pressure/adaptive retry: those
@@ -801,33 +805,57 @@ const selectLegacyGeometryBudgetMaze = (
     }
     return sameRequired ? generationProfile : { ...generationProfile, requiredOppositeBorderConnections: required };
   };
-  // Wrap ladder: the shape a wrapped base asks for. Every wrapped base asks for the whole shape except the last
-  // blocks before the plain fallback: each of those asks for one wrap fewer (reduceWrapLadderShape, never below two),
-  // so a board that cannot land the whole shape degrades to fewer wraps before it falls back to plain. A forced
-  // wrapRungs option keeps its shape on every wrapped base.
+  // Wrap ladder: the shape a wrapped base asks for. The first LADDER_SHAPE_SEARCH_BASES bases ask for the whole shape.
+  // If none of them landed it, each later block of LADDER_STEP_DOWN_BASES asks for one wrap fewer
+  // (reduceWrapLadderShape) down to one wrap per axis, so a board that cannot carry the whole shape degrades to fewer
+  // wraps before it falls back to plain. If one of them did land every wrap (a Switch short, or off its window), the
+  // board can carry the shape: the search keeps asking for it and steps down only on the last
+  // LADDER_LATE_STEP_DOWN_BASES wrapped bases. A forced wrapRungs option keeps its shape on every wrapped base.
   const wrappedBaseCount = gateSearch ? GEOMETRY_BUDGET_BASE_CANDIDATES - GATE_PLAIN_FALLBACK_BASES : GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS;
-  const stepDowns = ladderGrid === null ? 0 : Math.max(0, Math.min(LADDER_MAX_STEP_DOWNS, wrapRungs - LADDER_STEP_DOWN_MIN_WRAPS));
-  const stepDownFrom = Math.max(LADDER_SHAPE_SEARCH_BASES, wrappedBaseCount - (stepDowns * LADDER_STEP_DOWN_BASES));
-  const shapeForBase = (index: number): WrapLadderShape => {
-    if (ladderGrid === null || index < stepDownFrom) { return wrapShape; }
-    const drops = Math.min(stepDowns, Math.floor((index - stepDownFrom) / LADDER_STEP_DOWN_BASES) + 1);
+  const stepDownShapes: WrapLadderShape[] = [wrapShape];
+  if (ladderGrid !== null) {
     let shape = wrapShape;
-    for (let drop = 0; drop < drops; drop += 1) {
+    while (countWrapLadderShape(shape) > 2) {
       shape = reduceWrapLadderShape(shape, ladderLevel, seed, ladderGrid.width, ladderGrid.height);
+      stepDownShapes.push(shape);
     }
-    return shape;
+    if (countWrapLadderShape(shape) === 2 && isWrapLadderDoubled(shape)) {
+      stepDownShapes.push({ horizontal: 1, vertical: 1 });
+    }
+  }
+  const stepDownStages = stepDownShapes.length - 1;
+  // Set once a shape search base lands in its window carrying every wrap of the shape (only a Switch short, if
+  // anything). Counting an off-window landing too was measured (wrap ladder PR review): it raised plain mazes at
+  // level 100 to 4 of 40 seeds on a 320 phone (main: 1 of 100), so only an in-window landing counts.
+  let shapeLanded = false;
+  const lateStepDownFrom = Math.max(LADDER_SHAPE_SEARCH_BASES, wrappedBaseCount - LADDER_LATE_STEP_DOWN_BASES);
+  const shapeForBase = (index: number): WrapLadderShape => {
+    if (stepDownStages === 0 || index < LADDER_SHAPE_SEARCH_BASES) { return wrapShape; }
+    const from = shapeLanded ? lateStepDownFrom : LADDER_SHAPE_SEARCH_BASES;
+    if (index < from) { return wrapShape; }
+    const block = shapeLanded ? Math.max(1, Math.floor(LADDER_LATE_STEP_DOWN_BASES / stepDownStages)) : LADDER_STEP_DOWN_BASES;
+    const stage = Math.floor((index - from) / block) + 1;
+    return stepDownShapes[Math.min(stage, stepDownStages)]!;
   };
-  // Wraps a tuned grid is short of the shape, plus Switches short of the cap (each guards one landed wrap).
-  const measureLadderShortfall = (grid: boolean[][], rungs: number, gates: number): number => {
-    if (rungs === 0) { return countWrapLadderShape(wrapShape) + (gateSearch ? switchCap : 0); }
+  // Only a play maze searches on for its whole shape. The menu demo (built on the main thread at boot, on a board too
+  // small for a doubled axis) takes its first clean landing, as every maze did before the ladder, and stops looking
+  // for a Switch once the shape search bases are spent (a landing without one is taken then). Measured at levels
+  // 283-400 (wrap ladder PR review): before the ladder those menu mazes were plain (the wrap fade) and cost 20-80 ms;
+  // the ladder's full Switch search cost them 240-300 ms at p90. A forced wrapRungs option never searches for a shape.
+  const shapeSearch = mode === 'play' && selectionOptions.wrapRungs === undefined;
+  const menuLadder = mode === 'menu' && selectionOptions.wrapRungs === undefined;
+  // Wraps a tuned grid is short of the shape, and Switches short of the cap (each guards one landed wrap).
+  const measureLadderShortfall = (grid: boolean[][], rungs: number, gates: number): { wraps: number; switches: number } => {
+    if (rungs === 0) { return { wraps: countWrapLadderShape(wrapShape), switches: gateSearch ? switchCap : 0 }; }
     let horizontal = 0;
     let vertical = 0;
     for (const path of listBleedPaths(grid)) {
       if (path.axis === 'horizontal') { horizontal += 1; } else { vertical += 1; }
     }
-    const missingWraps = Math.max(0, wrapShape.horizontal - horizontal) + Math.max(0, wrapShape.vertical - vertical);
-    const missingSwitches = gateSearch ? Math.max(0, Math.min(switchCap, horizontal + vertical) - gates) : 0;
-    return missingWraps + missingSwitches;
+    return {
+      wraps: Math.max(0, wrapShape.horizontal - horizontal) + Math.max(0, wrapShape.vertical - vertical),
+      switches: gateSearch ? Math.max(0, Math.min(switchCap, horizontal + vertical) - gates) : 0
+    };
   };
   let selectedMaze: Omit<LegacyMazeSnapshot, 'generation'> | null = null;
   let selectedProfile: LegacyMazeGenerationProfile = generationProfile;
@@ -913,9 +941,13 @@ const selectLegacyGeometryBudgetMaze = (
     // Wrap ladder: a landed base short of its shape (a wrap the bleed limits rejected, or a Switch that found no tile)
     // ranks a little behind one that carries the whole shape, so the search keeps going while wrapped bases remain,
     // and the best landing is kept: a short landing still outranks a gateless or off-window one.
-    const shortfall = tuned === null || selectionOptions.wrapRungs !== undefined
-      ? 0
+    const ladderShortfall = tuned === null || ladderGrid === null
+      ? null
       : measureLadderShortfall(tuned.grid, baseRungs, tuned.pricedBleedGates.length);
+    if (ladderShortfall !== null && index < LADDER_SHAPE_SEARCH_BASES && distance === 0 && !wrapLost && baseRungs === wrapRungs && ladderShortfall.wraps === 0) {
+      shapeLanded = true;
+    }
+    const shortfall = ladderShortfall === null || !shapeSearch ? 0 : ladderShortfall.wraps + ladderShortfall.switches;
     const shortfallRankPenalty = Math.min(LADDER_SHORTFALL_RANK_CAP, shortfall * LADDER_SHORTFALL_RANK_PENALTY);
     const rank = (tieBiased ? distance + 0.5 : distance) + (wrapLost ? WRAP_LOST_RANK_PENALTY : gateRankPenalty) + shortfallRankPenalty;
     if (selectedMaze === null || rank < selectedRank) {
@@ -926,7 +958,7 @@ const selectLegacyGeometryBudgetMaze = (
       selectedFringe = tuned === null ? [] : tuned.fringeTiles;
       selectedDistance = distance;
       selectedRank = rank;
-      selectedShortLanding = distance === 0 && !wrapLost && !gateMissed && !tieBiased;
+      selectedShortLanding = distance === 0 && !wrapLost && (!gateMissed || menuLadder) && !tieBiased;
     }
     if (distance === 0 && !wrapLost && !gateMissed && (baseRungs === 0 || shortfall === 0) && (!tieBiased || index >= GEOMETRY_BUDGET_TIE_RETRY_BASES - 1)) {
       break;

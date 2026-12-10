@@ -342,7 +342,8 @@ describe('progression ladder golden fingerprints (levels 1..300)', () => {
   //   npx vite-node scripts/analysis/progression-ladder-golden.ts --write
   // and explain the change in review: it reshuffles every player's mazes.
   // Last regenerated 2026-12-09 for the wrap ladder (Zac's pick 11B): on each board 227 of the 271 levels from 30 on
-  // changed (2 wraps from 30, 3 from 100, Switches by the real level); levels 1..29 are unchanged.
+  // changed (2 wraps from 30, 3 from 100, Switches by the real level); levels 1..29 are unchanged. Regenerated again
+  // the same day for the review's adaptive step-down: phone 88 and desktop 70 levels changed, all from 103 on.
   const golden = JSON.parse(readFileSync(new URL('../fixtures/progression-ladder-golden.v1.json', import.meta.url), 'utf8')) as {
     seed: number;
     levels: number;
