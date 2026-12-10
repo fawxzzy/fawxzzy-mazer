@@ -19,6 +19,7 @@ import {
   normalizeLegacyAuthoritativeProgressionState,
   normalizeLegacyProgressionOrdinal,
   normalizeLegacyProgressionState,
+  predictLegacyProgressionTrackAfterCycle,
   readLegacyProgressionState,
   resolveLegacyProgressionLevel,
   resolveLegacyProgressionExpectedCompletionMs,
@@ -183,6 +184,26 @@ describe('legacy progression', () => {
     const duplicate = recordLegacyProgressionCycle(storage, advanced, receipt, maze);
     expect(duplicate.tracks.player.completedCycles).toBe('9007199254740992');
     expect(duplicate.tracks.player.level).toBe('9007199254740993');
+  });
+
+  test('the predicted next track (wrap ladder early next-level build) matches what a play completion records', () => {
+    const maze = createProgressionTestMaze();
+    for (const [level, targetComplexity, completionTimeMs] of [
+      [99, 120, 4000], [150, LEGACY_PROGRESSION_MAX_COMPLEXITY, 60000], [299, 260, 9000], [400, LEGACY_PROGRESSION_MIN_COMPLEXITY, 120000]
+    ] as const) {
+      const state = createEmptyLegacyProgressionState();
+      state.tracks.player = { ...state.tracks.player, completedCycles: level - 1, level, targetComplexity, peakComplexity: targetComplexity };
+      const predicted = predictLegacyProgressionTrackAfterCycle(state.tracks.player);
+      const recorded = recordLegacyProgressionCycle(new MemoryStorage(), state, createMazeCycleTelemetryReceipt({
+        averageFrameMs: 16, completedAt: '2026-12-10T12:00:00.000Z', completionTimeMs, controlMode: 'stick', maze,
+        playerPath: maze.solutionPath, resetUsed: false, surface: 'play', backtracks: 0, wrongTurns: 0
+      }), maze).tracks.player;
+      // The generation profile reads only level and targetComplexity; both must match exactly.
+      for (const key of ['level', 'completedCycles', 'targetComplexity', 'colorTier', 'rank'] as const) {
+        expect(predicted[key]).toEqual(recorded[key]);
+      }
+      expect(resolveLegacyMazeGenerationProfileForProgression(predicted)).toEqual(resolveLegacyMazeGenerationProfileForProgression(recorded));
+    }
   });
 
   test('starts both tracks at a real level-one tutorial baseline', () => {
