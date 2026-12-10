@@ -352,7 +352,10 @@ describe('plan speedups agree with the slow way on shipped boards', () => {
     for (const maze of sample) {
       const { width, height, grid } = maze;
       const base = createHazardGraph({ width, height, grid });
-      for (let wall = 3; wall < width * height; wall += 97) {
+      // Stride 47 (was 97): at 97 the walkable cells sampled moved with generator tuning (19, 23, 25 across the wrap
+      // ladder heads of #814, 2026-12-10) and sat at the > 20 floor; 47 roughly doubles the sample so the floor stays a
+      // coverage check, not a coin flip.
+      for (let wall = 3; wall < width * height; wall += 47) {
         if (!grid[Math.floor(wall / width)]![wall % width]) continue;
         const view = withWallGraph(base, wall);
         const real = createHazardGraph({ width, height, grid: wallOn(grid, wall, width) });
@@ -421,6 +424,37 @@ describe('gated-key plan on multi-Switch boards (every wrap gated)', () => {
     }
     expect(multi).toBeGreaterThanOrEqual(2);
     expect(chained).toBeGreaterThanOrEqual(1);
+  }, 180000);
+});
+
+// The wrap ladder (#814) ships real multi-Switch boards (Switch cap 2 at L100, 3 at L200, 4 at L300): the plan must hold
+// on the generator's own gates too, not only on the every-wrap-gated boards above.
+describe('gated-key plan on real multi-Switch boards (wrap ladder)', () => {
+  const boards: { level: number; maze: LegacyMazeSnapshot }[] = [];
+  for (const [level, viewport] of [[300, PHONE], [300, DESKTOP]] as const) {
+    for (let k = 0, found = 0; k < 16 && found < 3; k += 1) {
+      const maze = build(level, viewport, k);
+      if ((maze.bleedGates?.length ?? 0) >= 2) {
+        boards.push({ level, maze });
+        found += 1;
+      }
+    }
+  }
+
+  test('each key behind its own Switch, every plan proved, at least two boards gate two or more keys', () => {
+    expect(boards.length).toBeGreaterThanOrEqual(3);
+    let planned = 0;
+    let multi = 0;
+    for (const { level, maze } of boards) {
+      const keyCount = resolveLegacyGatedKeyCount(level);
+      const plan = resolveLegacyGatedKeyPlan(maze, keyCount);
+      if (plan === null) continue;
+      planned += 1;
+      expectPlanHolds(maze, plan, keyCount);
+      if (plan.steps.length >= 2) multi += 1;
+    }
+    expect(planned).toBeGreaterThanOrEqual(Math.ceil(boards.length * 0.75));
+    expect(multi).toBeGreaterThanOrEqual(2);
   }, 180000);
 });
 
