@@ -3,34 +3,34 @@
   "generatedFrom": {
     "registry": "config/mazer-owner-work-registry.json",
     "ledger": "config/mazer-work-ledger.json",
-    "registryUpdatedAt": "2026-12-09T17:33:25.000Z",
+    "registryUpdatedAt": "2026-12-10T11:56:12.000Z",
     "boardSync": {
-      "at": "2026-12-09T17:33:25.000Z",
-      "appliedEventCount": 648,
-      "lastEventId": "4a601e2526a1"
+      "at": "2026-12-10T11:56:12.000Z",
+      "appliedEventCount": 662,
+      "lastEventId": "37da3b71d40c"
     }
   },
   "counters": {
     "total": 369,
-    "open": 147,
-    "completed": 198,
+    "open": 143,
+    "completed": 202,
     "deferred": 24,
     "buckets": {
       "needs-you": 32,
-      "in-review": 91,
+      "in-review": 88,
       "blocked": 8,
       "ready": 1,
       "in-progress": 1,
-      "unclassified": 14,
+      "unclassified": 13,
       "deferred": 24,
-      "completed": 198
+      "completed": 202
     },
     "needsYou": {
       "decisions": 5,
       "checks": 27
     },
     "completedByTier": {
-      "device": 7,
+      "device": 11,
       "headless": 102,
       "source-only": 35,
       "no-device-surface": 54,
@@ -754,6 +754,50 @@
   },
   "completed": {
     "device": [
+      {
+        "id": "MAZER-UI-113",
+        "title": "Leaderboard header centred with a rule either side and the counter above",
+        "status": "completed",
+        "priority": "medium",
+        "date": "2026-12-09",
+        "tier": "device",
+        "prs": "#806",
+        "deployedBuild": "5h6glhens",
+        "updatedAt": "2026-12-09T19:13:24.000Z"
+      },
+      {
+        "id": "MAZER-VIS-071",
+        "title": "Mode selector no longer jitters at rest",
+        "status": "completed",
+        "priority": "medium",
+        "date": "2026-12-09",
+        "tier": "device",
+        "prs": "#804",
+        "deployedBuild": "5h6glhens",
+        "updatedAt": "2026-12-09T19:13:18.000Z"
+      },
+      {
+        "id": "MAZER-UI-112",
+        "title": "Menu holds the game still: freeze everything behind an open dropdown",
+        "status": "completed",
+        "priority": "medium",
+        "date": "2026-12-09",
+        "tier": "device",
+        "prs": "#803",
+        "deployedBuild": "5h6glhens",
+        "updatedAt": "2026-12-09T19:13:12.000Z"
+      },
+      {
+        "id": "MAZER-UI-111",
+        "title": "Dropdown header: Guide and Sound icon buttons, Help under Settings, ghosted title",
+        "status": "completed",
+        "priority": "medium",
+        "date": "2026-12-09",
+        "tier": "device",
+        "prs": "#805",
+        "deployedBuild": "5h6glhens",
+        "updatedAt": "2026-12-09T19:13:06.000Z"
+      },
       {
         "id": "MAZER-FB-002",
         "title": "Help sheet redesign with a reference code and an automatic owner alert",
@@ -3083,7 +3127,7 @@
       "title": "Maze size limit and zoom progression by level",
       "status": "review",
       "priority": "high",
-      "prs": "#678",
+      "prs": "#678, #809",
       "note": ""
     },
     {
@@ -3219,7 +3263,7 @@
       "title": "Bleed gates: a Pulse ring tile that opens a wrap",
       "status": "review",
       "priority": "medium",
-      "prs": "#648, #794",
+      "prs": "#648, #794, #812",
       "note": ""
     },
     {
@@ -3267,7 +3311,7 @@
       "title": "Key look: counter under Menu, Skeleton key icon, centred fit, level-start card",
       "status": "review",
       "priority": "medium",
-      "prs": "#756, #758, #759, #765",
+      "prs": "#756, #758, #759, #765, #811",
       "note": ""
     },
     {
@@ -3439,30 +3483,6 @@
       "note": ""
     },
     {
-      "id": "MAZER-UI-111",
-      "title": "Dropdown header: Guide and Sound icon buttons, Help under Settings, ghosted title",
-      "status": "review",
-      "priority": "medium",
-      "prs": "#805",
-      "note": ""
-    },
-    {
-      "id": "MAZER-UI-112",
-      "title": "Menu holds the game still: freeze everything behind an open dropdown",
-      "status": "review",
-      "priority": "medium",
-      "prs": "#803",
-      "note": ""
-    },
-    {
-      "id": "MAZER-UI-113",
-      "title": "Leaderboard header centred with a rule either side and the counter above",
-      "status": "review",
-      "priority": "medium",
-      "prs": "#806",
-      "note": ""
-    },
-    {
       "id": "MAZER-VIS-030",
       "title": "Edge diamonds fill on beam contact, drain on release: merged and live, phone check pending",
       "status": "review",
@@ -3527,14 +3547,6 @@
       "note": ""
     },
     {
-      "id": "MAZER-VIS-071",
-      "title": "Mode selector no longer jitters at rest",
-      "status": "review",
-      "priority": "medium",
-      "prs": "#804",
-      "note": ""
-    },
-    {
       "id": "MAZER-ACCT-029",
       "title": "Taken username named on the account site: merged, not live; Fitness patch proposed as text",
       "status": "review",
@@ -3575,6 +3587,14 @@
       "note": ""
     },
     {
+      "id": "MAZER-GEN-032",
+      "title": "Make plateau gates meaningful from level 283",
+      "status": "review",
+      "priority": "low",
+      "prs": "#814",
+      "note": ""
+    },
+    {
       "id": "MAZER-GEN-033",
       "title": "Widen gate placement below level 100",
       "status": "review",
@@ -3587,7 +3607,7 @@
       "title": "Shards core for hazard levels",
       "status": "review",
       "priority": "low",
-      "prs": "#628, #733, #735",
+      "prs": "#628, #733, #735, #813",
       "note": ""
     },
     {
@@ -4023,13 +4043,6 @@
     {
       "id": "MAZER-FB-004",
       "title": "Retire the first Help save call and harden the Help alert pipeline",
-      "status": "planning",
-      "priority": "low",
-      "lane": null
-    },
-    {
-      "id": "MAZER-GEN-032",
-      "title": "Make plateau gates meaningful from level 283",
       "status": "planning",
       "priority": "low",
       "lane": null
@@ -5384,7 +5397,7 @@
       "sub": null
     },
     "MAZER-GEN-032": {
-      "bucket": "unclassified",
+      "bucket": "in-review",
       "sub": null
     },
     "MAZER-GEN-033": {
@@ -5532,20 +5545,20 @@
       "sub": null
     },
     "MAZER-UI-111": {
-      "bucket": "in-review",
-      "sub": null
+      "bucket": "completed",
+      "sub": "device"
     },
     "MAZER-UI-112": {
-      "bucket": "in-review",
-      "sub": null
+      "bucket": "completed",
+      "sub": "device"
     },
     "MAZER-VIS-071": {
-      "bucket": "in-review",
-      "sub": null
+      "bucket": "completed",
+      "sub": "device"
     },
     "MAZER-UI-113": {
-      "bucket": "in-review",
-      "sub": null
+      "bucket": "completed",
+      "sub": "device"
     }
   }
 }

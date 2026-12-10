@@ -1,20 +1,20 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_mazer_owner_registry_416011530a79",
+  "export_id": "pbe_mazer_owner_registry_0f6e30d41988",
   "project_id": "mazer",
   "board_id": "discordos:project-feedback:mazer",
   "owner": "mazer",
   "adapter_id": "mazer-owner-registry-v1",
-  "source_revision": "sha256:416011530a79f9df7dada07d2194f845ae1bf65f11389d2655007e5a20105f45",
-  "generated_at": "2026-12-09T17:33:25.000Z",
+  "source_revision": "sha256:0f6e30d41988847497265104a0bdaf144d44a7c038097e637f997fc6830bee4e",
+  "generated_at": "2026-12-10T11:56:12.000Z",
   "sources": [
     {
       "source_id": "mazer-owner-work-registry",
       "kind": "manual-registry",
       "repository": "mazer",
       "path": "repos/mazer/config/mazer-owner-work-registry.json",
-      "revision": "sha256:50801fea0d99d78cc5e75550cd006cf57345e9ba2afbeae962caf5b49c176334",
-      "observed_at": "2026-12-09T17:33:25.000Z"
+      "revision": "sha256:9d4ae9c94da8e9d3e8392645d28c019eca510742277c9e72d68f107023a42a2f",
+      "observed_at": "2026-12-10T11:56:12.000Z"
     },
     {
       "source_id": "mazer-current-truth",
@@ -22,7 +22,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/current-truth.md",
       "revision": "sha256:0711eac40bfefe3b09ad1ca24a6d7087edb11c3ba3ee305077327ea4d9cb0fbc",
-      "observed_at": "2026-12-09T17:33:25.000Z"
+      "observed_at": "2026-12-10T11:56:12.000Z"
     },
     {
       "source_id": "mazer-roadmap",
@@ -30,7 +30,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/roadmap.md",
       "revision": "sha256:f4e71d182b1d248952c728397cb2a8cfddd0e566d18979bb4c0bee72302dce6d",
-      "observed_at": "2026-12-09T17:33:25.000Z"
+      "observed_at": "2026-12-10T11:56:12.000Z"
     },
     {
       "source_id": "mazer-mobile-plan",
@@ -38,7 +38,7 @@
       "repository": "mazer",
       "path": "repos/mazer/docs/mobile-plan.md",
       "revision": "sha256:9d7c3cf366a2ee073deefdc8b9c4feb165e77c738eb4bb696ce6553620922b33",
-      "observed_at": "2026-12-09T17:33:25.000Z"
+      "observed_at": "2026-12-10T11:56:12.000Z"
     },
     {
       "source_id": "mazer-owner-export-adapter",
@@ -46,7 +46,7 @@
       "repository": "mazer",
       "path": "repos/mazer/scripts/export-project-board-owner.mjs",
       "revision": "sha256:429987f569c280a38c5fb0b638d09d505dfdeca440feadcfb27fe921f8c9324e",
-      "observed_at": "2026-12-09T17:33:25.000Z"
+      "observed_at": "2026-12-10T11:56:12.000Z"
     }
   ],
   "cards": [
@@ -5852,14 +5852,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Bleed gates: a Pulse ring tile that opens a wrap",
-        "description": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "description": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Switch visuals merged: asleep halo + guide line, player-colour beams, ring-less edge coach pill, idle ping scaled by board size. Headless only; not deployed. PR #812 merged (430bfd99). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Switch visuals and find-me ping live, headless only, phone check pending PR #812 merged (430bfd99). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-09T02:21:11.000Z",
+        "updated_at": "2026-12-10T11:56:04.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-023",
         "extensions": {
           "owner_status": "review",
@@ -5870,11 +5870,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-023",
         "source_status": "current",
-        "source_updated_at": "2026-12-09T02:21:11.000Z"
+        "source_updated_at": "2026-12-10T11:56:04.000Z"
       },
       "content": {
-        "summary": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
-        "objective": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone.",
+        "summary": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Switch visuals merged: asleep halo + guide line, player-colour beams, ring-less edge coach pill, idle ping scaled by board size. Headless only; not deployed. PR #812 merged (430bfd99). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Switch visuals and find-me ping live, headless only, phone check pending PR #812 merged (430bfd99). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Owner picked Gate D (Pulse ring) and asked for gate tiles to be placed far from the path they open, so it feels like a puzzle. The chance rises from 0.3 to 0.7 by level 100 with one gate per maze. The menu demo walks to the gate first. Board update 2026-12-09: The Switch tile no longer shows a dashed ring; arrows, colour and pulse stay; live, phone check pending PR #794 merged (16542733). Deployed: production build 2cmqzkq9f. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Switch visuals merged: asleep halo + guide line, player-colour beams, ring-less edge coach pill, idle ping scaled by board size. Headless only; not deployed. PR #812 merged (430bfd99). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Switch visuals and find-me ping live, headless only, phone check pending PR #812 merged (430bfd99). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "A gated wrap stays closed until the player walks over its ring, then draws in at both board edges, and resets every attempt.",
           "The ring sits at least 8 steps or 15 percent of the route from its wrap and is never adjacent.",
@@ -6049,26 +6049,26 @@
     {
       "idempotency_key": "pbk_mazer_mazer-gen-032_v1",
       "record_kind": "project-work",
-      "record_status": "candidate",
+      "record_status": "active",
       "record": {
         "contract_version": "atlas.card-record.v2",
         "card_id": "MAZER-GEN-032",
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Make plateau gates meaningful from level 283",
-        "description": "From level 283 the felt ceiling leaves a bleed gate about one step of saving, so those levels stay plain. Making gates matter there means unpricing the gate saving or raising the felt ceiling, which is an owner decision. Recommended: revisit with the next felt-ceiling change.",
+        "description": "From level 283 the felt ceiling leaves a bleed gate about one step of saving, so those levels stay plain. Making gates matter there means unpricing the gate saving or raising the felt ceiling, which is an owner decision. Recommended: revisit with the next felt-ceiling change. Board update 2026-12-10: Wrap ladder merged to main, tree equals the reviewed head, not deployed yet, headless only PR #814 merged (7fba794f). Merged, not deployed. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Wrap ladder live: 1 to 4 wraps with the Switch cap, headless only, phone check pending PR #814 merged (7fba794f). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
-        "lifecycle": "planning",
+        "lifecycle": "review",
         "priority": "low",
         "owner": "mazer",
         "dependencies": [
           "MAZER-GEN-031"
         ],
         "board_version": 1,
-        "updated_at": "2026-11-24T06:07:44.000Z",
+        "updated_at": "2026-12-10T11:56:00.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-032",
         "extensions": {
-          "owner_status": "planning",
+          "owner_status": "review",
           "public_safe": true
         }
       },
@@ -6076,11 +6076,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-GEN-032",
         "source_status": "current",
-        "source_updated_at": "2026-11-24T06:07:44.000Z"
+        "source_updated_at": "2026-12-10T11:56:00.000Z"
       },
       "content": {
-        "summary": "From level 283 the felt ceiling leaves a bleed gate about one step of saving, so those levels stay plain. Making gates matter there means unpricing the gate saving or raising the felt ceiling, which is an owner decision. Recommended: revisit with the next felt-ceiling change.",
-        "objective": "From level 283 the felt ceiling leaves a bleed gate about one step of saving, so those levels stay plain. Making gates matter there means unpricing the gate saving or raising the felt ceiling, which is an owner decision. Recommended: revisit with the next felt-ceiling change.",
+        "summary": "From level 283 the felt ceiling leaves a bleed gate about one step of saving, so those levels stay plain. Making gates matter there means unpricing the gate saving or raising the felt ceiling, which is an owner decision. Recommended: revisit with the next felt-ceiling change. Board update 2026-12-10: Wrap ladder merged to main, tree equals the reviewed head, not deployed yet, headless only PR #814 merged (7fba794f). Merged, not deployed. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Wrap ladder live: 1 to 4 wraps with the Switch cap, headless only, phone check pending PR #814 merged (7fba794f). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
+        "objective": "From level 283 the felt ceiling leaves a bleed gate about one step of saving, so those levels stay plain. Making gates matter there means unpricing the gate saving or raising the felt ceiling, which is an owner decision. Recommended: revisit with the next felt-ceiling change. Board update 2026-12-10: Wrap ladder merged to main, tree equals the reviewed head, not deployed yet, headless only PR #814 merged (7fba794f). Merged, not deployed. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Wrap ladder live: 1 to 4 wraps with the Switch cap, headless only, phone check pending PR #814 merged (7fba794f). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Owner decides whether plateau levels carry gates",
           "If yes, a gate saves a felt amount and the 905 reverse floor still holds",
@@ -7247,14 +7247,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Shards core for hazard levels",
-        "description": "Pure solver, locked-star and tail-route target module for the Shards hazard, unwired and behind the hazard lab flag. Board update 2026-11-27: Shards core now live behind ?lab=hazards via PR 733; flag stays off by default PR #733 merged (70618acd). Deployed: production build mq816qc0q. Checked only in headless Chromium, not on a real phone. Board update 2026-11-27: PR 735 merged: shards place on every level L60-L1000 (was 983 of 3764 failed), headless only, not device-checked, not yet deployed PR #735 merged (75e31235). Checked only in headless Chromium, not on a real phone.",
+        "description": "Pure solver, locked-star and tail-route target module for the Shards hazard, unwired and behind the hazard lab flag. Board update 2026-11-27: PR 735 merged: shards place on every level L60-L1000 (was 983 of 3764 failed), headless only, not device-checked, not yet deployed PR #735 merged (75e31235). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Keys engine merged to main with the wrap ladder, tree equals reviewed head, independent review PASS, not deployed yet, headless only PR #813 merged (9654da71). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Keys engine live: keys from L30, gated behind Switches, headless only, phone check pending PR #813 merged (9654da71). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "low",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-11-27T08:31:33.000Z",
+        "updated_at": "2026-12-10T11:55:56.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-009",
         "extensions": {
           "owner_status": "review",
@@ -7265,11 +7265,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-009",
         "source_status": "current",
-        "source_updated_at": "2026-11-27T08:31:33.000Z"
+        "source_updated_at": "2026-12-10T11:55:56.000Z"
       },
       "content": {
-        "summary": "Pure solver, locked-star and tail-route target module for the Shards hazard, unwired and behind the hazard lab flag. Board update 2026-11-27: Shards core now live behind ?lab=hazards via PR 733; flag stays off by default PR #733 merged (70618acd). Deployed: production build mq816qc0q. Checked only in headless Chromium, not on a real phone. Board update 2026-11-27: PR 735 merged: shards place on every level L60-L1000 (was 983 of 3764 failed), headless only, not device-checked, not yet deployed PR #735 merged (75e31235). Checked only in headless Chromium, not on a real phone.",
-        "objective": "Pure solver, locked-star and tail-route target module for the Shards hazard, unwired and behind the hazard lab flag. Board update 2026-11-27: Shards core now live behind ?lab=hazards via PR 733; flag stays off by default PR #733 merged (70618acd). Deployed: production build mq816qc0q. Checked only in headless Chromium, not on a real phone. Board update 2026-11-27: PR 735 merged: shards place on every level L60-L1000 (was 983 of 3764 failed), headless only, not device-checked, not yet deployed PR #735 merged (75e31235). Checked only in headless Chromium, not on a real phone.",
+        "summary": "Pure solver, locked-star and tail-route target module for the Shards hazard, unwired and behind the hazard lab flag. Board update 2026-11-27: PR 735 merged: shards place on every level L60-L1000 (was 983 of 3764 failed), headless only, not device-checked, not yet deployed PR #735 merged (75e31235). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Keys engine merged to main with the wrap ladder, tree equals reviewed head, independent review PASS, not deployed yet, headless only PR #813 merged (9654da71). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Keys engine live: keys from L30, gated behind Switches, headless only, phone check pending PR #813 merged (9654da71). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Pure solver, locked-star and tail-route target module for the Shards hazard, unwired and behind the hazard lab flag. Board update 2026-11-27: PR 735 merged: shards place on every level L60-L1000 (was 983 of 3764 failed), headless only, not device-checked, not yet deployed PR #735 merged (75e31235). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Keys engine merged to main with the wrap ladder, tree equals reviewed head, independent review PASS, not deployed yet, headless only PR #813 merged (9654da71). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Keys engine live: keys from L30, gated behind Switches, headless only, phone check pending PR #813 merged (9654da71). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Shard solver proves every generated level solvable",
           "Locked star and tail route target are deterministic",
@@ -7553,14 +7553,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Key look: counter under Menu, Skeleton key icon, centred fit, level-start card",
-        "description": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone.",
+        "description": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Key display merged (PR 811): grey queued keys, two-row counter, curved fly, 25 percent taken keys; headless only, not deployed, not device checked PR #811 merged (d6fd9975). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Key display live: grey queued keys, curved key fly, two-row counter, headless only, phone check pending PR #811 merged (d6fd9975). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-04T00:52:56.000Z",
+        "updated_at": "2026-12-10T11:56:08.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-015",
         "extensions": {
           "owner_status": "review",
@@ -7571,11 +7571,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-HAZ-015",
         "source_status": "current",
-        "source_updated_at": "2026-12-04T00:52:56.000Z"
+        "source_updated_at": "2026-12-10T11:56:08.000Z"
       },
       "content": {
-        "summary": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone.",
-        "objective": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-02: Merged (PR 758) and live: key and Open GOAL cards no longer flicker on entry (neon flicker keyframes removed, entry is a smooth fade) and a card dims to 20 percent while the player marker is under it; headless only. PR #758 merged (f426b4a9). Deployed: production build rjblp6vpb. Checked only in headless Chromium, not on a real phone. Board update 2026-12-03: Key-shaped glow and sonar outline make the board key easy to spot: merged and live, headless only PR #759 merged (62399dde). Deployed: production build b1an13mzu. Checked only in headless Chromium, not on a real phone. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone.",
+        "summary": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Key display merged (PR 811): grey queued keys, two-row counter, curved fly, 25 percent taken keys; headless only, not deployed, not device checked PR #811 merged (d6fd9975). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Key display live: grey queued keys, curved key fly, two-row counter, headless only, phone check pending PR #811 merged (d6fd9975). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
+        "objective": "Shards are keys in player-facing text. The counter hangs under the Menu button with taken/count and a solid outline, the key is the Skeleton icon (classic key) sized to sit inside the tile floor, the Key card shows at level start, and the first-time card host is armed at scene create. Board update 2026-12-04: Board key now defaults to strength C: bright rim and one key-shaped ping out to 6x (A, B, D stay on ?keyPower=). Zac said weak glow and no visible ping. Live standalone capture shows the ping and rim on L28. Headless only, phone check pending. PR #765 merged (a167fc52). Deployed: production build fvohx51f9. Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Key display merged (PR 811): grey queued keys, two-row counter, curved fly, 25 percent taken keys; headless only, not deployed, not device checked PR #811 merged (d6fd9975). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Key display live: grey queued keys, curved key fly, two-row counter, headless only, phone check pending PR #811 merged (d6fd9975). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "The counter sits under the Menu button, shows taken over count, and uses a solid outline",
           "The key is centred in its tile and never touches a wall edge at any tile size",
@@ -14951,14 +14951,14 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Maze size limit and zoom progression by level",
-        "description": "The whole maze always fits the screen, so a bigger maze means a smaller zoom. Pick the largest size and zoom-out limit from fully generated mazes on the live app, then make early levels zoomed in and later levels bigger and more zoomed out. Finish with snapshots of levels 1 to 200 every ten levels. Board update 2026-11-20: Owner set the cap at scale 88 reached by about level 200 or later; the size curve build and the every-ten-levels snapshots of levels 1 to 200 are part of this card No device surface. Board update 2026-11-20: Size rule 2: board starts zoomed in and grows to scale 88 by level 250; merged and deployed; level 88 versus scale 88 still unconfirmed; headless only PR #678 merged (cc7a2de5). Deployed: production build main-ByXQJ5rO. Checked only in headless Chromium, not on a real phone.",
+        "description": "The whole maze always fits the screen, so a bigger maze means a smaller zoom. Pick the largest size and zoom-out limit from fully generated mazes on the live app, then make early levels zoomed in and later levels bigger and more zoomed out. Finish with snapshots of levels 1 to 200 every ten levels. Board update 2026-11-20: Size rule 2: board starts zoomed in and grows to scale 88 by level 250; merged and deployed; level 88 versus scale 88 still unconfirmed; headless only PR #678 merged (cc7a2de5). Deployed: production build main-ByXQJ5rO. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Board size rule 3 merged (PR 809, early levels pinned to rule 2, cap level 600 max scale 112), headless only, not deployed, not device checked PR #809 merged (e3ce554f). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Board size rule 3 live: later levels smaller and readable, headless only, phone check pending PR #809 merged (e3ce554f). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "card_type": "feature",
         "lifecycle": "review",
         "priority": "high",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-11-20T08:08:43.000Z",
+        "updated_at": "2026-12-10T11:56:12.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-098",
         "extensions": {
           "owner_status": "review",
@@ -14969,11 +14969,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-098",
         "source_status": "current",
-        "source_updated_at": "2026-11-20T08:08:43.000Z"
+        "source_updated_at": "2026-12-10T11:56:12.000Z"
       },
       "content": {
-        "summary": "The whole maze always fits the screen, so a bigger maze means a smaller zoom. Pick the largest size and zoom-out limit from fully generated mazes on the live app, then make early levels zoomed in and later levels bigger and more zoomed out. Finish with snapshots of levels 1 to 200 every ten levels. Board update 2026-11-20: Owner set the cap at scale 88 reached by about level 200 or later; the size curve build and the every-ten-levels snapshots of levels 1 to 200 are part of this card No device surface. Board update 2026-11-20: Size rule 2: board starts zoomed in and grows to scale 88 by level 250; merged and deployed; level 88 versus scale 88 still unconfirmed; headless only PR #678 merged (cc7a2de5). Deployed: production build main-ByXQJ5rO. Checked only in headless Chromium, not on a real phone.",
-        "objective": "The whole maze always fits the screen, so a bigger maze means a smaller zoom. Pick the largest size and zoom-out limit from fully generated mazes on the live app, then make early levels zoomed in and later levels bigger and more zoomed out. Finish with snapshots of levels 1 to 200 every ten levels. Board update 2026-11-20: Owner set the cap at scale 88 reached by about level 200 or later; the size curve build and the every-ten-levels snapshots of levels 1 to 200 are part of this card No device surface. Board update 2026-11-20: Size rule 2: board starts zoomed in and grows to scale 88 by level 250; merged and deployed; level 88 versus scale 88 still unconfirmed; headless only PR #678 merged (cc7a2de5). Deployed: production build main-ByXQJ5rO. Checked only in headless Chromium, not on a real phone.",
+        "summary": "The whole maze always fits the screen, so a bigger maze means a smaller zoom. Pick the largest size and zoom-out limit from fully generated mazes on the live app, then make early levels zoomed in and later levels bigger and more zoomed out. Finish with snapshots of levels 1 to 200 every ten levels. Board update 2026-11-20: Size rule 2: board starts zoomed in and grows to scale 88 by level 250; merged and deployed; level 88 versus scale 88 still unconfirmed; headless only PR #678 merged (cc7a2de5). Deployed: production build main-ByXQJ5rO. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Board size rule 3 merged (PR 809, early levels pinned to rule 2, cap level 600 max scale 112), headless only, not deployed, not device checked PR #809 merged (e3ce554f). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Board size rule 3 live: later levels smaller and readable, headless only, phone check pending PR #809 merged (e3ce554f). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
+        "objective": "The whole maze always fits the screen, so a bigger maze means a smaller zoom. Pick the largest size and zoom-out limit from fully generated mazes on the live app, then make early levels zoomed in and later levels bigger and more zoomed out. Finish with snapshots of levels 1 to 200 every ten levels. Board update 2026-11-20: Size rule 2: board starts zoomed in and grows to scale 88 by level 250; merged and deployed; level 88 versus scale 88 still unconfirmed; headless only PR #678 merged (cc7a2de5). Deployed: production build main-ByXQJ5rO. Checked only in headless Chromium, not on a real phone. Board update 2026-12-09: Board size rule 3 merged (PR 809, early levels pinned to rule 2, cap level 600 max scale 112), headless only, not deployed, not device checked PR #809 merged (e3ce554f). Checked only in headless Chromium, not on a real phone. Board update 2026-12-10: Board size rule 3 live: later levels smaller and readable, headless only, phone check pending PR #809 merged (e3ce554f). Deployed: production build eh0nwipaz. Checked only in headless Chromium, not on a real phone.",
         "acceptance_criteria": [
           "Live-app page shows fully generated full-screen mazes at several sizes with tile pixel size, readability and cost numbers",
           "The owner picks the size and zoom-out limit and the level curve before the game is wired to it",
@@ -15614,17 +15614,17 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Dropdown header: Guide and Sound icon buttons, Help under Settings, ghosted title",
-        "description": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X.",
+        "description": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
         "card_type": "feature",
-        "lifecycle": "review",
+        "lifecycle": "completed",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-09T17:33:25.000Z",
+        "updated_at": "2026-12-09T19:13:06.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-111",
         "extensions": {
-          "owner_status": "review",
+          "owner_status": "completed",
           "public_safe": true
         }
       },
@@ -15632,11 +15632,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-111",
         "source_status": "current",
-        "source_updated_at": "2026-12-09T17:33:25.000Z"
+        "source_updated_at": "2026-12-09T19:13:06.000Z"
       },
       "content": {
-        "summary": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X.",
-        "objective": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X.",
+        "summary": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
+        "objective": "The main-menu and pause dropdowns get Guide and Sound as icon buttons in the header (Sound tinted by its state), Help moves under Settings with a hairline above Settings, the main-menu title is a ghosted wordmark with Tap to Play, and the in-game bar keeps only the X. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
         "acceptance_criteria": [
           "The dropdown header shows Guide and Sound icon buttons and the Sound icon tint follows the Sound setting.",
           "Help sits under Settings with a hairline above Settings; the in-game bar shows only the X.",
@@ -15665,17 +15665,17 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Menu holds the game still: freeze everything behind an open dropdown",
-        "description": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix).",
+        "description": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix). Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
         "card_type": "feature",
-        "lifecycle": "review",
+        "lifecycle": "completed",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-09T17:33:25.000Z",
+        "updated_at": "2026-12-09T19:13:12.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-112",
         "extensions": {
-          "owner_status": "review",
+          "owner_status": "completed",
           "public_safe": true
         }
       },
@@ -15683,11 +15683,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-112",
         "source_status": "current",
-        "source_updated_at": "2026-12-09T17:33:25.000Z"
+        "source_updated_at": "2026-12-09T19:13:12.000Z"
       },
       "content": {
-        "summary": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix).",
-        "objective": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix).",
+        "summary": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix). Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
+        "objective": "While a dropdown menu (main or pause) is open the scene freezes: animations, background timers, the star field and the run timer hold, the dropdown keeps its own slide and fade, and closing resumes without a jump. The toggle first frame shares the scene frame clock after the freeze (reviewer fix). Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
         "acceptance_criteria": [
           "While a dropdown is open, world animations, timers and the star field hold still and the run timer does not advance.",
           "Closing the dropdown resumes the game from the held moment with no jump.",
@@ -15716,17 +15716,17 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Leaderboard header centred with a rule either side and the counter above",
-        "description": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109.",
+        "description": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
         "card_type": "bug",
-        "lifecycle": "review",
+        "lifecycle": "completed",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-09T17:33:25.000Z",
+        "updated_at": "2026-12-09T19:13:24.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-113",
         "extensions": {
-          "owner_status": "review",
+          "owner_status": "completed",
           "public_safe": true
         }
       },
@@ -15734,11 +15734,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-UI-113",
         "source_status": "current",
-        "source_updated_at": "2026-12-09T17:33:25.000Z"
+        "source_updated_at": "2026-12-09T19:13:24.000Z"
       },
       "content": {
-        "summary": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109.",
-        "objective": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109.",
+        "summary": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
+        "objective": "Corrects the leaderboard header after the owner phone check of the first version: the ENDLESS title and the Highest level reached caption are centred, ENDLESS has an equal rule on each side, and the online counter sits centred above them. Follow-up to MAZER-UI-109. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
         "acceptance_criteria": [
           "Title and caption are centred on the card with an equal rule on each side of the title.",
           "The online counter sits centred above the title row; loading, empty, error and signed-out states keep the two-line block.",
@@ -19159,17 +19159,17 @@
         "project_id": "mazer",
         "board_id": "discordos:project-feedback:mazer",
         "title": "Mode selector no longer jitters at rest",
-        "description": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged.",
+        "description": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
         "card_type": "bug",
-        "lifecycle": "review",
+        "lifecycle": "completed",
         "priority": "medium",
         "owner": "mazer",
         "dependencies": [],
         "board_version": 1,
-        "updated_at": "2026-12-09T17:33:25.000Z",
+        "updated_at": "2026-12-09T19:13:18.000Z",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-071",
         "extensions": {
-          "owner_status": "review",
+          "owner_status": "completed",
           "public_safe": true
         }
       },
@@ -19177,11 +19177,11 @@
         "source_id": "mazer-owner-work-registry",
         "source_ref": "repos/mazer/config/mazer-owner-work-registry.json#MAZER-VIS-071",
         "source_status": "current",
-        "source_updated_at": "2026-12-09T17:33:25.000Z"
+        "source_updated_at": "2026-12-09T19:13:18.000Z"
       },
       "content": {
-        "summary": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged.",
-        "objective": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged.",
+        "summary": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
+        "objective": "Fixes the shake of the centred mode icon and name at rest on a real phone: each card sits in an untransformed slot that carries the scroll snap, rail geometry reads the slot fractional box, and the depth variables are written only when they change. The look is unchanged. Board update 2026-12-09: Real-phone check passed on the live build; Zac marked the Phone Checks row looks right Deployed: production build 5h6glhens. Checked on a real device: 2026-12-09.",
         "acceptance_criteria": [
           "After a swipe settles, the centred mode does not move between frames (measured per-frame at 390x844).",
           "The selector look and transforms are unchanged.",
@@ -19258,8 +19258,8 @@
   "extensions": {
     "stable_identity_count": 369,
     "exported_public_card_count": 369,
-    "exported_open_card_count": 147,
-    "exported_completed_card_count": 90,
+    "exported_open_card_count": 143,
+    "exported_completed_card_count": 94,
     "exported_deferred_card_count": 24,
     "exported_archived_card_count": 108,
     "imported_research_candidate_count": 0,
