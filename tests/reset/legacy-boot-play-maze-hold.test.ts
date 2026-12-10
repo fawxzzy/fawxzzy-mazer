@@ -5,7 +5,6 @@ import {
   LEGACY_BOOT_PLAY_MAZE_STALL_MS,
   LegacyBootPlayMazeHold,
   isLegacyBootPlayMazeCheapToBuildInline,
-  shouldAwaitLegacyWorkerMaze,
   shouldStartLegacyBootPlayMazeEarly,
   type LegacyBootPlayMazeHoldHost
 } from '../../src/legacy-runtime/legacyBootPlayMazeHold';
@@ -256,26 +255,5 @@ describe('MenuScene wiring (MAZER-PERF-009)', () => {
     expect(scene).toContain('this.authGateAwaitingResolution || this.bootPlayMazeHold.waiting');
     // While held with auth already resolved the label is positioned under the icon (it used to sit at 0,0) and neutral.
     expect(scene).toContain('const holdLayout = this.appLoader?.currentLayout;');
-  });
-});
-
-describe('goal-reset maze still building in the worker (wrap ladder PR review)', () => {
-  test('a pending worker maze is awaited up to the stall bound; any other status ends the wait at once', () => {
-    expect(shouldAwaitLegacyWorkerMaze('pending', null, 5000)).toBe(true);
-    expect(shouldAwaitLegacyWorkerMaze('pending', 1000, 1000 + LEGACY_BOOT_PLAY_MAZE_STALL_MS - 1)).toBe(true);
-    expect(shouldAwaitLegacyWorkerMaze('pending', 1000, 1000 + LEGACY_BOOT_PLAY_MAZE_STALL_MS)).toBe(false);
-    for (const status of ['ready', 'failed', 'cancelled', null] as const) {
-      expect(shouldAwaitLegacyWorkerMaze(status, null, 5000)).toBe(false);
-    }
-  });
-
-  test('MenuScene holds the goal-reset request while its own worker maze is pending, then attaches it', () => {
-    const scene = readFileSync(resolve(process.cwd(), 'src/scenes/MenuScene.ts'), 'utf8').split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
-    const consume = scene.slice(scene.indexOf('    const nextRequest = this.pendingGenerationRequest;'), scene.indexOf('this.applyGenerationRequest(this.attachLegacyDeconstructWorkerMaze(nextRequest), time);'));
-    expect(consume).toContain('&& !this.awaitLegacyDeconstructWorkerMaze(nextRequest, time)');
-    const wait = scene.slice(scene.indexOf('  private awaitLegacyDeconstructWorkerMaze('), scene.indexOf('  private attachLegacyDeconstructWorkerMaze('));
-    // Only the request the parked build was started for (same mode label and seed) waits.
-    expect(wait).toContain('slot.peekSeed(request.mode) === request.seed');
-    expect(wait).toContain('shouldAwaitLegacyWorkerMaze(status, this.deconstructWorkerAwaitStartedAtMs, time)');
   });
 });

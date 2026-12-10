@@ -610,7 +610,6 @@ import { createLegacyMazeWorkerHost } from '../legacy-runtime/legacyMazeWorkerCl
 import {
   LegacyBootPlayMazeHold,
   isLegacyBootPlayMazeCheapToBuildInline,
-  shouldAwaitLegacyWorkerMaze,
   shouldStartLegacyBootPlayMazeEarly
 } from '../legacy-runtime/legacyBootPlayMazeHold';
 import {
@@ -2120,8 +2119,6 @@ export class MenuScene extends Phaser.Scene {
   // MAZER-PERF-008: the same precompute, run in a Web Worker when one is available, so the goal-reached
   // frame no longer blocks on it (taken in consumeLegacyDeconstructResetMaze; falls back to the sync path).
   private deconstructResetMazeSlotInstance: LegacyMazePrefetchSlot | null = null;
-  // When the goal reset started waiting for that worker maze (awaitLegacyDeconstructWorkerMaze); null when not waiting.
-  private deconstructWorkerAwaitStartedAtMs: number | null = null;
   // MAZER-PERF-008: the next play-start maze, built in a worker while the menu is idle (taken in rebuildMaze).
   private playStartMazeSlotInstance: LegacyMazePrefetchSlot | null = null;
   private playStartMazePrefetchPrimed = false;
@@ -3638,7 +3635,6 @@ export class MenuScene extends Phaser.Scene {
       nextRequest !== null
       && shouldConsumeLegacyGenerationRequest(nextRequest, time)
       && !this.shouldDelayLegacyMenuDeconstructRebuild(nextRequest, time)
-      && !this.awaitLegacyDeconstructWorkerMaze(nextRequest, time)
     ) {
       this.pendingGenerationRequest = null;
       this.applyGenerationRequest(this.attachLegacyDeconstructWorkerMaze(nextRequest), time);
@@ -6947,21 +6943,6 @@ export class MenuScene extends Phaser.Scene {
   // missed).
   // MAZER-PERF-008: at the moment a goal-reset request is consumed (the old maze has finished deconstructing),
   // attach the maze the worker built meanwhile; if it is not done yet this builds the identical maze right here.
-  // True while a goal-reset request waits for the maze the worker is still building for it (shouldAwaitLegacyWorkerMaze),
-  // so the reset takes the worker maze instead of cancelling it and building the same maze again on the main thread.
-  private awaitLegacyDeconstructWorkerMaze(request: LegacyGenerationRequest, time: number): boolean {
-    const slot = this.deconstructResetMazeSlotInstance;
-    const status = slot !== null && this.isLegacyDeconstructGenerationReason(request.reason) && slot.peekSeed(request.mode) === request.seed
-      ? slot.peekStatus()
-      : null;
-    if (!shouldAwaitLegacyWorkerMaze(status, this.deconstructWorkerAwaitStartedAtMs, time)) {
-      this.deconstructWorkerAwaitStartedAtMs = null;
-      return false;
-    }
-    this.deconstructWorkerAwaitStartedAtMs ??= time;
-    return true;
-  }
-
   private attachLegacyDeconstructWorkerMaze(request: LegacyGenerationRequest): LegacyGenerationRequest {
     if (!this.isLegacyDeconstructGenerationReason(request.reason)) {
       return request;

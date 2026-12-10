@@ -133,18 +133,3 @@ export const shouldStartLegacyBootPlayMazeEarly = (input: {
 export const isLegacyBootPlayMazeCheapToBuildInline = (profile: { readonly layout?: string | undefined } | null | undefined): boolean => (
   profile?.layout === 'corridor'
 );
-
-/**
- * Wrap ladder PR review: a goal-reset maze the worker is still building (MAZER-PERF-008) is waited for, up to
- * LEGACY_BOOT_PLAY_MAZE_STALL_MS, instead of being cancelled and built again on the main thread. That fallback threw
- * the worker's half-done work away and froze the frame for a whole build exactly when the build was slow (the
- * biggest mazes, past level 283, on a phone). `waitStartedAtMs` is null on the first frame of a wait. Any other
- * status (ready, failed, cancelled, nothing parked) ends the wait at once, so correctness never depends on the worker.
- */
-export const shouldAwaitLegacyWorkerMaze = (
-  status: LegacyMazeBackgroundBuildStatus | null,
-  waitStartedAtMs: number | null,
-  nowMs: number
-): boolean => (
-  status === 'pending' && (waitStartedAtMs === null || nowMs - waitStartedAtMs < LEGACY_BOOT_PLAY_MAZE_STALL_MS)
-);
