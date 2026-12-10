@@ -573,8 +573,13 @@ const placeUngatedKeys = (
  * The plan for one maze and key count, or null when the board has no Switch, the key count is 0, not even the first
  * step finds a cut, or the keys cannot all be placed (the level then keeps ordinary placement for every key).
  * A plan with `steps.length < wanted` gates fewer keys than Switches allow; the rest are extra keys on dead ends.
+ * `eager` evaluates every pocket before verifying (the slow reference the lazy order must match; tests only).
  */
-export const resolveLegacyGatedKeyPlan = (maze: LegacyGatedKeyMaze, keyCount: number): LegacyGatedKeyPlan | null => {
+export const resolveLegacyGatedKeyPlan = (
+  maze: LegacyGatedKeyMaze,
+  keyCount: number,
+  options: { readonly eager?: boolean } = {}
+): LegacyGatedKeyPlan | null => {
   const source = maze.bleedGates ?? [];
   if (source.length === 0 || !(keyCount >= 1)) return null;
   const { width, height, start, goal } = maze;
@@ -711,6 +716,12 @@ export const resolveLegacyGatedKeyPlan = (maze: LegacyGatedKeyMaze, keyCount: nu
     let next = 0;
     let verified = 0;
     let committed = false;
+    if (options.eager) {
+      for (; next < pending.length; next += 1) {
+        const candidate = evaluate(pending[next]!);
+        if (candidate !== null) ready.push(candidate);
+      }
+    }
     while (verified < GATED_KEY_VERIFY_LIMIT) {
       let bestAt = -1;
       for (let i = 0; i < ready.length; i += 1) if (bestAt < 0 || lexLess(ready[i]!.rank, ready[bestAt]!.rank)) bestAt = i;

@@ -456,6 +456,24 @@ describe('gated-key plan on real multi-Switch boards (wrap ladder)', () => {
     expect(planned).toBeGreaterThanOrEqual(Math.ceil(boards.length * 0.75));
     expect(multi).toBeGreaterThanOrEqual(2);
   }, 180000);
+
+  // Pockets are evaluated lazily in bound order (2026-12-10: plan p90 at L400 338 -> 69 ms on phone). The lazy order
+  // must verify the same candidates in the same order as evaluating every pocket, so the plans are identical.
+  test('lazy pocket evaluation gives exactly the plan that evaluating every pocket gives', () => {
+    const sample = [...switchBoards.slice(0, 4), ...boards];
+    let compared = 0;
+    let multi = 0;
+    for (const { level, maze } of sample) {
+      const keyCount = resolveLegacyGatedKeyCount(level);
+      const lazy = resolveLegacyGatedKeyPlan(maze, keyCount);
+      const eager = resolveLegacyGatedKeyPlan(maze, keyCount, { eager: true });
+      expect(JSON.stringify(lazy), `L${level} seed ${maze.seed}`).toBe(JSON.stringify(eager));
+      compared += 1;
+      if ((lazy?.steps.length ?? 0) >= 2) multi += 1;
+    }
+    expect(compared).toBeGreaterThanOrEqual(7);
+    expect(multi).toBeGreaterThanOrEqual(2);
+  }, 180000);
 });
 
 // ---- scene side ---------------------------------------------------------------------------------------------------
