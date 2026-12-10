@@ -65,6 +65,15 @@ export const resolveBleedAxisCap = (axisLength: number, requestedPerSide: number
 
 export const DEFAULT_MIN_SEPARATION = (axisLength: number): number => Math.max(8, Math.floor(axisLength / 3));
 
+// Wrap ladder (legacyWrapLadder.ts): a maze that asks for two wraps on one axis is held to looser limits, or the
+// second wrap almost never survives. Measured on the real generator (C:\ATLAS\tmp\wrap-ladder-20261209\SPEC.md
+// section 1, 8 seeds per cell): with the stock rules separation rejects most second wraps, then the 30% single-wrap
+// cap, then the route floor; these values lifted a three-wrap landing from 13-50% to 25-63% per draw. Only profiles
+// that ask for a doubled axis use them (legacyMaze.ts); every other maze keeps the stock limits exactly.
+export const BLEED_LADDER_MIN_ROUTE_RATIO = 0.5;
+export const BLEED_LADDER_MAX_SINGLE_SAVING_RATIO = 0.45;
+export const BLEED_LADDER_MIN_SEPARATION = (axisLength: number): number => Math.max(4, Math.floor(axisLength / 6));
+
 const dimensions = (grid: boolean[][]): { width: number; height: number } => ({
   width: grid[0]?.length ?? 0,
   height: grid.length

@@ -1,9 +1,13 @@
 import {
   BLEED_DEFAULT_MAX_SINGLE_SAVING_RATIO,
   BLEED_DEFAULT_MIN_ROUTE_RATIO,
+  BLEED_LADDER_MAX_SINGLE_SAVING_RATIO,
+  BLEED_LADDER_MIN_ROUTE_RATIO,
+  BLEED_LADDER_MIN_SEPARATION,
   BLEED_TARGET_SAVING_RATIO,
   DEFAULT_MIN_SEPARATION,
   enforceBleedPathLimits,
+  listBleedPaths,
   measureBleedShortestSteps,
   resolveBleedAxisCap
 } from './legacyBleedPaths';
@@ -102,6 +106,15 @@ export interface LegacyMazeGenerationProfile {
   // MAZER-L8: 'least-saving' picks each mandatory bleed-off line by trial (the line whose wrap saves a
   // modest share of the shortest route) instead of the carve-cost pick. Absent keeps the seeded pick exactly.
   bleedPlacement?: 'least-saving';
+  // Wrap ladder (legacyWrapLadder.ts, Zac's pick 11B): the wraps this base asks for per axis (0..2 each). When an
+  // axis asks for 2, its two borders get two feeder openings each (the second wrap's candidates) and the bleed limits
+  // keep up to the asked count on that axis under the ladder's looser limits (legacyBleedPaths.ts). The mandatory
+  // connection of an axis still follows requiredOppositeBorderConnections, which the selection keeps consistent.
+  // Absent keeps the stock caps, feeders and limits exactly.
+  wrapShape?: { horizontal: number; vertical: number };
+  // Wrap ladder: the player's real level (the completion ordinal), which keeps counting past LAST_BUDGET_LEVEL where
+  // geometryBudgetLevel stops. It keys the wrap and Switch ladder and the Switch cadence; absent = geometryBudgetLevel.
+  wrapLadderLevel?: number;
   // MAZER-UI-098: the smallest grid axis for this board (15..25). Absent keeps the floor of 25. Set only by the
   // play surface under size rules 2 and 3 (same ramp), whose early boards are smaller than 25 on their short axis.
   minGridAxis?: number;
@@ -371,6 +384,15 @@ const resolveGridGrowth = (growth: { rows?: number; cols?: number } | undefined)
   const cols = axis(growth?.cols);
   return rows > 0 || cols > 0 ? { rows, cols } : null;
 };
+// Wrap ladder: 0..2 wraps per axis; null when the shape asks for none.
+const resolveWrapShape = (shape: { horizontal?: number; vertical?: number } | undefined): { horizontal: number; vertical: number } | null => {
+  const axis = (value: number | undefined): number => (
+    typeof value === 'number' && Number.isFinite(value) ? clampInteger(value, 0, 2) : 0
+  );
+  const horizontal = axis(shape?.horizontal);
+  const vertical = axis(shape?.vertical);
+  return horizontal > 0 || vertical > 0 ? { horizontal, vertical } : null;
+};
 export const LEGACY_JOURNEY_MAX_LEGS = 4;
 const LEGACY_MAX_SCALE = 150;
 const LEGACY_MENU_MIN_SHORTCUT_COUNT = 6;
@@ -423,6 +445,13 @@ export const normalizeLegacyMazeGenerationProfile = (
   ),
   ...(profile?.journeyStart === true ? { journeyStart: true } : {}),
   ...(profile?.bleedPlacement === 'least-saving' ? { bleedPlacement: 'least-saving' as const } : {}),
+  // Same rule: only materialised when it asks for a wrap, so every other profile keeps its exact prior shape.
+  ...(resolveWrapShape(profile?.wrapShape) !== null ? { wrapShape: resolveWrapShape(profile?.wrapShape)! } : {}),
+  ...(
+    typeof profile?.wrapLadderLevel === 'number' && Number.isInteger(profile.wrapLadderLevel) && profile.wrapLadderLevel >= 2
+      ? { wrapLadderLevel: profile.wrapLadderLevel }
+      : {}
+  ),
   // Same rule: only materialised below the default floor, so every other profile keeps its exact prior shape.
   ...(
     typeof profile?.minGridAxis === 'number' && resolveMinGridAxis(profile.minGridAxis) < LEGACY_DEFAULT_MIN_GRID_AXIS
@@ -2000,7 +2029,9 @@ const resolveLeastSavingBleedLine = (
   axis: LegacyOppositeBorderAxis,
   start: LegacyPoint,
   goal: LegacyPoint,
-  seededLine: number
+  seededLine: number,
+  // Wrap ladder: an extra line filter (spacing from the axis's existing wraps). Absent = every line.
+  allow?: (line: number) => boolean
 ): number => {
   const height = grid.length;
   const width = grid[0]?.length ?? 0;
@@ -2008,7 +2039,11 @@ const resolveLeastSavingBleedLine = (
   let bestLine = seededLine;
   let bestMiss = Number.POSITIVE_INFINITY;
   for (let line = 1; line < axisLength - 1; line += 1) {
-    if (isLegacyBorderFeederLineReserved(axisLength, line) || resolveLegacyMandatoryBorderLineOpenBlockHazards(grid, axis, line) > 0) {
+    if (
+      isLegacyBorderFeederLineReserved(axisLength, line)
+      || (allow !== undefined && !allow(line))
+      || resolveLegacyMandatoryBorderLineOpenBlockHazards(grid, axis, line) > 0
+    ) {
       continue;
     }
     const trial = grid.map((row) => [...row]);
@@ -2096,6 +2131,60 @@ const resolveLegacyBorderFeederTargetPerSide = (axisLength: number): number => (
 // land -- "never side by side" has no fallback exception, unlike minSpacing
 // above (which is a soft preference that relaxes under pressure).
 const LEGACY_BORDER_FEEDER_MIN_ADJACENT_SPACING = 2;
+
+// Wrap ladder (pick 11B): a doubled axis gets its second wrap carved directly, the same way as the mandatory one
+// (both spokes, least-saving line), on a line far enough from the axis's existing wraps for the bleed limits to keep
+// both. Feeders were tried first and left the second wrap missing on most big boards: a feeder needs an inner anchor
+// and a hazard-free spoke on the far side, so few landed paired. Returns the carved tiles.
+const applyLegacyWrapLadderSecondWraps = (
+  grid: boolean[][],
+  shape: { horizontal: number; vertical: number },
+  placement: LegacyBleedPlacementContext
+): LegacyPoint[] => {
+  const height = grid.length;
+  const width = grid[0]?.length ?? 0;
+  const createdTiles: LegacyPoint[] = [];
+  const seen = new Set<string>();
+  for (const axis of ['horizontal', 'vertical'] as const) {
+    const axisLength = axis === 'horizontal' ? height : width;
+    const separation = BLEED_LADDER_MIN_SEPARATION(axisLength);
+    for (let guard = 0; guard < 2; guard += 1) {
+      const wrapLines = listBleedPaths(grid).filter((path) => path.axis === axis).map((path) => path.line);
+      if (wrapLines.length === 0 || wrapLines.length >= shape[axis]) {
+        break;
+      }
+      const openings: number[] = [];
+      for (let line = 1; line < axisLength - 1; line += 1) {
+        const open = axis === 'horizontal'
+          ? grid[line]?.[0] === true || grid[line]?.[width - 1] === true
+          : grid[0]?.[line] === true || grid[height - 1]?.[line] === true;
+        if (open) {
+          openings.push(line);
+        }
+      }
+      const line = resolveLeastSavingBleedLine(
+        grid,
+        axis,
+        placement.start,
+        placement.goal,
+        -1,
+        (candidate) => wrapLines.every((existing) => Math.abs(existing - candidate) >= separation)
+          && openings.every((existing) => Math.abs(existing - candidate) >= LEGACY_BORDER_FEEDER_MIN_ADJACENT_SPACING)
+      );
+      if (line < 0) {
+        break;
+      }
+      if (axis === 'horizontal') {
+        carveLegacyBorderSpoke(grid, { x: 0, y: line }, { x: 1, y: 0 }, createdTiles, seen);
+        carveLegacyBorderSpoke(grid, { x: width - 1, y: line }, { x: -1, y: 0 }, createdTiles, seen);
+      } else {
+        carveLegacyBorderSpoke(grid, { x: line, y: 0 }, { x: 0, y: 1 }, createdTiles, seen);
+        carveLegacyBorderSpoke(grid, { x: line, y: height - 1 }, { x: 0, y: -1 }, createdTiles, seen);
+      }
+    }
+  }
+  return createdTiles;
+};
 
 const isLegacyBorderFeederPresent = (
   grid: boolean[][],
@@ -3278,6 +3367,11 @@ export const createLegacyMaze = (
     feederPairingConnections,
     profile.bleedPlacement === 'least-saving' ? { start, goal } : undefined
   );
+  const wrapShape = profile.wrapShape;
+  const ladderDoubled = wrapShape !== undefined && (wrapShape.horizontal > 1 || wrapShape.vertical > 1);
+  if (wrapShape !== undefined && ladderDoubled) {
+    mandatoryBorderWrapTiles.push(...applyLegacyWrapLadderSecondWraps(grid, wrapShape, { start, goal }));
+  }
   const perimeterFeederTiles = applyLegacyPerimeterFeederConnections(
     grid,
     seed,
@@ -3292,14 +3386,17 @@ export const createLegacyMaze = (
   // reads the ladder profile too (MAZER-MENU-BLEED); only the default profile keeps its many openings.
   const bleedLimitClosedTiles = (profile.geometryBudgetLevel !== undefined || profile.bleedPlacement !== undefined)
     ? enforceBleedPathLimits(grid, start, goal, {
-    capPerAxis: {
-      horizontal: resolveBleedAxisCap(normalizedHeight, profile.borderFeederTargetPerSide),
-      vertical: resolveBleedAxisCap(normalizedWidth, profile.borderFeederTargetPerSide)
-    },
+    // Wrap ladder: the shape's count per axis (the ladder already holds a doubled axis to >= 41 cells).
+    capPerAxis: wrapShape !== undefined
+      ? { horizontal: wrapShape.horizontal, vertical: wrapShape.vertical }
+      : {
+        horizontal: resolveBleedAxisCap(normalizedHeight, profile.borderFeederTargetPerSide),
+        vertical: resolveBleedAxisCap(normalizedWidth, profile.borderFeederTargetPerSide)
+      },
     requiredAxes: profile.requiredOppositeBorderConnections,
-    minRouteRatio: BLEED_DEFAULT_MIN_ROUTE_RATIO,
-    maxSingleSavingRatio: BLEED_DEFAULT_MAX_SINGLE_SAVING_RATIO,
-    minSeparation: DEFAULT_MIN_SEPARATION
+    minRouteRatio: ladderDoubled ? BLEED_LADDER_MIN_ROUTE_RATIO : BLEED_DEFAULT_MIN_ROUTE_RATIO,
+    maxSingleSavingRatio: ladderDoubled ? BLEED_LADDER_MAX_SINGLE_SAVING_RATIO : BLEED_DEFAULT_MAX_SINGLE_SAVING_RATIO,
+    minSeparation: ladderDoubled ? BLEED_LADDER_MIN_SEPARATION : DEFAULT_MIN_SEPARATION
   }).clearedTiles
     : [];
   normalizeLegacyOpenTwoByTwoFloorBlocks(

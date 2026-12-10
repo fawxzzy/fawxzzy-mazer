@@ -638,6 +638,24 @@ export const resolveGeometryBudgetLevel = (
   return Math.min(level, LAST_BUDGET_LEVEL);
 };
 
+// Wrap ladder: the level the wrap and Switch ladder read, the same reading as resolveGeometryBudgetLevel without its
+// LAST_BUDGET_LEVEL cap (the completion ordinal when it is ahead of the target's level). 0 below level 2.
+export const resolveWrapLadderLevel = (
+  trackOrTargetComplexity: Pick<LegacyProgressionTrack, 'level' | 'targetComplexity'> | number
+): number => {
+  const targetComplexity = typeof trackOrTargetComplexity === 'number'
+    ? trackOrTargetComplexity
+    : trackOrTargetComplexity.targetComplexity;
+  let level = resolveLegacyProgressionLevel(targetComplexity);
+  if (typeof trackOrTargetComplexity !== 'number') {
+    const ordinal = Number(trackOrTargetComplexity.level);
+    if (Number.isFinite(ordinal) && ordinal > level) {
+      level = Math.trunc(ordinal);
+    }
+  }
+  return level < 2 ? 0 : level;
+};
+
 const resolveLegacyProgressionLevelBaseTargetComplexity = (level: number): number => clampInteger(
   LEGACY_PROGRESSION_MIN_COMPLEXITY + ((clampInteger(level, 1, 99) - 1) * 4),
   LEGACY_PROGRESSION_MIN_COMPLEXITY,
@@ -779,7 +797,11 @@ const resolveLegacyMazeGenerationBaseProfileForProgression = (
   // from the band switch below (the band stays for labels and diagnostics).
   const geometryBudgetLevel = resolveGeometryBudgetLevel(trackOrTargetComplexity);
   if (geometryBudgetLevel !== null) {
-    return resolveGeometryBudgetProfile(geometryBudgetLevel);
+    // Wrap ladder (legacyWrapLadder.ts): the wraps, Switch cap and Switch cadence keep climbing past
+    // LAST_BUDGET_LEVEL, where the budget level stops, so a ladder level past it carries its real level too.
+    const ladderLevel = resolveWrapLadderLevel(trackOrTargetComplexity);
+    const budgetProfile = resolveGeometryBudgetProfile(geometryBudgetLevel);
+    return ladderLevel > geometryBudgetLevel ? { ...budgetProfile, wrapLadderLevel: ladderLevel } : budgetProfile;
   }
   // Use the same bounded difficulty index as band selection. Never feed the
   // unbounded completion ordinal back into maze geometry.

@@ -1,6 +1,6 @@
 // MAZER-L10: bleed gates (Gate D "Pulse ring", Zac's pick 2026-11-19).
 //
-// A gate hides one bleed-off path (legacyBleedPaths.ts) until the player passes over the gate tile. The
+// A gate (a Switch in the game's words) hides one bleed-off path (legacyBleedPaths.ts) until the player passes over the gate tile. The
 // gate sits far from its path, at least BLEED_GATE_MIN_PATH_DISTANCE walking steps from either mouth and
 // never adjacent, so finding it is the puzzle: walk to the gate, light it, walk back and take the wrap.
 //
@@ -39,7 +39,9 @@ interface GateMaze {
 
 // Gates start at level 20: wraps exist from level 10 (legacyGeometryBudget.ts), so the first ten wrapped
 // levels teach the plain wrap before a gate hides one. The chance rises from 30 % at level 20 to 70 % at
-// level 100 and holds there; wraps fade out by level 140, and a level without a gateable wrap has no gate.
+// level 100 and holds there; a level without a gateable wrap has no gate. Wrap ladder (Zac's pick 11B, 2026-12-09):
+// wraps climb from 1 to 4 (legacyWrapLadder.ts) and a gate level carries up to one Switch per wrap, capped by level
+// (1 from level 20, 2 from 100, 3 from 200, 4 from 300; placeLegacyBleedGateSet).
 export const BLEED_GATE_FIRST_LEVEL = 20;
 export const BLEED_GATE_CHANCE_START = 0.3;
 export const BLEED_GATE_CHANCE_TOP = 0.7;
@@ -196,8 +198,18 @@ export const placeLegacyBleedGateWithHint = (maze: GateMaze, hint: LegacyBleedGa
   placeLegacyBleedGateWithin(maze, hint)
 );
 
-const placeLegacyBleedGateWithin = (maze: GateMaze, only: LegacyBleedGateHint | null): LegacyBleedGatePlacement | null => {
-  const { width, height, grid, start, goal } = maze;
+// Wrap ladder: `closed` are the paths earlier Switches already guard (hidden here, so the next Switch is placed on
+// the maze as a player sees it before lighting any of them) and `taken` their tiles (a Switch never shares a tile with
+// another, nor sits on the border cells of the path it would hide). Both empty: the single-gate pick, unchanged.
+const placeLegacyBleedGateWithin = (
+  maze: GateMaze,
+  only: LegacyBleedGateHint | null,
+  closed: readonly Pick<LegacyBleedGate, 'axis' | 'line'>[] = [],
+  taken: readonly GridPoint[] = []
+): LegacyBleedGatePlacement | null => {
+  const { width, height, start, goal } = maze;
+  const grid = closed.length > 0 ? resolveLegacyBleedGateHiddenGrid(maze.grid, closed) : maze.grid;
+  const isTaken = (x: number, y: number): boolean => taken.some((tile) => tile.x === x && tile.y === y);
   const paths = listBleedPaths(grid);
   if (paths.length === 0) {
     return null;
@@ -216,7 +228,7 @@ const placeLegacyBleedGateWithin = (maze: GateMaze, only: LegacyBleedGateHint | 
     }
     const hidden = resolveLegacyBleedGateHiddenGrid(grid, [path]);
     const borders = resolveLegacyBleedGateBorderCells(path, width, height);
-    if (borders.some((cell) => (cell.x === start.x && cell.y === start.y) || (cell.x === goal.x && cell.y === goal.y))) {
+    if (borders.some((cell) => (cell.x === start.x && cell.y === start.y) || (cell.x === goal.x && cell.y === goal.y) || isTaken(cell.x, cell.y))) {
       continue;
     }
     const hiddenFromStart = measureBleedGateDistanceField(hidden, [start]);
@@ -248,7 +260,7 @@ const placeLegacyBleedGateWithin = (maze: GateMaze, only: LegacyBleedGateHint | 
       if (!hidden[y]![x] || (x === start.x && y === start.y) || (x === goal.x && y === goal.y)) {
         continue;
       }
-      if (only !== null && (x !== only.x || y !== only.y)) {
+      if ((only !== null && (x !== only.x || y !== only.y)) || isTaken(x, y)) {
         continue;
       }
       const reach = hiddenFromStart[index]!;
@@ -297,26 +309,63 @@ const placeLegacyBleedGateWithin = (maze: GateMaze, only: LegacyBleedGateHint | 
   return null;
 };
 
+// The most Switches one maze carries (one per wrap at the top of the wrap ladder, legacyWrapLadder.ts).
+export const BLEED_GATE_MAX_PER_MAZE = 4;
+
+// Wrap ladder (Zac's pick 11B): up to `count` Switches, Switch k guarding wrap k. They are placed one after another:
+// Switch 1 exactly as the single-gate pick, then each next one on the maze with every earlier guarded wrap hidden
+// (the maze as a player sees it before lighting anything), on its own tile, guarding a wrap whose hiding strands no
+// floor tile there. So with every Switch unlit the whole floor is still reachable (each step keeps it so), every
+// Switch can be walked to first, and the maze stays solvable whatever the player lights. Fewer Switches when no
+// further wrap can be guarded. Given hints, exactly those Switches in that order, or null when any no longer lands.
+export const placeLegacyBleedGateSet = (
+  maze: GateMaze,
+  count: number,
+  hints?: readonly LegacyBleedGateHint[] | null
+): LegacyBleedGatePlacement[] | null => {
+  const placements: LegacyBleedGatePlacement[] = [];
+  const wanted = hints ? hints.length : Math.min(BLEED_GATE_MAX_PER_MAZE, Math.max(0, Math.trunc(count)));
+  for (let index = 0; index < wanted; index += 1) {
+    const closed = placements.map((placement) => placement.gate);
+    const placement = placeLegacyBleedGateWithin(maze, hints ? hints[index]! : null, closed, closed);
+    if (placement === null) {
+      if (hints) { return null; }
+      break;
+    }
+    placements.push(placement);
+  }
+  return placements;
+};
+
 // The ladder post-pass: the gates a level's maze carries (empty when the level has none). Deterministic in
-// (level, maze); the maze itself is not changed.
-export const resolveLegacyBleedGatesForLevel = (level: number, maze: GateMaze): LegacyBleedGate[] => {
+// (level, maze, count); the maze itself is not changed. `count` is the most Switches the maze may carry.
+export const resolveLegacyBleedGatesForLevel = (level: number, maze: GateMaze, count = 1): LegacyBleedGate[] => {
   if (!isBleedGateLevel(level)) {
     return [];
   }
-  const placement = placeLegacyBleedGate(maze);
-  return placement ? [placement.gate] : [];
+  return (placeLegacyBleedGateSet(maze, count) ?? []).map((placement) => placement.gate);
 };
 
-// MAZER-GEN-024: what the gate takes back from the felt tuner's wrap saving, in steps: the detour the player
-// walks to light the gate (gated route minus the open-wrap route). 0 when the maze would carry no gate.
+// MAZER-GEN-024: what the gates take back from the felt tuner's wrap saving, in steps: the detour the player walks to
+// light them (the best gate-aware route with every gate unlit minus the all-open route). One gate: its gated route
+// minus the open-wrap route, as before. 0 when the maze would carry no gate. Given hints, those gates only.
 export const measureLegacyBleedGateWrapPenalty = (
   maze: GateMaze,
-  hint?: LegacyBleedGateHint | null
-): { penalty: number; gate: LegacyBleedGate | null } => {
-  const placement = hint ? placeLegacyBleedGateWithHint(maze, hint) : placeLegacyBleedGate(maze);
-  return placement
-    ? { penalty: Math.max(0, placement.gatedRouteSteps - placement.openSteps), gate: placement.gate }
-    : { penalty: 0, gate: null };
+  hint?: LegacyBleedGateHint | readonly LegacyBleedGateHint[] | null,
+  count = 1
+): { penalty: number; gate: LegacyBleedGate | null; gates: LegacyBleedGate[] } => {
+  const hints = hint ? (Array.isArray(hint) ? hint as readonly LegacyBleedGateHint[] : [hint as LegacyBleedGateHint]) : null;
+  const placements = hints !== null && hints.length === 0 ? null : placeLegacyBleedGateSet(maze, count, hints);
+  if (placements === null || placements.length === 0) {
+    return { penalty: 0, gate: null, gates: [] };
+  }
+  const gates = placements.map((placement) => placement.gate);
+  const first = placements[0]!;
+  if (placements.length === 1) {
+    return { penalty: Math.max(0, first.gatedRouteSteps - first.openSteps), gate: first.gate, gates };
+  }
+  const route = resolveLegacyBleedGateRoute({ ...maze, bleedGates: gates });
+  return { penalty: route === null ? 0 : Math.max(0, route.steps - first.openSteps), gate: first.gate, gates };
 };
 
 // Gated wrap pricing: the steps the maze's wraps give back to a player who knows the map, with every unlit
@@ -347,8 +396,11 @@ export interface LegacyBleedGateRoute {
   steps: number;
 }
 
-// The gate-aware shortest route: straight to the goal with every unlit gated path hidden, or through one
-// unlit gate and then on with that path open, whichever is shorter (a straight route wins ties).
+// The gate-aware shortest route: straight to the goal with every unlit gated path hidden, or through unlit gates (in
+// the best order) and then on with their paths open, whichever is shorter (a straight route wins ties; `via` is the
+// first gate walked to). With one unlit gate this is the straight route or the route through that gate, as before;
+// with several (wrap ladder) every order of a subset is weighed (at most BLEED_GATE_MAX_PER_MAZE gates: a few dozen
+// distance fields, one per tile-and-lit-set state reached).
 export const resolveLegacyBleedGateRoute = (
   maze: GateMaze & { bleedGates?: readonly LegacyBleedGate[] },
   litKeys: ReadonlySet<string> = new Set<string>()
@@ -356,24 +408,36 @@ export const resolveLegacyBleedGateRoute = (
   const { width, grid, start, goal } = maze;
   const gates = maze.bleedGates ?? [];
   const goalIndex = (goal.y * width) + goal.x;
-  const hidden = resolveLegacyBleedGateHiddenGrid(grid, gates, litKeys);
-  const straight = measureBleedGateDistanceField(hidden, [start]);
-  let best: LegacyBleedGateRoute | null = straight[goalIndex]! >= 0 ? { via: null, steps: straight[goalIndex]! } : null;
-  for (const gate of gates) {
-    if (litKeys.has(bleedGateKey(gate))) {
-      continue;
+  const fields = new Map<string, Int32Array>();
+  const fieldFrom = (from: GridPoint, lit: ReadonlySet<string>): Int32Array => {
+    const key = `${from.x},${from.y}|${[...lit].sort().join(';')}`;
+    let field = fields.get(key);
+    if (field === undefined) {
+      field = measureBleedGateDistanceField(resolveLegacyBleedGateHiddenGrid(grid, gates, lit), [from]);
+      fields.set(key, field);
     }
-    const reach = straight[(gate.y * width) + gate.x]!;
-    if (reach < 0) {
-      continue;
+    return field;
+  };
+  // Steps from `from` to the goal with `lit` lit, through any further unlit gates; null when the goal is not reached.
+  const solve = (from: GridPoint, lit: ReadonlySet<string>): LegacyBleedGateRoute | null => {
+    const field = fieldFrom(from, lit);
+    let best: LegacyBleedGateRoute | null = field[goalIndex]! >= 0 ? { via: null, steps: field[goalIndex]! } : null;
+    for (const gate of gates) {
+      if (lit.has(bleedGateKey(gate))) {
+        continue;
+      }
+      const reach = field[(gate.y * width) + gate.x]!;
+      if (reach < 0 || (best !== null && reach >= best.steps)) {
+        continue;
+      }
+      const rest = solve(gate, new Set([...lit, bleedGateKey(gate)]));
+      if (rest !== null && (best === null || reach + rest.steps < best.steps)) {
+        best = { via: { x: gate.x, y: gate.y }, steps: reach + rest.steps };
+      }
     }
-    const afterGrid = resolveLegacyBleedGateHiddenGrid(grid, gates, new Set([...litKeys, bleedGateKey(gate)]));
-    const rest = measureBleedGateDistanceField(afterGrid, [gate])[goalIndex]!;
-    if (rest >= 0 && (best === null || reach + rest < best.steps)) {
-      best = { via: { x: gate.x, y: gate.y }, steps: reach + rest };
-    }
-  }
-  return best;
+    return best;
+  };
+  return solve(start, litKeys);
 };
 
 // Wrap-aware shortest path (tile list, start..goal inclusive) over a grid. Deterministic neighbour order
