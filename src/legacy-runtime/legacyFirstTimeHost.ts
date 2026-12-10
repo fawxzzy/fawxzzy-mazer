@@ -160,9 +160,11 @@ export const resolveLegacyFirstTimeCardSpot = (input: {
  * Pure: the coach label to draw. A ring on a cell under the header (above noticeTop) keeps its ring but drops the
  * label: the coach mark would put the pill below the ring, on the header controls (seen on a real L200 board, where
  * "Open edge" sat on the menu button). The card already names the mechanic.
+ * A pill-only coach (`ring` false: the Switch / wrap edge coach since 2026-12-09) keeps its label there: dropping it
+ * would draw nothing at all. Its pill is held under the header instead (resolveCoachMarkPill never goes above minTop).
  */
-export const resolveLegacyFirstTimeCoachLabel = (label: string, anchorScreenY: number | null, noticeTop: number): string =>
-  anchorScreenY !== null && anchorScreenY < noticeTop ? '' : label;
+export const resolveLegacyFirstTimeCoachLabel = (label: string, anchorScreenY: number | null, noticeTop: number, ring = true): string =>
+  ring && anchorScreenY !== null && anchorScreenY < noticeTop ? '' : label;
 
 /**
  * Pure: the border cell a just-lit Switch opened that the player will walk to: the nearer of its two by walking
@@ -822,13 +824,14 @@ const installSceneHost = (scene: Phaser.Scene): SceneHost | null => {
       return;
     }
     const coachTone = resolveLegacyFirstTimeCardShardTone(draw.cardId, time, reducedMotion);
+    // The Switch and wrap cards: the pill only, no dotted ring (FirstTimeCoachMark.ring).
+    const ring = resolveFirstTimeCard(draw.cardId).coach?.ring !== 'none';
     coachView.draw({
       anchor: { x: local.x, y: local.y },
       ringRadius: local.tile * SHARD_COACH_RING_OF_TILE,
       dotRadius: Math.max(SHARD_LOOK.cage.minDotRadiusCss, local.tile * SHARD_LOOK.cage.dotRadiusOfTile),
-      label: resolveLegacyFirstTimeCoachLabel(draw.label, cellScreen(draw.anchor)?.y ?? null, noticeTop),
-      // The Switch and wrap cards: the pill only, no dotted ring (FirstTimeCoachMark.ring).
-      ring: resolveFirstTimeCard(draw.cardId).coach?.ring !== 'none',
+      label: resolveLegacyFirstTimeCoachLabel(draw.label, cellScreen(draw.anchor)?.y ?? null, noticeTop, ring),
+      ring,
       accent: coachTone ?? COACH_ACCENT[draw.cardId] ?? phaserMaterialAliases['semantic.info'],
       nowMs: time,
       reducedMotion,

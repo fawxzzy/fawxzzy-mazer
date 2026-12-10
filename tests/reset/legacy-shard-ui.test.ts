@@ -286,6 +286,19 @@ describe('coach mark (reusable)', () => {
     expect(clamped.left).toBe(COACH_MARK.edge);
   });
 
+  test('a spot deep under the header puts the pill just under the header, never on the header controls', () => {
+    // 2026-12-09: the pill-only edge coach keeps its "Open edge" label when the opening sits under the header; the pill
+    // must land at minTop (the top of the clear board), not at the spot (seen as nothing drawn / a pill on the menu button).
+    const base = { ringBelow: 6, width: 100, height: 24, minTop: 80, viewWidth: 390 };
+    for (const y of [-40, 0, 20, 49]) {
+      const place = resolveCoachMarkPill({ ...base, centre: { x: 200, y } });
+      expect(place.side, String(y)).toBe('below');
+      expect(place.top, String(y)).toBe(80);
+    }
+    // A spot just under the header is unchanged: the pill goes below it as before.
+    expect(resolveCoachMarkPill({ ...base, centre: { x: 200, y: 90 } }).top).toBe(90 + 6 + COACH_MARK.gap);
+  });
+
   test('pill never covers the avoid box (the player) when the other side of the ring is clear', () => {
     const base = { ringBelow: 20, width: 100, height: 24, minTop: 80, viewWidth: 390 };
     // Player one cell above the ring (a Pulse Gate approached from above): the pill goes under the ring.

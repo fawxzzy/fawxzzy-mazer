@@ -182,17 +182,38 @@ export interface SwitchAsleepPaintInput {
   guide: number;
 }
 
-const paintHalo = (g: SwitchAsleepGraphics, input: SwitchAsleepPaintInput): void => {
+/** The two Graphics calls the halo uses (Phaser Graphics and the icon registry's IconGraphics both have them). */
+export type SwitchHaloGraphics = Pick<SwitchAsleepGraphics, 'lineStyle' | 'strokeRoundedRect'>;
+
+export interface SwitchHaloInput {
+  /** The plate the halo rings, css px. */
+  rect: { x: number; y: number; width: number; height: number };
+  tileSize: number;
+  nowMs: number;
+  reducedMotion: boolean;
+  alpha: number;
+  /** Reach past the plate edge; default the board's (resolveSwitchHaloReachPx). Icons pass their own share of the badge. */
+  reachPx?: number;
+  /** Plate corner radius; default the board tile's (0.22 of the tile). A round icon plate passes half its width. */
+  cornerPx?: number;
+}
+
+/**
+ * The asleep Switch's halo: nested strokes from the plate edge outward, stroke i covering [0, reach * (i + 1) / steps]
+ * past the edge, so the glow falls off. ONE painter for the board (drawSwitchAsleep) and the Guide / notice / coach icon
+ * (mechanicIcons drawSwitchGlyph, still).
+ */
+export const drawSwitchHalo = (g: SwitchHaloGraphics, input: SwitchHaloInput): void => {
   const { rect, tileSize } = input;
   const h = SWITCH_ASLEEP.halo;
-  const reach = resolveSwitchHaloReachPx(tileSize);
+  const reach = input.reachPx ?? resolveSwitchHaloReachPx(tileSize);
+  const corner = input.cornerPx ?? (tileSize * 0.22);
   const a = h.stepAlpha * resolveSwitchHaloBreath(input.nowMs, input.reducedMotion) * input.alpha;
-  if (a <= 0.004) return;
-  // Nested strokes from the tile edge outward: stroke i covers [0, reach * (i + 1) / steps] past the edge, so the glow falls off.
+  if (a <= 0.004 || reach <= 0) return;
   for (let i = h.steps - 1; i >= 0; i -= 1) {
     const e = (reach * (i + 1)) / h.steps;
     g.lineStyle(e, SWITCH_ASLEEP_COLOR, a);
-    g.strokeRoundedRect(rect.x - (e / 2), rect.y - (e / 2), rect.width + e, rect.height + e, (tileSize * 0.22) + (e / 2));
+    g.strokeRoundedRect(rect.x - (e / 2), rect.y - (e / 2), rect.width + e, rect.height + e, corner + (e / 2));
   }
 };
 
@@ -269,7 +290,7 @@ const paintGuideLine = (g: SwitchAsleepGraphics, input: SwitchAsleepPaintInput, 
 /** Paints ONE asleep Switch's halo, and its guide line while `guide` > 0. Returns true when it drew. */
 export const drawSwitchAsleep = (g: SwitchAsleepGraphics, input: SwitchAsleepPaintInput): boolean => {
   if (input.alpha <= 0) return false;
-  paintHalo(g, input);
+  drawSwitchHalo(g, input);
   if (input.guide > 0.01) paintGuideLine(g, input, input.alpha * Math.min(1, input.guide));
   return true;
 };

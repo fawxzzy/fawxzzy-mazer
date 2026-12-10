@@ -31,10 +31,10 @@ import { centerOfCell, drawBoardMarkers, type BoardTileDock } from '../render/bo
 import { resolvePlayerCoreAlphaScale, shouldDrawEndpointMarker } from '../render/endpointMarkerLayering';
 import { isGoalStarSpinning, resolveGoalStarRotation } from '../render/goalStarSpin';
 import { drawLegacyBleedGateLayer, hasLegacyBleedGateLayerMotion } from '../render/bleedGateSceneLayer';
-import { BLEED_GATE_LIT, drawBleedGatePlan, resolveBleedGateDrawPlan } from '../render/bleedGateRenderer';
+import { BLEED_GATE_LIT } from '../render/bleedGateRenderer';
 import { MECHANIC_ICON_ACCENT, drawMechanicIconGlyph } from '../render/mechanicIcons';
 import type { IconGraphics } from '../render/iconGraphics';
-import { BLEED_GATE_PLATE, resolveBoardTileGates } from '../render/bleedGateTileLook';
+import { resolveBoardTileGates } from '../render/bleedGateTileLook';
 import {
   hasLegacyBleedGates,
   isLegacyBleedGateAnimating,
@@ -12798,20 +12798,9 @@ export class MenuScene extends Phaser.Scene {
         });
         return;
       case 'bleed-gate':
-        // MAZER-L10: the board's own gate draw (src/render/bleedGateRenderer.ts). MAZER-VIS-067: the sleeping gate,
-        // still: the pale plate (a disc, to sit in the round badge) with the ink ring and chevrons on it.
-        graphics.fillStyle(BLEED_GATE_PLATE, 1);
-        graphics.fillCircle(centerX, centerY, badgeRadius * 0.92);
-        drawBleedGatePlan(graphics, resolveBleedGateDrawPlan({
-          axis: 'horizontal',
-          centerX,
-          centerY,
-          tileSize: badgeRadius * 2.2,
-          activation: 0,
-          timeSec: 0,
-          reducedMotion: true,
-          lit: false
-        }));
+        // MAZER-L10 / MAZER-VIS-067: the board's own asleep Switch (plate, still halo, sleeping gate), through the
+        // mechanic icon registry (src/render/mechanicIcons.ts drawSwitchGlyph): one drawing path.
+        drawMechanicIconGlyph(graphics as unknown as IconGraphics, 'switch', centerX, centerY, badgeRadius);
         return;
       case 'level-numeral': {
         // The same dot-matrix chip renderer the level announcer and wordmarks use, at icon scale.

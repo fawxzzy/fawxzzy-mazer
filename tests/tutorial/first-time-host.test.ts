@@ -9,6 +9,7 @@ import {
   FIRST_TIME_COACH_LINGER_MS,
   FIRST_TIME_MIN_SHOWN_MS,
   FIRST_TIME_MOVE_DISMISS_MS,
+  LEGACY_FIRST_TIME_CARDS,
   LEGACY_FIRST_TIME_LIVE_CARD_IDS,
   type FirstTimeCard,
   type FirstTimeCardId
@@ -454,6 +455,18 @@ describe('first-time host: the Switch card', () => {
     expect(resolveLegacyFirstTimeCoachLabel('Open edge', 18, 57)).toBe('');
     expect(resolveLegacyFirstTimeCoachLabel('Open edge', 57, 57)).toBe('Open edge');
     expect(resolveLegacyFirstTimeCoachLabel('Open edge', null, 57)).toBe('Open edge');
+  });
+
+  it('a pill-only coach (no ring) keeps its label under the header: dropping it would draw nothing at all', () => {
+    // Regression (2026-12-09): with the edge coach pill-only, the old rule left an opening under the header unmarked.
+    expect(resolveLegacyFirstTimeCoachLabel('Open edge', 18, 57, false)).toBe('Open edge');
+    expect(resolveLegacyFirstTimeCoachLabel('Open edge', -30, 57, false)).toBe('Open edge');
+    expect(resolveLegacyFirstTimeCoachLabel('Open edge', 18, 57, true)).toBe('');
+    // Every card whose coach has a label and no ring keeps that label anywhere on the board.
+    for (const card of LEGACY_FIRST_TIME_CARDS) {
+      if (!card.coach || card.coach.ring !== 'none' || card.coach.label === '') continue;
+      expect(resolveLegacyFirstTimeCoachLabel(card.coach.label, 0, 57, false), card.id).toBe(card.coach.label);
+    }
   });
 
   it('anchors on the nearer opened border cell by walking distance, not straight-line distance', () => {
