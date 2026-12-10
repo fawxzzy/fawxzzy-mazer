@@ -679,8 +679,15 @@ describe('legacy progression', () => {
     expect(lowProfile.geometryBudgetLevel).toBe(99);
     expect(highProfile.geometryBudgetLevel).toBe(LAST_BUDGET_LEVEL);
     expect(resolveLegacyMazeGenerationProfileForProgression({ ...lowOrdinal, level: '150' }).geometryBudgetLevel).toBe(150);
-    expect(resolveLegacyMazeGenerationProfileForProgression({ ...highOrdinal, level: '1000000000000' }))
-      .toEqual(highProfile);
+    // DELIBERATE CHANGE (wrap ladder, 2026-12-09, Zac's pick 11B): past LAST_BUDGET_LEVEL the profile also carries the
+    // real level as wrapLadderLevel, because the wrap ladder and the Switch cadence keep reading it (a cadence keyed on
+    // the capped level gave every level past the cap the same roll). Every geometry field is still the ceiling profile.
+    const { wrapLadderLevel: farLadderLevel, ...farGeometry } = resolveLegacyMazeGenerationProfileForProgression({ ...highOrdinal, level: '1000000000000' });
+    const { wrapLadderLevel: highLadderLevel, ...highGeometry } = highProfile;
+    expect(farGeometry).toEqual(highGeometry);
+    expect(highLadderLevel).toBe(1000000);
+    expect(farLadderLevel).toBe(1000000000000);
+    expect(lowProfile.wrapLadderLevel).toBeUndefined();
   });
 
   test('does not rebase a real account whose progress was earned under a previous, lower-rate formula', () => {
