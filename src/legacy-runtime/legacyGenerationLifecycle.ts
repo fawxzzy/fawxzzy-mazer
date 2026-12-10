@@ -1,3 +1,4 @@
+import { isCellInHudKeepOut, normalizeLegacyHudKeepOut } from './legacyHudKeepOut';
 import {
   createLegacyGeneratedMenuMaze,
   createLegacyMaze,
@@ -591,7 +592,7 @@ const buildLegacyRuntimeMazeForMode = (
 
 // Wrap ladder: the grid size buildLegacyRuntimeMazeForMode builds for a scale and profile (seed-independent), read
 // before any base is built so the ladder can shape its wraps for the board (legacyWrapLadder.ts).
-const resolveLegacyBuildGridSize = (
+export const resolveLegacyBuildGridSize = (
   _mode: LegacyGenerationMode,
   scale: number,
   generationProfile: Partial<LegacyMazeGenerationProfile> | null | undefined,
@@ -1354,7 +1355,32 @@ const selectLegacyRuntimeMazeForMode = (
   };
 };
 
+// HUD keep-out: a profile with a footprint builds the plain maze for the seed FIRST (the maze every seed always had); only
+// when that maze's start or end star sits under the HUD is the whole selection rebuilt with those tiles kept clear. A seed
+// that is already clear therefore stays byte-identical, and only a colliding seed changes. Either way the snapshot carries
+// the footprint, because the key placers read it from there.
 const generateLegacyRuntimeMazeForMode = (
+  mode: LegacyGenerationMode,
+  scale: number,
+  seed: number,
+  generationProfile?: Partial<LegacyMazeGenerationProfile> | null,
+  selectionOptions: LegacyGenerationSelectionOptions = {},
+  aspectRatio = 1
+): LegacyMazeSnapshot => {
+  const hudKeepOut = normalizeLegacyHudKeepOut(generationProfile?.hudKeepOut);
+  if (hudKeepOut === null) {
+    return generateSelectedLegacyRuntimeMaze(mode, scale, seed, generationProfile, selectionOptions, aspectRatio);
+  }
+  const { hudKeepOut: _footprint, ...plainProfile } = generationProfile ?? {};
+  const plain = generateSelectedLegacyRuntimeMaze(mode, scale, seed, plainProfile, selectionOptions, aspectRatio);
+  const collides = isCellInHudKeepOut(hudKeepOut, plain.start.x, plain.start.y) || isCellInHudKeepOut(hudKeepOut, plain.goal.x, plain.goal.y);
+  const built = collides
+    ? generateSelectedLegacyRuntimeMaze(mode, scale, seed, generationProfile, selectionOptions, aspectRatio)
+    : plain;
+  return { ...built, hudKeepOut };
+};
+
+const generateSelectedLegacyRuntimeMaze = (
   mode: LegacyGenerationMode,
   scale: number,
   seed: number,

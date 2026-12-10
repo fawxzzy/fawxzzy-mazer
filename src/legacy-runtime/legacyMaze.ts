@@ -13,6 +13,7 @@ import {
 } from './legacyBleedPaths';
 import { isLegacyBleedGateCellHidden, type LegacyBleedGate } from './legacyBleedGateState';
 import { clampInteger } from './legacyDefaults';
+import { isCellInHudKeepOut, normalizeLegacyHudKeepOut, type LegacyHudCellRect } from './legacyHudKeepOut';
 import { LAST_BUDGET_LEVEL } from './legacyGeometryBudget';
 import { fillFloorIslands } from './legacyMazeIslands';
 import type { LegacyStaircaseStats } from './legacyMazeStaircase';
@@ -126,6 +127,11 @@ export interface LegacyMazeGenerationProfile {
   // ratio resolve to, so a play board fills the screen height (legacyBoardFullHeight.ts picks them from the
   // real layout). Absent or 0/0 keeps the grid exactly.
   gridGrowth?: { rows: number; cols: number };
+  // HUD keep-out (2026-12-10): the board cells the in-game HUD (Menu icon, key counter) covers on the play screen, as cell
+  // rectangles resolved from the real layout (render/hudKeepOutFootprint.ts). The start, the end star and the keys stay
+  // out from under it: only a collision re-picks, so a maze whose tiles are clear is byte-identical. Absent keeps every
+  // maze exactly (menu demo, previews, scripts without a screen).
+  hudKeepOut?: readonly LegacyHudCellRect[];
   // Replaces the hardcoded lower clamp of 4 on requestedCheckpoints so low
   // bands can request as few as 1.
   minCheckpoints: number;
@@ -166,6 +172,9 @@ export interface LegacyMazeSnapshot {
   goal: LegacyPoint;
   solutionPath: LegacyPoint[];
   seed: number;
+  // The HUD footprint this maze was built to keep its start, end star and keys out from under (the profile's, carried
+  // so the key placers read the same cells). Absent = none.
+  hudKeepOut?: readonly LegacyHudCellRect[];
   wrapTopologyDiagnostics?: LegacyWrapTopologyDiagnostics;
   generationBuildTrace?: {
     checkpointTiles: LegacyPoint[];
@@ -461,6 +470,8 @@ export const normalizeLegacyMazeGenerationProfile = (
   ...(profile?.feltScalesWithBoard === true ? { feltScalesWithBoard: true as const } : {}),
   // Same rule: only materialised when it grows the grid, so every other profile keeps its exact prior shape.
   ...(resolveGridGrowth(profile?.gridGrowth) !== null ? { gridGrowth: resolveGridGrowth(profile?.gridGrowth)! } : {}),
+  // Same rule: only materialised when the screen has a footprint to keep clear.
+  ...(normalizeLegacyHudKeepOut(profile?.hudKeepOut) !== null ? { hudKeepOut: normalizeLegacyHudKeepOut(profile?.hudKeepOut)! } : {}),
   minCheckpoints: clampInteger(profile?.minCheckpoints ?? DEFAULT_LEGACY_MAZE_GENERATION_PROFILE.minCheckpoints, 1, 50),
   requiredOppositeBorderConnections: {
     horizontal: profile?.requiredOppositeBorderConnections?.horizontal ?? DEFAULT_LEGACY_MAZE_GENERATION_PROFILE.requiredOppositeBorderConnections.horizontal,
@@ -1299,17 +1310,35 @@ const normalizeLegacyOpenTwoByTwoFloorBlocks = (
 // (Manhattan), then the longer route, then reading order, so it stays deterministic.
 const LEGACY_REBASE_ROUTE_SHARE = 0.7;
 
+// HUD keep-out: `avoid` marks tiles the in-game HUD covers. A pick never lands on one, unless every candidate does
+// (then the plain pick stands). With no tile avoided the pick is exactly the one above.
+export type LegacyTileAvoid = (point: LegacyPoint) => boolean;
+
+/** The avoid test for a profile's HUD footprint, or undefined when it carries none (every rule then stays exact). */
+export const resolveLegacyHudAvoid = (
+  profile: Pick<LegacyMazeGenerationProfile, 'hudKeepOut'> | null | undefined
+): LegacyTileAvoid | undefined => {
+  const rects = normalizeLegacyHudKeepOut(profile?.hudKeepOut);
+  return rects === null ? undefined : (point) => isCellInHudKeepOut(rects, point.x, point.y);
+};
+
 const pickLegacySpanAwareGoal = (
   entries: Iterable<{ distance: number; point: LegacyPoint }>,
   start: LegacyPoint,
   longest: { distance: number; point: LegacyPoint },
-  minDistance: number
+  minDistance: number,
+  avoid?: LegacyTileAvoid
 ): { distance: number; point: LegacyPoint } => {
   const floor = Math.max(minDistance, Math.floor(longest.distance * LEGACY_REBASE_ROUTE_SHARE));
+  const longestAvoided = avoid !== undefined && avoid(longest.point);
   let best = longest;
-  let bestSpan = Math.abs(longest.point.x - start.x) + Math.abs(longest.point.y - start.y);
+  let bestSpan = longestAvoided ? -1 : Math.abs(longest.point.x - start.x) + Math.abs(longest.point.y - start.y);
+  let found = !longestAvoided;
   for (const entry of entries) {
     if (entry.distance < floor) {
+      continue;
+    }
+    if (avoid !== undefined && avoid(entry.point)) {
       continue;
     }
 
@@ -1322,16 +1351,18 @@ const pickLegacySpanAwareGoal = (
     ) {
       best = entry;
       bestSpan = span;
+      found = true;
     }
   }
 
-  return best;
+  return found || avoid === undefined ? best : longest;
 };
 
 const normalizeLegacyPlayableTopology = (
   grid: boolean[][],
   start: LegacyPoint,
-  goal: LegacyPoint
+  goal: LegacyPoint,
+  avoid?: LegacyTileAvoid
 ): {
   goal: LegacyPoint;
   stats: NonNullable<LegacyMazeSnapshot['playableTopologyStats']>;
@@ -1393,9 +1424,10 @@ const normalizeLegacyPlayableTopology = (
   const shouldRebaseGoal = (
     originalGoalDistance === null
     || originalGoalDistance < Math.min(minPlayableRouteDistance, farthest.distance)
+    || (avoid !== undefined && avoid(goal))
   );
   const rebased = shouldRebaseGoal
-    ? pickLegacySpanAwareGoal(reachable.values(), start, farthest, Math.min(minPlayableRouteDistance, farthest.distance))
+    ? pickLegacySpanAwareGoal(reachable.values(), start, farthest, Math.min(minPlayableRouteDistance, farthest.distance), avoid)
     : null;
   const resolvedGoal = rebased !== null ? rebased.point : goal;
   const resolvedGoalDistance = rebased !== null
@@ -1675,7 +1707,8 @@ export const resolveFarthestReachableFloor = (
   grid: boolean[][],
   start: LegacyPoint,
   minDistance = 0,
-  requiredDistance = 0
+  requiredDistance = 0,
+  avoid?: LegacyTileAvoid
 ): { distance: number; point: LegacyPoint } => {
   let farthest = { distance: 0, point: clonePoint(start) };
   const reachable = resolveReachableFloorDistances(grid, start);
@@ -1687,7 +1720,7 @@ export const resolveFarthestReachableFloor = (
   }
 
   const floorDistance = farthest.distance >= requiredDistance ? Math.max(minDistance, requiredDistance) : minDistance;
-  const picked = pickLegacySpanAwareGoal(reachable.values(), start, farthest, floorDistance);
+  const picked = pickLegacySpanAwareGoal(reachable.values(), start, farthest, floorDistance, avoid);
   return {
     distance: picked.distance,
     point: clonePoint(picked.point)
@@ -1700,7 +1733,8 @@ const resolveLegacyFinalRouteState = (
   goal: LegacyPoint,
   minimumSolutionPathLength: number,
   playableTopologyStats: NonNullable<LegacyMazeSnapshot['playableTopologyStats']>,
-  workspace: LegacyGridSearchWorkspace
+  workspace: LegacyGridSearchWorkspace,
+  avoid?: LegacyTileAvoid
 ): {
   goal: LegacyPoint;
   routeQualityStats: NonNullable<LegacyMazeSnapshot['routeQualityStats']>;
@@ -1710,7 +1744,7 @@ const resolveLegacyFinalRouteState = (
   let solutionPath = buildShortestPath(grid, start, resolvedGoal);
 
   if (solutionPath.length < minimumSolutionPathLength) {
-    const farthest = resolveFarthestReachableFloor(grid, start, solutionPath.length, minimumSolutionPathLength - 1);
+    const farthest = resolveFarthestReachableFloor(grid, start, solutionPath.length, minimumSolutionPathLength - 1, avoid);
     if (farthest.distance + 1 > solutionPath.length) {
       resolvedGoal = farthest.point;
       solutionPath = buildShortestPath(grid, start, resolvedGoal);
@@ -2823,11 +2857,29 @@ export interface LegacyJourneyPlan {
   waypoints: LegacyPoint[];
 }
 
+// HUD keep-out: the nearest interior cell (by Chebyshev radius, then reading order) that is not avoided. No RNG is
+// drawn, so a plan whose start and goal are clear is the exact plan it was, and a nudged one leaves every later draw alone.
+const nudgeLegacyPointOffAvoid = (width: number, height: number, point: LegacyPoint, avoid: LegacyTileAvoid): LegacyPoint => {
+  if (!avoid(point)) { return point; }
+  const reach = Math.max(width, height);
+  for (let radius = 1; radius <= reach; radius += 1) {
+    for (let dy = -radius; dy <= radius; dy += 1) {
+      for (let dx = -radius; dx <= radius; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) { continue; }
+        const next = { x: point.x + dx, y: point.y + dy };
+        if (hasFullLegacyNeighborContext(width, height, next) && !avoid(next)) { return next; }
+      }
+    }
+  }
+  return point;
+};
+
 export const planLegacyJourney = (
   width: number,
   height: number,
   legs: number,
-  rng: () => number
+  rng: () => number,
+  avoid?: LegacyTileAvoid
 ): LegacyJourneyPlan => {
   const alongIsY = height >= width;
   const alongSize = alongIsY ? height : width;
@@ -2847,7 +2899,8 @@ export const planLegacyJourney = (
   const startCrossLow = rng() < 0.5;
   const reach = edge + Math.floor(crossSpan * 0.25);
   const sideCross = (low: boolean): number => (low ? pick(1, reach) : crossSize - 2 - pick(0, reach));
-  const start = toPoint(pick(1, band), sideCross(startCrossLow));
+  const plannedStart = toPoint(pick(1, band), sideCross(startCrossLow));
+  const start = avoid === undefined ? plannedStart : nudgeLegacyPointOffAvoid(width, height, plannedStart, avoid);
   const waypoints: LegacyPoint[] = [];
   for (let leg = 1; leg < legs; leg += 1) {
     const along = 1 + Math.round((alongSpan - 1) * (leg / legs)) + Math.floor(rng() * 3) - 1;
@@ -2855,7 +2908,8 @@ export const planLegacyJourney = (
     waypoints.push(toPoint(along, sideCross(startCrossLow === (leg % 2 === 0))));
   }
   const goalLow = legs % 2 === 0 ? startCrossLow : !startCrossLow;
-  waypoints.push(toPoint(alongSize - 2 - pick(0, band), sideCross(goalLow)));
+  const plannedGoal = toPoint(alongSize - 2 - pick(0, band), sideCross(goalLow));
+  waypoints.push(avoid === undefined ? plannedGoal : nudgeLegacyPointOffAvoid(width, height, plannedGoal, avoid));
   return { start, waypoints };
 };
 
@@ -2865,10 +2919,12 @@ const resolveLegacyJourneyCheckpoint = (
   height: number,
   pathMask: boolean[][],
   start: LegacyPoint,
-  planned: LegacyPoint
+  planned: LegacyPoint,
+  avoid?: LegacyTileAvoid
 ): LegacyPoint | null => {
   const acceptable = (point: LegacyPoint): boolean => (
     hasFullLegacyNeighborContext(width, height, point)
+    && (avoid === undefined || !avoid(point))
     && !isSamePoint(point, start)
     && !isAdjacentTo(point, start)
     && !isPathAt(pathMask, point)
@@ -2890,7 +2946,8 @@ const createLegacyCheckpointPathMaze = (
   width: number,
   height: number,
   seed: number,
-  generationProfile?: Partial<LegacyMazeGenerationProfile> | null
+  generationProfile?: Partial<LegacyMazeGenerationProfile> | null,
+  hudAvoid?: LegacyTileAvoid
 ): LegacyCheckpointPathBuilderResult => {
   const rng = createSeededRng(seed);
   const profile = normalizeLegacyMazeGenerationProfile(generationProfile);
@@ -2910,7 +2967,7 @@ const createLegacyCheckpointPathMaze = (
   // 'legs': the plan IS the walk. 'ends': random checkpoints, then one last leg to the planned goal.
   const journey = profile.journeyLegs === undefined && profile.journeyStart !== true
     ? null
-    : planLegacyJourney(width, height, profile.journeyLegs ?? 1, rng);
+    : planLegacyJourney(width, height, profile.journeyLegs ?? 1, rng, hudAvoid);
   const randomStartIndex = journey === null ? Math.floor(rng() * (width * height)) : 0;
   const rawStart = journey?.start ?? { x: randomStartIndex % width, y: Math.floor(randomStartIndex / width) };
   const deterministicSafetyStart = !hasFullLegacyNeighborContext(width, height, rawStart);
@@ -2937,7 +2994,11 @@ const createLegacyCheckpointPathMaze = (
     const plannedWaypoint = journeyWaypoints.shift();
     const journeyCheckpoint = plannedWaypoint === undefined
       ? null
-      : resolveLegacyJourneyCheckpoint(width, height, pathMask, start, plannedWaypoint);
+      : resolveLegacyJourneyCheckpoint(
+        width, height, pathMask, start, plannedWaypoint,
+        // Only the last waypoint (the goal) keeps clear of the HUD; the corners of the walk are not marked tiles.
+        journeyWaypoints.length === 0 ? hudAvoid : undefined
+      );
     // A journey follows its plan; a waypoint with no acceptable tile near it falls back to the random pick.
     const checkpointResult = journeyCheckpoint !== null
       ? { checkpoint: journeyCheckpoint, remainingCheckpoints: remainingCheckpoints - 1 }
@@ -3213,12 +3274,25 @@ const createLegacyCorridorMaze = (
   };
 };
 
+/**
+ * The maze for a seed. A profile with a HUD footprint keeps the start and the end star out from under it (the
+ * lifecycle only passes the footprint when the plain maze for the seed collides: legacyGenerationLifecycle.ts).
+ */
 export const createLegacyMaze = (
   width: number,
   height: number,
   seed: number,
   shortcutCount?: number,
   generationProfile?: Partial<LegacyMazeGenerationProfile> | null
+): LegacyMazeSnapshot => buildLegacyMaze(width, height, seed, shortcutCount, generationProfile, resolveLegacyHudAvoid(generationProfile));
+
+const buildLegacyMaze = (
+  width: number,
+  height: number,
+  seed: number,
+  shortcutCount: number | undefined,
+  generationProfile: Partial<LegacyMazeGenerationProfile> | null | undefined,
+  hudAvoid: LegacyTileAvoid | undefined
 ): LegacyMazeSnapshot => {
   const minGridAxis = generationProfile?.minGridAxis;
   const normalizedWidth = normalizeGridDimension(width, minGridAxis);
@@ -3235,7 +3309,7 @@ export const createLegacyMaze = (
     generationBuildTrace,
     wallArray,
     pathBuilderStats
-  } = createLegacyCheckpointPathMaze(normalizedWidth, normalizedHeight, seed, profile);
+  } = createLegacyCheckpointPathMaze(normalizedWidth, normalizedHeight, seed, profile, hudAvoid);
   const searchWorkspace = createLegacyGridSearchWorkspace(grid);
   let start = clonePoint(sourceStart);
   const rng = createSeededRng(seed ^ 0x5a17c0de);
@@ -3247,7 +3321,7 @@ export const createLegacyMaze = (
     0,
     Math.max(0, baseShortcutCount * 2)
   );
-  const { goal: normalizedGoal, stats: playableTopologyStats } = normalizeLegacyPlayableTopology(grid, start, sourceGoal);
+  const { goal: normalizedGoal, stats: playableTopologyStats } = normalizeLegacyPlayableTopology(grid, start, sourceGoal, hudAvoid);
   const minimumSolutionPathLength = Math.max(LEGACY_MIN_SCALE, Math.floor(linearSize * 1.5));
   let {
     goal,
@@ -3259,7 +3333,8 @@ export const createLegacyMaze = (
     normalizedGoal,
     minimumSolutionPathLength,
     playableTopologyStats,
-    searchWorkspace
+    searchWorkspace,
+    hudAvoid
   );
 
   normalizeLegacyOpenTwoByTwoFloorBlocks(
@@ -3280,7 +3355,8 @@ export const createLegacyMaze = (
     goal,
     minimumSolutionPathLength,
     playableTopologyStats,
-    searchWorkspace
+    searchWorkspace,
+    hudAvoid
   ));
 
   const shortcutResult = applyLegacyShortcutBridges(grid, rng, resolvedShortcutCount, wallArray);
@@ -3295,7 +3371,8 @@ export const createLegacyMaze = (
     goal,
     minimumSolutionPathLength,
     playableTopologyStats,
-    searchWorkspace
+    searchWorkspace,
+    hudAvoid
   ));
 
   const routeQualityReinforcementBudget = resolvedShortcutCount > 0
@@ -3335,7 +3412,8 @@ export const createLegacyMaze = (
       goal,
       minimumSolutionPathLength,
       playableTopologyStats,
-      searchWorkspace
+      searchWorkspace,
+      hudAvoid
     ));
   }
 
@@ -3457,6 +3535,7 @@ export const createLegacyMaze = (
     goal: clonePoint(goal),
     solutionPath,
     seed,
+    ...(profile.hudKeepOut !== undefined ? { hudKeepOut: profile.hudKeepOut } : {}),
     wrapTopologyDiagnostics,
     generationBuildTrace: {
       ...generationBuildTrace,

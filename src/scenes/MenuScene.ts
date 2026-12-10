@@ -180,6 +180,7 @@ import {
 import { LEGACY_FIRST_TIME_GUIDE_LABELS } from '../legacy-runtime/legacyFirstTimeGuide';
 import { drawGuideHazardGlyph, resolveGuideHazardAccent } from '../render/guideHazardGlyph';
 import { HazardMomentView } from '../render/hazardMomentRenderer';
+import { resolveLegacyPlayHudKeepOut } from '../render/hudKeepOutFootprint';
 import { ShardPlayPresenter } from '../render/shardPlayPresenter';
 import { isShardIntroCard, seedHazardPreviewStorage } from '../legacy-runtime/legacyShardHint';
 import {
@@ -191,7 +192,7 @@ import {
 } from '../legacy-runtime/legacyHazardOnboarding';
 import { resolveHazardAudioSound } from '../legacy-runtime/legacyHazardAudioEvents';
 import { GEOMETRY_BUDGET_SATURATION_LEVEL } from '../legacy-runtime/legacyGeometryBudget';
-import { applyLegacyGatedKeys } from '../legacy-runtime/legacyGatedKeyRun';
+import { applyLegacyGatedKeys, resolveLegacyGatedKeyCount } from '../legacy-runtime/legacyGatedKeyRun';
 import {
   createLegacySoundEffects,
   installLegacyAudioUnlock,
@@ -296,6 +297,7 @@ import {
   createLegacyMenuResetGenerationRequest,
   createLegacyPlayResetGenerationRequest,
   createLegacyRuntimeMazeForMode,
+  resolveLegacyBuildGridSize,
   consumeLegacyGenerationRequestState,
   createLegacyGenerationRequest,
   shouldConsumeLegacyGenerationRequest,
@@ -303,6 +305,7 @@ import {
   type LegacyGenerationMode,
   type LegacyGenerationRequest,
 } from '../legacy-runtime/legacyGenerationLifecycle';
+import { type LegacyMazeRenderFrame, resolveLegacyMazeRenderFrameFor } from '../legacy-runtime/legacyMazeRenderFrame';
 import {
   createLegacyResetRequest,
   hasPendingLegacyResetRequest,
@@ -875,15 +878,6 @@ interface VisualRect {
 interface VisualTextLabel {
   bounds: VisualRect;
   text: string;
-}
-
-interface LegacyMazeRenderFrame {
-  boardLeft: number;
-  boardTop: number;
-  boardWidth: number;
-  boardHeight: number;
-  tileSize: number;
-  safeInset: number;
 }
 
 interface LegacyPixelTileRect {
@@ -1630,9 +1624,6 @@ const LEGACY_PATH_TILE_CUE_ALPHA = 0.42;
 const LEGACY_PATH_CONNECTOR_SEAM_PAD_RATIO = 0.16;
 const LEGACY_PATH_CONNECTOR_SEAM_EDGE_ALPHA_RATIO = 0.72;
 const LEGACY_PATH_CONNECTOR_SEAM_CORE_ALPHA_RATIO = 0.94;
-const LEGACY_BOARD_MAZE_SAFE_INSET_RATIO = 0.018;
-const LEGACY_BOARD_MAZE_SAFE_INSET_MIN = 4;
-const LEGACY_BOARD_MAZE_SAFE_INSET_MAX = 7;
 // Bleed-off/wrap corridors are just a small strip past the board's own
 // edge -- easy to miss. A soft pulse travels from where the corridor meets
 // the grid (progress 0) out to the true screen edge (progress 1), fading in
@@ -9433,25 +9424,8 @@ export class MenuScene extends Phaser.Scene {
     boardWidth: number,
     boardHeight: number
   ): LegacyMazeRenderFrame {
-    const boardSize = Math.min(boardWidth, boardHeight);
-    const safeInset = clamp(
-      Math.round(boardSize * LEGACY_BOARD_MAZE_SAFE_INSET_RATIO),
-      LEGACY_BOARD_MAZE_SAFE_INSET_MIN,
-      LEGACY_BOARD_MAZE_SAFE_INSET_MAX
-    );
-    const renderWidth = Math.max(1, boardWidth - (safeInset * 2));
-    const renderHeight = Math.max(1, boardHeight - (safeInset * 2));
-
-    return {
-      // Whole css px: the baked board is an Image, and Phaser (roundPixels) floors an Image's position, so a
-      // fractional board origin put the board up to one css px away from the player, trail and markers.
-      boardLeft: Math.round(boardLeft + safeInset),
-      boardTop: Math.round(boardTop + safeInset),
-      boardWidth: renderWidth,
-      boardHeight: renderHeight,
-      tileSize: Math.min(renderWidth / Math.max(1, this.maze.width), renderHeight / Math.max(1, this.maze.height)),
-      safeInset
-    };
+    // The frame maths is shared with the HUD keep-out (legacyMazeRenderFrame.ts), so both place a cell the same way.
+    return resolveLegacyMazeRenderFrameFor(boardLeft, boardTop, boardWidth, boardHeight, this.maze.width, this.maze.height);
   }
 
   private resolveLegacyBoardTopCenterNotchBounds(
@@ -15727,19 +15701,35 @@ export class MenuScene extends Phaser.Scene {
     // MAZER-UI-101 full height: grow the played grid until it fills the screen height (legacyBoardFullHeight.ts).
     const geometry = readMazerViewportGeometry();
     const playScale = this.resolveLegacyProgressionScaleForMode(mode);
+    const viewport = {
+      width: geometry.fullBleed.width,
+      height: geometry.fullBleed.height,
+      safeArea: geometry.safeArea,
+      browserMobileParity: this.resolveLegacyBrowserMobileParity(geometry.fullBleed.width, geometry.fullBleed.height)
+    };
+    const aspectRatio = this.resolveLegacyBoardAspectRatioForMode(mode, playScale);
     const gridGrowth = resolveLegacyFullHeightGrowth({
-      viewport: {
-        width: geometry.fullBleed.width,
-        height: geometry.fullBleed.height,
-        safeArea: geometry.safeArea,
-        browserMobileParity: this.resolveLegacyBrowserMobileParity(geometry.fullBleed.width, geometry.fullBleed.height)
-      },
+      viewport,
       scale: playScale,
-      aspectRatio: this.resolveLegacyBoardAspectRatioForMode(mode, playScale),
+      aspectRatio,
       minGridAxis: profile.minGridAxis,
       boardScaleSetting: this.settings.scale
     });
-    return gridGrowth.rows > 0 || gridGrowth.cols > 0 ? { ...profile, gridGrowth } : profile;
+    const grown = gridGrowth.rows > 0 || gridGrowth.cols > 0 ? { ...profile, gridGrowth } : profile;
+    // HUD keep-out: the cells the Menu icon and the key counter cover on THIS screen, for the grid this profile builds, so
+    // the start, the end star and the keys stay out from under them (legacyHudKeepOut.ts). Re-resolved per request, so a
+    // resized window or a new level (key count) gets its own footprint.
+    const level = parseLegacyHazardLevel(track.level);
+    const hudKeepOut = resolveLegacyPlayHudKeepOut({
+      viewport,
+      scale: playScale,
+      boardScaleSetting: this.settings.scale,
+      gridSize: resolveLegacyBuildGridSize(mode, playScale, grown, aspectRatio),
+      keyCount: this.shards !== null && this.hazardGates !== null
+        ? resolveLegacyGatedKeyCount(level, this.resolveLegacyHazardExposureStage(mode, level))
+        : 0
+    });
+    return hudKeepOut === undefined ? grown : { ...grown, hudKeepOut };
   }
 
   private resolveLegacyTargetComplexityForMode(mode: RuntimeMode): number {

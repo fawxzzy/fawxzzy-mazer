@@ -58,6 +58,9 @@ interface MenuDemoSceneHarness {
   menuDemoCycleRecorded: boolean;
   menuDemoCycleStartedAtMs: number;
   menuDemoEpisode: null;
+  // The scene's key layer is off until a play maze installs it (MenuScene defaults): the HUD keep-out then counts no keys.
+  hazardGates: null;
+  shards: null;
   progressionState: LegacyProgressionState;
   settings: { controlMode: 'stick'; scale: number };
   time: { now: number };
@@ -116,6 +119,8 @@ const createScene = (progressionState = createEmptyLegacyProgressionState()): Me
     menuDemoCycleRecorded: false,
     menuDemoCycleStartedAtMs: 0,
     menuDemoEpisode: null,
+    hazardGates: null,
+    shards: null,
     offlineCompletionFlush: null,
     playCompletedAtMs: 0,
     playCyclePath: [],

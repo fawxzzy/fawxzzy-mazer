@@ -41,6 +41,7 @@ import {
   resolveLegacyBleedGateHiddenGrid
 } from './legacyBleedGates';
 import { bleedGateKey, resolveLegacyBleedGateBorderCells, type LegacyBleedGate } from './legacyBleedGateState';
+import { isCellInHudKeepOut, type LegacyHudCellRect } from './legacyHudKeepOut';
 import { solveLitState, type LitSolveResult } from './legacyLitStateSolver';
 
 interface GridPoint {
@@ -66,6 +67,8 @@ export interface LegacyGatedKeyMaze {
   readonly start: GridPoint;
   readonly goal: GridPoint;
   readonly bleedGates?: readonly LegacyBleedGate[];
+  /** The HUD cells the maze was built to keep marked tiles out from under (legacyHudKeepOut.ts); the keys keep clear too. */
+  readonly hudKeepOut?: readonly LegacyHudCellRect[];
 }
 
 export interface LegacyGatedKeyStep {
@@ -308,14 +311,15 @@ const pickRegionKey = (
   goal: GridPoint,
   region: readonly number[],
   wall: GridPoint,
-  forbidden: ReadonlySet<number>
+  forbidden: ReadonlySet<number>,
+  hudKeepOut?: readonly LegacyHudCellRect[]
 ): { key: GridPoint; corridor: boolean; detourGap: number } | null => {
   const width = litGrid[0]?.length ?? 0;
   const rules = createShardPlacementRules(graph, {
     start: graph.cellId(start.x, start.y),
     goal: graph.cellId(goal.x, goal.y),
     count: 1,
-    profile: resolveShardPlacementProfile('play', graph)
+    profile: resolveShardPlacementProfile('play', graph, hudKeepOut)
   });
   const d = rules.startGoalDistance;
   const range = resolveShardDetourRange(d, rules.deepestDetour);
@@ -533,7 +537,7 @@ const placeUngatedKeys = (
     start: graph.cellId(start.x, start.y),
     goal: graph.cellId(goal.x, goal.y),
     count,
-    profile: resolveShardPlacementProfile('play', graph)
+    profile: resolveShardPlacementProfile('play', graph, maze.hudKeepOut)
   });
   const unlitReach = measureBleedGateDistanceField(resolveLegacyBleedGateHiddenGrid(grid, gates), [start]);
   // Never on the start, the star, a Switch, a wrap tile or mouth, or another key (the same rule as the gated keys).
@@ -666,6 +670,11 @@ export const resolveLegacyGatedKeyPlan = (
       if (steps.some((step) => regionSet.has(idx(width, step.key))) || gates.some((other, i) => i !== gateIndex && regionSet.has(idx(width, other)))) return null;
       // The key lies in the pocket, which is blocked anyway, so the Switch tile is picked first and never reads the key.
       const blocked = (i: number): boolean => taken.has(i) || regionSet.has(i) || i === cell || isEdge(i);
+      // The Switch is a marked tile like a key: keep it out from under the HUD when any other tile will do.
+      const clearOfHud = (tiles: number[]): number[] => {
+        const clear = tiles.filter((i) => !isCellInHudKeepOut(maze.hudKeepOut, i % width, Math.floor(i / width)));
+        return clear.length > 0 ? clear : tiles;
+      };
       let tile: GridPoint | null = null;
       let chained = false;
       if (steps.length > 0) {
@@ -673,7 +682,7 @@ export const resolveLegacyGatedKeyPlan = (
         const stepGrid = resolveLegacyBleedGateHiddenGrid(litGrid, gates, litBefore);
         const fromStart = measureBleedGateDistanceField(stepGrid, [start]);
         const fromPrevKey = measureBleedGateDistanceField(stepGrid, [steps[steps.length - 1]!.key]);
-        const inPrev = lastRegion.filter((i) => !blocked(i) && fromStart[i]! >= 0 && fromPrevKey[i]! >= GATED_KEY_MIN_WALL_GAP);
+        const inPrev = clearOfHud(lastRegion.filter((i) => !blocked(i) && fromStart[i]! >= 0 && fromPrevKey[i]! >= GATED_KEY_MIN_WALL_GAP));
         if (inPrev.length > 0) {
           const litFromStart = measureBleedGateDistanceField(litGrid, [start]);
           const litToGoal = measureBleedGateDistanceField(litGrid, [goal]);
@@ -690,13 +699,13 @@ export const resolveLegacyGatedKeyPlan = (
         for (let i = 0; i < unlitFromStart.length; i += 1) {
           if (unlitFromStart[i]! >= 1 && !blocked(i)) startSide.push(i);
         }
-        tile = pickStartSideSwitchTile(litGrid, nothingLit, borders, start, goal, startSide, startWalk[cell]!);
+        tile = pickStartSideSwitchTile(litGrid, nothingLit, borders, start, goal, clearOfHud(startSide), startWalk[cell]!);
         if (tile === null) return null;
       }
       const movedGates = gates.map((other, i) => (i === gateIndex ? { ...other, x: tile!.x, y: tile!.y } : other));
       const forbidden = resolveLegacyGatedKeyReservedCells(maze, litGrid, movedGates);
       for (const step of steps) forbidden.add(idx(width, step.key));
-      const picked = pickRegionKey(withWallGraph(stepGraph, cell), litGrid, start, goal, region, wall, forbidden);
+      const picked = pickRegionKey(withWallGraph(stepGraph, cell), litGrid, start, goal, region, wall, forbidden, maze.hudKeepOut);
       if (picked === null) return null;
       const apart = manhattan(picked.key, wall) >= GATED_KEY_MIN_WALL_GAP ? 0 : 1;
       return {
