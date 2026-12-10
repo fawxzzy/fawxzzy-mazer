@@ -802,7 +802,7 @@ const selectLegacyGeometryBudgetMaze = (
     return sameRequired ? generationProfile : { ...generationProfile, requiredOppositeBorderConnections: required };
   };
   // Wrap ladder: the shape a wrapped base asks for. Every wrapped base asks for the whole shape except the last
-  // blocks before the plain fallback: each of those asks for one wrap fewer (reduceWrapLadderShape, never below one),
+  // blocks before the plain fallback: each of those asks for one wrap fewer (reduceWrapLadderShape, never below two),
   // so a board that cannot land the whole shape degrades to fewer wraps before it falls back to plain. A forced
   // wrapRungs option keeps its shape on every wrapped base.
   const wrappedBaseCount = gateSearch ? GEOMETRY_BUDGET_BASE_CANDIDATES - GATE_PLAIN_FALLBACK_BASES : GEOMETRY_BUDGET_WRAP_BASE_ATTEMPTS;
