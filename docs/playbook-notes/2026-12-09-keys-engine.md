@@ -10,4 +10,12 @@
 - Failure Mode (2026-12-10, wrap ladder #814): real multi-Switch boards made the cut search evaluate every pocket on every wrap path (Switch tile, key, about seven distance fields each) and then verify only the top 12; build p90 rose 30-55% at levels 200 and 400.
 - Pattern: when only the top K of a ranked list is used, give each item an optimistic bound rank that is cheap to compute and evaluate lazily in bound order; verify the best evaluated item once no unevaluated bound can beat it. With a unique tiebreak at the end of the rank this verifies exactly what the eager sort did (0 plan diffs over 477 boards, L400 plan p90 338 -> 69 ms), and the eager path stays as an option the test compares against.
 - Evidence: tests/legacy-runtime/legacyGatedKeyPlan.test.ts (incl. lazy = eager on real multi-Switch boards), tests/architecture/hazard-schedule-contract.test.ts, scripts/analysis/gated-key-census.ts (100 seeds per level and viewport, phone 390 and 320 and laptop 1440, on the wrap ladder; numbers in the product contract amendment and the PR body).
+- Evidence (numbers, two seed sets):
+  - Worker seeds: gated hit 96.6-100% at every level and viewport; chained Switches 303 of 304 steps; 0 key overlaps on 1800 boards.
+  - Reviewer's fresh seeds (salt 813): gated hit 100% in most cells, 95.7% in 3 cells (L100 1440 44/46, L200 1440 89/93, L400 320 91/95); chained Switches 1 miss in 12 cells (L300 320, 43/44); 0 bad boards of 1200 (L100-400) and 0 of 180 (L500/600/820). Main before #813 had 43 key overlaps in 1200 boards on the same seeds.
+- Known limits (each a follow-up, none a blocker; nobody plays past about level 13 today):
+  - (a) The key cut runs on the main thread after the worker hands the board back. Node timing p90: 17-66 ms at L100-300, 144 ms at L400 390, 331 ms at L600 390, 718 ms at L820 1440 (max 1897 ms). A phone is slower. Fix: move the cut into the generation worker or bound its search.
+  - (b) At 320x568, the 4-key (L300) and 7-key (L820) counter pill and the Menu button sit over the top-right walls. At 1440x900 L820, the pill overlaps the board.
+  - (c) Wall-clock build p90 vs main is about +20-21% in two cells (L300 320, L400 390), from noisy concurrent runs.
+  - (d) Not checked: a real phone, in-browser timing, and 20x20 and fallback boards (the smallest seen was 21x45). Save/restore, quit-to-menu and manifest v4 compatibility were checked by reading the code only, not by playing.
 - Status: source proof only; not checked on a real phone.
