@@ -10,7 +10,15 @@
 //   levels 140-199   gated 0.00 | 0.00 -> 0.78 | 0.94   saving mean 14.5 | 15.8
 //   levels 200-282   gated 0.00 | 0.00 -> 0.50 | 0.93   saving mean 12.1 | 13.6
 //   levels 283-600   unchanged: a wrap there gave gated 0.28 | 0.25 at saving 1 only (the felt ceiling leaves a gate
-//                    one step of saving) and cost the level its 905 reverse floor, so the floor stops at 282.
+//                    one step of saving) and cost the level its 905 reverse floor, so the floor stopped at 282.
+//
+// Wrap ladder (2026-12-09, Zac's pick 11B; legacyWrapLadder.ts): production mazes take their wraps from the ladder
+// (1 from level 10 up to 4 from level 200), gate levels carry up to 1/2/3/4 Switches from levels 20/100/200/300, and
+// the Switch cadence keys on the player's real level (it used to stop at LAST_BUDGET_LEVEL, so every level from 288
+// shared one roll). The level-283 wall is gone: the felt ceiling grows by an allowance per wrap
+// (resolveGeometryBudgetWrapCeilingAllowance), so a wrapped maze at the top of the ladder lands with gates that save
+// real steps, and a wrapped maze is held to the wrap reverse floor (371 at the top) instead of the plain 905. That
+// choice is an ASSUMPTION flagged for Zac in the wrap ladder PR (MAZER-GEN-032).
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { isBleedGateLevel, placeLegacyBleedGateWithHint } from '../../src/legacy-runtime/legacyBleedGates';
@@ -21,6 +29,7 @@ import {
   LAST_BUDGET_LEVEL,
   resolveGeometryBudgetGateSearch,
   resolveGeometryBudgetGateWrapFloor,
+  resolveGeometryBudgetReverseFloor,
   resolveGeometryBudgetTarget
 } from '../../src/legacy-runtime/legacyGeometryBudget';
 import { measurePricedFeltSteps } from '../../src/legacy-runtime/legacyMazeFeltDifficulty';
@@ -35,8 +44,8 @@ const range = (from: number, to: number, step: number): number[] => {
   for (let level = from; level <= to; level += step) { levels.push(level); }
   return levels;
 };
-// The generator keys the cadence on the budget level, which stops at LAST_BUDGET_LEVEL.
-const isGateBudgetLevel = (level: number): boolean => isBleedGateLevel(Math.min(level, LAST_BUDGET_LEVEL));
+// Wrap ladder: the generator keys the cadence on the player's level (no longer capped at LAST_BUDGET_LEVEL).
+const isGateBudgetLevel = (level: number): boolean => isBleedGateLevel(level);
 
 const golden = JSON.parse(readFileSync(new URL('../fixtures/progression-ladder-golden.v1.json', import.meta.url), 'utf8')) as {
   seed: number;
@@ -49,10 +58,11 @@ describe('MAZER-GEN-031: the gate wrap floor', () => {
     expect(resolveGeometryBudgetGateWrapFloor(FROM, true)).toBe(1);
     expect(resolveGeometryBudgetGateWrapFloor(TO + 50, true)).toBe(1);
     expect(resolveGeometryBudgetGateWrapFloor(GEOMETRY_BUDGET_FELT_SATURATION_LEVEL - 1, true)).toBe(1);
-    // The felt ceiling leaves a gate about one step of saving from the felt saturation level on: no wrap there.
-    expect(resolveGeometryBudgetGateWrapFloor(GEOMETRY_BUDGET_FELT_SATURATION_LEVEL, true)).toBe(0);
-    expect(resolveGeometryBudgetGateWrapFloor(LAST_BUDGET_LEVEL, true)).toBe(0);
-    expect(resolveGeometryBudgetGateWrapFloor(1_000, true)).toBe(0);
+    // Wrap ladder: the floor used to stop at the felt saturation level (the felt ceiling left a gate one step of saving
+    // there). The ceiling now grows per wrap, so the floor runs on to the end of the ladder.
+    expect(resolveGeometryBudgetGateWrapFloor(GEOMETRY_BUDGET_FELT_SATURATION_LEVEL, true)).toBe(1);
+    expect(resolveGeometryBudgetGateWrapFloor(LAST_BUDGET_LEVEL, true)).toBe(1);
+    expect(resolveGeometryBudgetGateWrapFloor(1_000, true)).toBe(1);
     expect(resolveGeometryBudgetGateWrapFloor(TO + 50, false)).toBe(0);
     expect(resolveGeometryBudgetGateWrapFloor(FROM, false)).toBe(0);
   });
@@ -181,16 +191,36 @@ describe('MAZER-GEN-031: a gated maze past the fade is a sound maze', () => {
     expect(gated).toBeGreaterThan(6);
   }, 120_000);
 
-  test('from the felt saturation level the gate has no room to save anything, so those levels stay plain and keep their 905 reverse floor', () => {
+  test('wrap ladder: from the felt saturation level mazes keep their wraps, gate levels keep Switches that save steps, and a wrapped maze is held to the wrap reverse floor', () => {
+    // Before the ladder these levels were plain (no wrap, no gate, reverse floor 905): the felt ceiling left a gate one
+    // step of saving. With the per-wrap ceiling allowance they carry the ladder's 3-4 wraps (the board decides).
+    let gated = 0;
+    const plain: string[] = [];
     for (const board of LADDER_BOARDS) {
       for (const level of [GEOMETRY_BUDGET_FELT_SATURATION_LEVEL, LAST_BUDGET_LEVEL, 300, 450, 1_000]) {
-        const maze = generateLadderMaze(level, board, seedForIndex(1)) as LegacyMazeSnapshot;
-        expect(maze.wrapStats, `${board.name} ${level}`).toBeUndefined();
-        expect(maze.bleedGates ?? [], `${board.name} ${level}`).toEqual([]);
-        expect(maze.reverseStats?.floor, `${board.name} ${level}`).toBe(905);
+        for (let index = 0; index < 2; index += 1) {
+          const maze = generateLadderMaze(level, board, seedForIndex(index)) as LegacyMazeSnapshot;
+          const label = `${board.name} ${level} ${index}`;
+          const rungs = maze.wrapStats?.rungs ?? 0;
+          if (rungs === 0) { plain.push(label); }
+          expect(maze.reverseStats?.floor, label).toBe(resolveGeometryBudgetReverseFloor(level, rungs));
+          expect(maze.solutionPath[maze.solutionPath.length - 1], label).toEqual(maze.goal);
+          const gates = maze.bleedGates ?? [];
+          if (!isGateBudgetLevel(level)) { expect(gates, label).toEqual([]); continue; }
+          if (gates.length === 0) { continue; }
+          gated += 1;
+          for (const gate of gates) { expect(gate.gatedSaving, label).toBeGreaterThan(0); }
+        }
       }
     }
-  }, 120_000);
+    expect(gated).toBeGreaterThan(0);
+    // The ladder asks for its wraps; it does not promise them. A maze none of whose wrapped bases lands in its felt
+    // window falls back to a plain maze (held to the plain 905 floor, checked above through its rungs) rather than ship
+    // off-window. Measured on these frozen boards (2026-12-09): 3 of 30, all desktop seed 0 at 283, 288 and 300 (the felt
+    // level is the same from 283 on, so it is one board shape that cannot land its wraps three times). The production
+    // device table on the size-rule-3 boards, which are larger at these levels, is in the wrap ladder PR.
+    expect(plain.length, JSON.stringify(plain)).toBeLessThanOrEqual(3);
+  }, 180_000);
 
   test('a gated maze still lands its felt window (priced, the gate weighed)', () => {
     let checked = 0;
@@ -220,14 +250,15 @@ describe('MAZER-GEN-031: a gated maze past the fade is a sound maze', () => {
     }
   });
 
-  test('levels without a gate keep a plain maze past the fade (no wrap, no gate)', () => {
+  test('wrap ladder: levels without a gate past the old fade carry wraps and no Switch', () => {
+    // Before the ladder these levels were plain (the fade ended at 140). They now carry the ladder's wraps, open.
     let checked = 0;
     for (const board of LADDER_BOARDS) {
       let onBoard = 0;
       for (const level of range(TO + 1, 282, 1)) {
         if (isGateBudgetLevel(level) || onBoard >= 6) { continue; }
         const maze = generateLadderMaze(level, board, seedForIndex(0)) as LegacyMazeSnapshot;
-        expect(maze.wrapStats, `${board.name} ${level}`).toBeUndefined();
+        expect(maze.wrapStats?.rungs ?? 0, `${board.name} ${level}`).toBeGreaterThan(0);
         expect(maze.bleedGates ?? [], `${board.name} ${level}`).toEqual([]);
         onBoard += 1;
         checked += 1;

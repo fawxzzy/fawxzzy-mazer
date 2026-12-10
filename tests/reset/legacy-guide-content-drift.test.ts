@@ -19,12 +19,8 @@ import {
   buildLegacyGuideSheetModel,
   type LegacyGuideRow
 } from '../../src/legacy-runtime/legacyGuideContent';
-import {
-  GEOMETRY_BUDGET_WRAP_FADE_FROM_LEVEL,
-  GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL,
-  resolveGeometryBudgetLoopPlan,
-  resolveGeometryBudgetWrapRungs
-} from '../../src/legacy-runtime/legacyGeometryBudget';
+import { resolveGeometryBudgetLoopPlan } from '../../src/legacy-runtime/legacyGeometryBudget';
+import { resolveWrapLadderCount } from '../../src/legacy-runtime/legacyWrapLadder';
 import { LEGACY_MODE_SELECT_COMING_SOON_LABEL, LEGACY_MODE_SELECT_TITLE } from '../../src/legacy-runtime/legacyModeSelectPlan';
 import { resolveLegacyNavigationTarget } from '../../src/legacy-runtime/legacyMaze';
 import { resolveFirstTimeCard } from '../../src/legacy-runtime/legacyFirstTimeCards';
@@ -370,22 +366,19 @@ describe('guide copy only names things that exist', () => {
     expect(FIRST_TIME_GATED_GUIDE_ROWS['locked-gate']).toBe('mechanic.locked-gate');
   });
 
-  test('Wrap: the ladder really gives some mazes a wrap corridor (never early, fading out to none, never all of a level while it fades)', () => {
-    // The Wrap row is only true if mazes really have open edges: wrap corridors from level 10, a seeded
-    // share of every level while they fade out, none once the fade is over.
-    const seeds = Array.from({ length: 200 }, (_, index) => 1337 + (index * 104729));
-    const rungs = (level: number) => seeds.map((seed) => resolveGeometryBudgetWrapRungs(level, seed));
-    expect(rungs(5).every((count) => count === 0)).toBe(true);
-    expect(rungs(60).every((count) => count === 2)).toBe(true);
-    // A quarter of the way into the fade the expected count is a fraction: some mazes of the level
-    // wrap and some do not. (At the midpoint it is exactly one rung, so every maze wraps once.)
-    const quarter = Math.floor((3 * GEOMETRY_BUDGET_WRAP_FADE_FROM_LEVEL + GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL) / 4);
-    const lateQuarter = Math.floor((GEOMETRY_BUDGET_WRAP_FADE_FROM_LEVEL + (3 * GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL)) / 4);
-    expect(rungs(quarter).some((count) => count > 0)).toBe(true);
-    expect(rungs(lateQuarter).some((count) => count > 0)).toBe(true);
-    expect(rungs(lateQuarter).some((count) => count === 0)).toBe(true);
-    expect(rungs(GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL).every((count) => count === 0)).toBe(true);
-    expect(rungs(198).every((count) => count === 0)).toBe(true);
+  test('Wrap: the ladder really gives mazes wrap corridors (never early, more as you climb)', () => {
+    // The Wrap row is only true if mazes really have open edges. Wrap ladder (Zac's pick 11B, 2026-12-09): no wrap
+    // before level 10, then 1, 2, 3 and 4 wraps from levels 10, 30, 100 and 200 (the board decides how many fit,
+    // legacyWrapLadder.ts). The fade that took every wrap away by level 140 is gone from production mazes, so the
+    // row's "open edges" stays true at every level from 10 on.
+    expect(resolveWrapLadderCount(5)).toBe(0);
+    expect(resolveWrapLadderCount(9)).toBe(0);
+    for (const level of [10, 30, 60, 100, 140, 198, 283, 400, 1000]) {
+      expect(resolveWrapLadderCount(level), String(level)).toBeGreaterThan(0);
+    }
+    for (let level = 11; level <= 400; level += 1) {
+      expect(resolveWrapLadderCount(level)).toBeGreaterThanOrEqual(resolveWrapLadderCount(level - 1));
+    }
   });
 
   test('Levels: a clear raises the level ordinal by one and later difficulty bands differ from the tutorial', () => {

@@ -11,12 +11,11 @@ import {
   GEOMETRY_BUDGET_REVERSE_FLOOR_WRAP_PERMILLE,
   GEOMETRY_BUDGET_SATURATION_LEVEL,
   resolveGeometryBudgetFringeCells,
-  resolveGeometryBudgetGateWrapFloor,
   resolveGeometryBudgetReverseFloor,
   GEOMETRY_BUDGET_WINDOW,
-  GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL,
   resolveGeometryBudgetTarget
 } from '../../src/legacy-runtime/legacyGeometryBudget';
+import { countWrapLadderShape, resolveWrapLadderShape } from '../../src/legacy-runtime/legacyWrapLadder';
 import {
   createEmptyLegacyProgressionState,
   LEGACY_PROGRESSION_STORAGE_KEY,
@@ -25,7 +24,6 @@ import {
   resolveGeometryBudgetLevel,
   resolveLegacyMazeGenerationProfileForProgression
 } from '../../src/legacy-runtime/legacyProgression';
-import { isBleedGateLevel } from '../../src/legacy-runtime/legacyBleedGates';
 import { measureFelt, measurePricedFeltSteps } from '../../src/legacy-runtime/legacyMazeFeltDifficulty';
 import type { LegacyMazeSnapshot } from '../../src/legacy-runtime/legacyMaze';
 import {
@@ -128,12 +126,15 @@ const reverseFeltOf = (maze: ReturnType<typeof generateLadderMaze>): number => {
 // Ladder v2 (2026-11-11): the double lure applies to every maze of every level from 2 (it was a
 // mastery tier past level 268), and every maze is held to a reverse floor. The documented floor
 // per band, as a permille of the level's forward target (legacyGeometryBudget.ts):
-//   levels 2..9 and 140..288, a maze with no wrap corridor: 975 (905 at the top class)
-//   levels 10..139, a maze that owns a wrap corridor:        400
+//   levels 2..9, a maze with no wrap corridor: 975 (905 at the top class)
+//   levels 10..288, a maze that owns a wrap corridor: 400
+// Wrap ladder (2026-12-09): levels 140..288 used to be a plain band (975, 905 at the top class). They now own the
+// ladder's 3-4 wraps, so they are held to the wrap floor like every wrapped maze (the L283 fix, an ASSUMPTION flagged
+// for Zac in the wrap ladder PR).
 const FLOOR_BANDS = [
   { name: 'plain 2-9', levels: [2, 3, 5, 9], wrapped: false, permille: 975 },
   { name: 'wrapped 10-139', levels: [10, 12, 20, 30, 50, 100, 120, 139], wrapped: true, permille: 400 },
-  { name: 'plain 140-288', levels: [140, 160, 198, 240, 283, 288], wrapped: false, permille: 975 }
+  { name: 'wrapped 140-288', levels: [140, 160, 198, 240, 283, 288], wrapped: true, permille: 400 }
 ] as const;
 // Mean reverse felt of the ladder before the lure (docs/research/MAZER_PROGRESSION_FINAL_AUDIT_2026-11-10.md,
 // "What if the lure covered levels 2 to 268", forced-off column), phone / desktop, 40 seeds.
@@ -155,12 +156,9 @@ describe('progression ladder v2: the double lure on every level from 2, and the 
             // Every ladder maze carries the stats: nothing generates through the old, un-lured path.
             expect(stats).toBeDefined();
             const rungs = (maze as LegacyMazeSnapshot).wrapStats?.rungs ?? 0;
-            // Wrap rules are unchanged: no wrap corridor below level 10 or from level 140 on, except the one
-            // wrap a gate level keeps for its gate (MAZER-GEN-031, legacy-gate-survival.test.ts).
+            // No wrap corridor below level 10; from there a maze owns at most its wrap ladder shape (legacyWrapLadder.ts).
             if (level < 10) { expect(rungs).toBe(0); }
-            if (level >= GEOMETRY_BUDGET_WRAP_FADE_TO_LEVEL) {
-              expect(rungs).toBeLessThanOrEqual(resolveGeometryBudgetGateWrapFloor(level, isBleedGateLevel(Math.min(level, GEOMETRY_BUDGET_SATURATION_LEVEL))));
-            }
+            expect(rungs).toBeLessThanOrEqual(countWrapLadderShape(resolveWrapLadderShape(level, seed, maze.width, maze.height)));
             const wrapped = rungs > 0;
             wrappedCount += wrapped ? 1 : 0;
             // A maze is held to the floor of the wrap corridors it actually owns (the rare maze of a
@@ -179,9 +177,10 @@ describe('progression ladder v2: the double lure on every level from 2, and the 
             expect(forward).toBeGreaterThanOrEqual(target);
             expect(forward).toBeLessThanOrEqual(target + GEOMETRY_BUDGET_WINDOW);
           }
-          // Levels 10..99 keep their band's wrap corridors (measured: 99.5 to 100 percent up to level 60,
-          // 94 to 97 at level 100 after the lure, the rest fell back to plain bases; all of them before).
-          if (band.wrapped && level <= 99) { expect(wrappedCount).toBeGreaterThanOrEqual(5); }
+          // Wrapped bands keep their wrap corridors (measured: 99.5 to 100 percent up to level 60, 94 to 97 at
+          // level 100 after the lure, the rest fell back to plain bases; the wrap ladder PR measured 0 plain falls
+          // from level 100 on, 4-17 of 40 seeds at levels 30/60 as before the ladder).
+          if (band.wrapped) { expect(wrappedCount).toBeGreaterThanOrEqual(5); }
         }
       }
     }
@@ -194,19 +193,27 @@ describe('progression ladder v2: the double lure on every level from 2, and the 
         const level = Number(levelText);
         const values = sampleSeeds.map((seed) => reverseFeltOf(generateLadderMaze(level, board, seed)));
         const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
-        expect(mean).toBeGreaterThanOrEqual(1.5 * before[boardIndex]!);
+        // Wrap ladder (2026-12-09): the audit measured levels 150 and 198 as plain mazes held to the plain floor (975
+        // permille). They now carry the ladder's wraps and are held to the wrap floor (400 permille), so the lure buys
+        // less reverse there: measured 1.61 / 1.19 (phone 150 / 198) and 1.20 / 1.21 (desktop) times the un-lured mean,
+        // against 1.5 before. The bar for those levels is 1.15; levels 30 and 100 were wrapped then too and keep 1.5.
+        expect(mean).toBeGreaterThanOrEqual((level >= 140 ? 1.15 : 1.5) * before[boardIndex]!);
       }
     }
   }, 240_000);
 
-  test('the plateau class: a level from the end of the fringe on is the same lured class, held to 905 reverse steps (no mastery share, no level past 288 adds one)', () => {
+  // Wrap ladder (2026-12-09): the plateau class used to be plain and held to 905 reverse steps. It now owns the
+  // ladder's wraps, so it is held to the wrap floor of the top target (371); the class is still one class.
+  test('the plateau class: a level from the end of the fringe on is the same lured class, held to the wrap reverse floor of the top target (no mastery share, no level past 288 adds one)', () => {
     for (const board of LADDER_BOARDS) {
       for (const level of [GEOMETRY_BUDGET_FRINGE_END_LEVEL, 300, 388, 1_000]) {
         for (const seed of sampleSeeds.slice(0, 6)) {
           const maze = generateLadderMaze(level, board, seed);
           const stats = (maze as LegacyMazeSnapshot).reverseStats!;
-          expect(stats.floor).toBe(905);
-          expect(stats.reverseFelt).toBeGreaterThanOrEqual(905);
+          const rungs = (maze as LegacyMazeSnapshot).wrapStats?.rungs ?? 0;
+          expect(stats.floor).toBe(resolveGeometryBudgetReverseFloor(level, rungs));
+          expect(stats.floor).toBe(rungs > 0 ? 371 : 905);
+          expect(stats.reverseFelt).toBeGreaterThanOrEqual(stats.floor);
           expect((maze as LegacyMazeSnapshot).fringeStats?.cells).toBe(GEOMETRY_BUDGET_FRINGE_CAP);
           expect((maze as unknown as { masteryStats?: unknown }).masteryStats).toBeUndefined();
         }
@@ -334,6 +341,8 @@ describe('progression ladder golden fingerprints (levels 1..300)', () => {
   // Regenerate deliberately with
   //   npx vite-node scripts/analysis/progression-ladder-golden.ts --write
   // and explain the change in review: it reshuffles every player's mazes.
+  // Last regenerated 2026-12-09 for the wrap ladder (Zac's pick 11B): on each board 227 of the 271 levels from 30 on
+  // changed (2 wraps from 30, 3 from 100, Switches by the real level); levels 1..29 are unchanged.
   const golden = JSON.parse(readFileSync(new URL('../fixtures/progression-ladder-golden.v1.json', import.meta.url), 'utf8')) as {
     seed: number;
     levels: number;

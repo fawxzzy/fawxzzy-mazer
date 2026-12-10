@@ -154,8 +154,10 @@ describe('geometry budget wiring (every bounded progression level 2..99)', () =>
   // below what the target earned, and never lifts it past LAST_BUDGET_LEVEL.
   test('guard (a): a huge ordinal at the minimum target complexity (drifted save) is the ceiling class, never the corridor', () => {
     const track = { ...baselineTrack, level: '1000000', completedCycles: '999999', targetComplexity: 8 };
+    // Wrap ladder (2026-12-09): the profile also carries the real level for the wrap ladder and the Switch cadence,
+    // which keep climbing past LAST_BUDGET_LEVEL; the geometry is still the ceiling class.
     expect(resolveLegacyMazeGenerationProfileForProgression(track))
-      .toEqual(resolveGeometryBudgetProfile(LAST_BUDGET_LEVEL));
+      .toEqual({ ...resolveGeometryBudgetProfile(LAST_BUDGET_LEVEL), wrapLadderLevel: 1_000_000 });
     expect(resolveLegacyMazeGenerationProfileForProgression(track).layout).toBeUndefined();
     // Level 1 itself (ordinal 1, target 8) stays the corridor.
     expect(resolveLegacyMazeGenerationProfileForProgression(trackForLevel(1)).layout).toBe('corridor');
@@ -182,7 +184,10 @@ describe('geometry budget wiring (every bounded progression level 2..99)', () =>
     const top = { ...baselineTrack, level: '1', targetComplexity: 400 };
     expect(resolveLegacyMazeGenerationProfileForProgression(top)).toEqual(resolveGeometryBudgetProfile(99));
     const beyond = { ...baselineTrack, level: '123456789012345678901234567890', targetComplexity: 400 };
-    expect(resolveLegacyMazeGenerationProfileForProgression(beyond)).toEqual(resolveGeometryBudgetProfile(LAST_BUDGET_LEVEL));
+    // Wrap ladder: the real level rides along for the ladder (a past-the-top ladder level); geometry is the ceiling class.
+    const { wrapLadderLevel, ...beyondGeometry } = resolveLegacyMazeGenerationProfileForProgression(beyond);
+    expect(beyondGeometry).toEqual(resolveGeometryBudgetProfile(LAST_BUDGET_LEVEL));
+    expect(wrapLadderLevel).toBeGreaterThan(LAST_BUDGET_LEVEL);
   });
 
   test('guard (c): repaired impossible saves land on the level-1 corridor profile', () => {
