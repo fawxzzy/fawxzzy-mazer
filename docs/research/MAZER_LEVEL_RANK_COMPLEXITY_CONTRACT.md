@@ -1,10 +1,20 @@
 # Mazer Level, Rank, Complexity, And AI Progression Contract
 
-Last updated: 2026-11-11 (ladder v2: the double lure on levels 2 to 268, mastery tier removed)
+Last updated: 2026-12-09 (wrap ladder, pick 11B; before that 2026-11-11, ladder v2: the double lure on levels 2 to 268, mastery tier removed)
 
 Status: implemented source contract; provider migration and server-owned cutover remain separately gated.
 
 This document defines how Mazer should connect player performance, AI-runner performance, maze complexity, rank, level, and future Atlas/playbook learning. It is intentionally narrow: no enemies, traps, obstacles, items, Stripe licensing, or diagonal graph work are included in this contract yet.
+
+## 2026-12-09 Wrap ladder (Zac's pick 11B): wraps and Switches climb with the level
+
+Owner pick 11B (2026-12-09). Source change; modelled difficulty, headless only, not player-tested. Supersedes the wrap bands and the 100->140 fade (the "Wrap fade" passages below are history).
+
+- **Ladder.** `src/legacy-runtime/legacyWrapLadder.ts`: wraps 1 from level 10, 2 from 30, 3 from 100, 4 from 200; a Switch cap of 1 from level 20, 2 from 100, 3 from 200, 4 from 300 (Switch k guards wrap k). Whether a level carries Switches is still the cadence (`isBleedGateLevel`), now keyed on the player's real level past `LAST_BUDGET_LEVEL` (the profile carries `wrapLadderLevel`).
+- **Shape per board.** A horizontal wrap is a row, so its axis length is the board height; a vertical wrap is a column, axis length the width. Two wraps on one axis need that axis >= 41 cells (`BLEED_LARGE_AXIS_LENGTH`). Two wraps: one per axis (70%) or both on the long axis (30%) when it is >= 41. Three: the large axis doubled (seeded 50/50 when both are large; one per axis, 2, when neither is). Four: only when both axes are >= 41, otherwise 3 (or 2).
+- **Asked, not promised.** The maze can land fewer wraps (a wrap that saves too much or crowds another is rejected) and fewer Switches (a further Switch needs a wrap whose hiding strands no floor, and a tile that pays for its detour). The base search takes a clean landing short of the shape after 4 bases (build time); its last 8 wrapped bases ask for one wrap fewer (`reduceWrapLadderShape`, never below 2) before the plain fallback. When no base lands in its felt window, the bases tried wrapped are retried plain with the same seeds, so the search never covers fewer plain bases than before the ladder.
+- **L283 wall (MAZER-GEN-032), an ASSUMPTION for Zac.** From the felt saturation level wrapped mazes used to be held to the plain reverse floor (905 permille of the target) under the unchanged felt ceiling, so no wrap could land and levels 283+ were plain. Now the felt ceiling grows 60 steps per wrap (`WRAP_CEILING_ALLOWANCE_PER_WRAP`), the gate wrap floor no longer stops at the saturation level, and a wrapped maze is held to the wrap reverse floor (371 at the top) instead of 905.
+- **Unchanged.** Board size and zoom, tile style, the dark neon look, key placement and the key lock curve; hazards stay behind `?lab=hazards`.
 
 ## 2026-08-24 Room-subsystem retirement
 

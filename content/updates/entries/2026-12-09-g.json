@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-09-g",
+  "releasedOn": "2026-12-09",
+  "headline": "More wrap paths as you climb",
+  "lines": [
+    "Mazes add wrap paths in steps: two from level 30, three from 100 and four from 200.",
+    "A maze can carry more Switches: up to two from level 100, three from 200, four from 300.",
+    "Four wrap paths only appear on mazes that are large in both directions."
+  ]
+}
