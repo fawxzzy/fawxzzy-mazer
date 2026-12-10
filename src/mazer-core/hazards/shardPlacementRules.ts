@@ -66,6 +66,14 @@ export interface ShardHudKeepOut {
   readonly rows: number;
 }
 
+/** A rectangle of grid cells the HUD covers (left/top = its first cell), resolved from the real layout. */
+export interface ShardHudRect {
+  readonly left: number;
+  readonly top: number;
+  readonly cols: number;
+  readonly rows: number;
+}
+
 export interface ShardPlacementProfile {
   readonly id: ShardPlacementProfileId;
   /** True: from saturation on the band is the strict per-level rung (play). False: rule 2's band at every level (menu). */
@@ -74,6 +82,11 @@ export interface ShardPlacementProfile {
   readonly maxCount: number | null;
   /** HUD zone in tiles from the top-RIGHT corner, or null when the surface shows no HUD counter. */
   readonly hudKeepOut: ShardHudKeepOut | null;
+  /**
+   * Cell rectangles the real HUD covers (Menu icon, key counter), added to the corner zone above. Present only when the
+   * caller measured them (legacyHudKeepOut.ts); absent keeps the corner zone alone, exactly as before.
+   */
+  readonly hudRects?: readonly ShardHudRect[];
 }
 
 const clampInt = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, Math.round(value)));
@@ -92,7 +105,8 @@ export const resolveShardPlayHudKeepOut = (board: { readonly width: number; read
 /** The placement profile for a surface and board (default surface: play). */
 export const resolveShardPlacementProfile = (
   id: ShardPlacementProfileId,
-  board: { readonly width: number; readonly height: number }
+  board: { readonly width: number; readonly height: number },
+  hudRects?: readonly ShardHudRect[] | null
 ): ShardPlacementProfile => (
   id === 'menu'
     ? {
@@ -101,7 +115,13 @@ export const resolveShardPlacementProfile = (
       maxCount: clampInt(Math.floor((board.width * board.height) / SHARD_MENU_CELLS_PER_KEY), 1, SHARD_MENU_MAX_KEYS),
       hudKeepOut: null
     }
-    : { id, strictTail: true, maxCount: null, hudKeepOut: resolveShardPlayHudKeepOut(board) }
+    : {
+      id,
+      strictTail: true,
+      maxCount: null,
+      hudKeepOut: resolveShardPlayHudKeepOut(board),
+      ...(hudRects !== undefined && hudRects !== null && hudRects.length > 0 ? { hudRects } : {})
+    }
 );
 
 /** Rule 2 detour (steps on top of `d`) for one key: `[max(4, min(d/4, deepest/2)), max(floor, 0.6 d)]`. */
@@ -139,14 +159,28 @@ export const resolveShardPairSpacing = (startGoalDistance: number, count: number
   Math.max(SHARD_PAIR_MIN_STEPS, Math.ceil(startGoalDistance / (2 * (Math.max(1, count) + 1))))
 );
 
-/** Cells inside a top-right HUD zone. */
-export const resolveShardHudCells = (graph: HazardGraph, keepOut: ShardHudKeepOut | null): Set<HazardCellId> => {
+/** Cells inside a top-right HUD zone, plus any measured rectangles (the real Menu icon and key counter). */
+export const resolveShardHudCells = (
+  graph: HazardGraph,
+  keepOut: ShardHudKeepOut | null,
+  rects?: readonly ShardHudRect[] | null
+): Set<HazardCellId> => {
   const cells = new Set<HazardCellId>();
-  if (keepOut === null) return cells;
-  const cols = Math.min(graph.width, Math.max(0, Math.floor(keepOut.cols)));
-  const rows = Math.min(graph.height, Math.max(0, Math.floor(keepOut.rows)));
-  for (let y = 0; y < rows; y += 1) {
-    for (let x = graph.width - cols; x < graph.width; x += 1) cells.add((y * graph.width) + x);
+  if (keepOut !== null) {
+    const cols = Math.min(graph.width, Math.max(0, Math.floor(keepOut.cols)));
+    const rows = Math.min(graph.height, Math.max(0, Math.floor(keepOut.rows)));
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = graph.width - cols; x < graph.width; x += 1) cells.add((y * graph.width) + x);
+    }
+  }
+  for (const rect of rects ?? []) {
+    const x0 = Math.max(0, Math.floor(rect.left));
+    const y0 = Math.max(0, Math.floor(rect.top));
+    const x1 = Math.min(graph.width, x0 + Math.max(0, Math.floor(rect.cols)));
+    const y1 = Math.min(graph.height, y0 + Math.max(0, Math.floor(rect.rows)));
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) cells.add((y * graph.width) + x);
+    }
   }
   return cells;
 };
@@ -216,7 +250,7 @@ export const createShardPlacementRules = (graph: HazardGraph, options: CreateSha
   const d = Math.max(0, fromStart[goal]!);
   const endClearance = resolveShardEndClearance(d);
   const pairSpacing = resolveShardPairSpacing(d, options.count);
-  const hudCells = resolveShardHudCells(graph, options.profile.hudKeepOut);
+  const hudCells = resolveShardHudCells(graph, options.profile.hudKeepOut, options.profile.hudRects);
   const preferredCells = new Set(options.preferredCells ?? []);
   const sx = graph.cellX(start);
   const sy = graph.cellY(start);

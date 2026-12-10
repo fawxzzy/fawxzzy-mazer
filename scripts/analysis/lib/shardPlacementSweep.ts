@@ -6,7 +6,9 @@
 // resolveLegacyProgressionScaleForMode / resolveLegacyBoardAspectRatioForMode /
 // resolveLegacyMazeGenerationProfileForMode): board-scale setting 50, floating touch controls, no safe area,
 // browser-mobile parity off (a node run has no window). Keep in sync if those resolvers change.
-import { createLegacyGenerationRequest } from '../../../src/legacy-runtime/legacyGenerationLifecycle';
+import { createLegacyGenerationRequest, resolveLegacyBuildGridSize } from '../../../src/legacy-runtime/legacyGenerationLifecycle';
+import { resolveLegacyGatedKeyCount } from '../../../src/legacy-runtime/legacyGatedKeyRun';
+import { resolveLegacyPlayHudKeepOut } from '../../../src/render/hudKeepOutFootprint';
 import { resolveLegacyFullHeightGrowth } from '../../../src/legacy-runtime/legacyBoardFullHeight';
 import type { LegacyBoardSizeRule } from '../../../src/legacy-runtime/legacyBoardScale';
 import { GEOMETRY_BUDGET_SATURATION_LEVEL } from '../../../src/legacy-runtime/legacyGeometryBudget';
@@ -81,7 +83,16 @@ export const createShippedPlayJobInput = (level: number, viewport: ShardSweepVie
     minGridAxis: profile.minGridAxis,
     boardScaleSetting: BOARD_SCALE_SETTING
   });
-  const generationProfile = gridGrowth.rows > 0 || gridGrowth.cols > 0 ? { ...profile, gridGrowth } : profile;
+  const grown = gridGrowth.rows > 0 || gridGrowth.cols > 0 ? { ...profile, gridGrowth } : profile;
+  // MenuScene.resolveLegacyMazeGenerationProfileForMode('play'): the HUD footprint of the grid this profile builds.
+  const hudKeepOut = resolveLegacyPlayHudKeepOut({
+    viewport: { width: viewport.width, height: viewport.height, browserMobileParity: false },
+    scale,
+    boardScaleSetting: BOARD_SCALE_SETTING,
+    gridSize: resolveLegacyBuildGridSize('play', scale, grown, aspectRatio),
+    keyCount: resolveLegacyGatedKeyCount(level)
+  });
+  const generationProfile = hudKeepOut === undefined ? grown : { ...grown, hudKeepOut };
   const request = createLegacyGenerationRequest({
     aspectRatio,
     currentSeed: 1,

@@ -87,7 +87,7 @@ export interface LegacyShardInstallOptions {
    * no HUD zone). `mode: 'menu'` forces `menu` (2026-12-01 menu lane); the fixed menu snapshot installs nothing.
    */
   readonly placementProfile?: ShardPlacementProfileId;
-  /** Override the profile's HUD zone (tiles from the top-left), e.g. from the real chip layout; null = no zone. */
+  /** Override the profile's HUD zone (tiles from the top-RIGHT corner); null = no zone. */
   readonly hudKeepOut?: ShardHudKeepOut | null;
   /** Placement contract (default v2). `'v1'` is the pre-2026-12-01 pick, kept for before/after sweeps. */
   readonly placementRule?: 'v1' | 'v2';
@@ -193,7 +193,8 @@ export class LegacyShardRun {
       // adapter walls it for any maze that carries `bleedGates` (slice 5, adapter-wide).
       const { graph, start, goal } = createLegacyMazeHazardGraph(maze);
       // A menu install always uses the menu profile (never strict, 1-3 keys, no HUD zone), whatever the caller passed.
-      const profile = resolveShardPlacementProfile(options.mode === 'menu' ? 'menu' : (options.placementProfile ?? 'play'), graph);
+      // The play profile also keeps clear of the measured HUD rectangles the maze was built against (maze.hudKeepOut).
+      const profile = resolveShardPlacementProfile(options.mode === 'menu' ? 'menu' : (options.placementProfile ?? 'play'), graph, maze.hudKeepOut);
       const result = computeShardLayer(graph, {
         start,
         goal,

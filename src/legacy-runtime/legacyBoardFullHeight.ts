@@ -15,7 +15,7 @@
 import { resolveLegacyBoardDimensions } from './legacyBoardScale';
 import { LEGACY_GRID_GROWTH_MAX, normalizeGridDimension } from './legacyMaze';
 import type { LegacyBoardPlanViewport } from './legacyBoardPlan';
-import { resolveLegacyMenuLayout } from './legacyMenuLayout';
+import { resolveLegacyMenuLayout, type LegacyMenuLayout } from './legacyMenuLayout';
 
 export interface LegacyGridGrowth {
   rows: number;
@@ -40,6 +40,24 @@ const MAX_STEPS = LEGACY_GRID_GROWTH_MAX / 2;
 // adding columns would just widen the maze to the screen; the owner approved the phone fix, not a new desktop board.
 const isPortraitViewport = (viewport: LegacyBoardPlanViewport): boolean => viewport.height > viewport.width;
 
+/**
+ * The real play layout for a grid of `width` x `height` cells on this viewport: the one call the growth below and the
+ * HUD footprint (render/hudKeepOutFootprint.ts) both read, so neither can drift from the other or from MenuScene.
+ */
+export const resolveLegacyPlayLayoutForGrid = (
+  viewport: LegacyBoardPlanViewport,
+  scale: number,
+  boardScaleSetting: number,
+  width: number,
+  height: number
+): LegacyMenuLayout => resolveLegacyMenuLayout(viewport.width, viewport.height, boardScaleSetting, width, height, 'play', {
+  browserMobileParity: viewport.browserMobileParity ?? false,
+  knownCellScale: scale,
+  menuActionMode: 'guest',
+  safeArea: viewport.safeArea,
+  useFloatingTouchControls: true
+});
+
 export const resolveLegacyFullHeightGrowth = (input: LegacyFullHeightInput): LegacyGridGrowth => {
   const { viewport, scale, aspectRatio, minGridAxis, boardScaleSetting = 50 } = input;
   if (!isPortraitViewport(viewport) || !(viewport.width > 0) || !(viewport.height > 0)) {
@@ -50,15 +68,8 @@ export const resolveLegacyFullHeightGrowth = (input: LegacyFullHeightInput): Leg
     width: normalizeGridDimension(requested.width, minGridAxis),
     height: normalizeGridDimension(requested.height, minGridAxis)
   };
-  const layoutOptions = {
-    browserMobileParity: viewport.browserMobileParity ?? false,
-    knownCellScale: scale,
-    menuActionMode: 'guest',
-    safeArea: viewport.safeArea,
-    useFloatingTouchControls: true
-  } as const;
   const tileFor = (width: number, height: number): number => (
-    resolveLegacyMenuLayout(viewport.width, viewport.height, boardScaleSetting, width, height, 'play', layoutOptions).tileSize
+    resolveLegacyPlayLayoutForGrid(viewport, scale, boardScaleSetting, width, height).tileSize
   );
   const baseTile = tileFor(base.width, base.height);
   let rows = 0;

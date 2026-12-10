@@ -8,6 +8,7 @@
 //
 // Deterministic (seeded by the maze seed, row-major candidate order), a no-op returning the SAME object
 // when the maze has no stub, integer-only, and cheap (one scan of the grid when there is nothing to do).
+import { isCellInHudKeepOut } from './legacyHudKeepOut';
 import type { LegacyMazeSnapshot } from './legacyMaze';
 import { createFeltExplorer } from './legacyMazeFeltDifficulty';
 import { collectOneTileStubs, fixOneTileStubs, forceRemoveOneTileStubs } from './legacyMazeStubs';
@@ -80,6 +81,8 @@ export const applyOneTileStubRule = <T extends StubPassMaze>(maze: T): T => {
     if ((!isStart && !isGoal) || host === null) { continue; }
     const otherEnd = isStart ? next.goal : next.start;
     if (host.x === otherEnd.x && host.y === otherEnd.y) { continue; }
+    // HUD keep-out: an endpoint never moves onto a tile the HUD covers (the nub stays where it was).
+    if (isCellInHudKeepOut(next.hudKeepOut, host.x, host.y)) { continue; }
     const path = next.solutionPath;
     const onRoute = path.length > 2 && (isStart
       ? path[0]!.x === tip.x && path[0]!.y === tip.y && path[1]!.x === host.x && path[1]!.y === host.y
