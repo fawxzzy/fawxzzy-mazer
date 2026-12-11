@@ -17,7 +17,12 @@ so nothing is added there before an apply.
 | `rollback.sql` | drops the functions; drops each table only when empty, else keeps it and raises NOTICE `MAZER_COINSYNC_ROLLBACK_KEPT_TABLE` |
 | `preimage/pack/` | fresh read-only live preimage, 2026-12-11T21:09Z, VERIFIED (EVIDENCE.txt, SHA256SUMS.txt) |
 | `scratch-test/pg17/` | stub, seed, check, extra cases, run logs (each log carries `### tested_file=<path> sha256=<hash>` headers) |
-| `SHA256SUMS.txt` | sha256 of every file in this folder |
+| `SHA256SUMS.txt` | sha256 of every file in this folder, as committed (LF; `.gitattributes` sets `eol=lf`) |
+
+Line endings: the preimage JSON files were captured with CRLF and git stores them as LF, so `preimage/pack/SHA256SUMS.txt`
+(written at capture time) matches the original capture folder `C:\ATLAS\tmp\coinsync-preimage-20261211`, not the
+committed copies; the top-level `SHA256SUMS.txt` matches the committed bytes. apply.sql and rollback.sql were LF from
+the start, so their hashes are the same in the working copy, the git blob and the scratch logs.
 
 ## Evidence (PG 17.9 scratch, runner postgres non-superuser, 2026-12-11T21:17Z)
 
