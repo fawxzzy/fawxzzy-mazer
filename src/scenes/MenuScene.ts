@@ -2706,6 +2706,9 @@ export class MenuScene extends Phaser.Scene {
     this.mailHook.activate(); // MAIL HOOK
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.helpLauncher.destroy());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.mailHook.destroy()); // MAIL HOOK
+    // destroy() closes Mail without a change callback and this field survives a scene restart: reset the edge so a stale
+    // "was open" never reads as a close (and drops one tap) on the first change after the restart.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.frontDoorMailCloseEdge(false); });
     // MAZER-PWA-009: a new version starts waiting -> rebuild, so the main menu shows the row and badge. Only on the bare
     // main menu: a run, the pause or an open overlay is never rebuilt mid-gesture; closeOverlay() and enterMenuMode()
     // rebuild later and pick the ready state up then.

@@ -63,6 +63,13 @@ describe('close edge: only a real open -> closed change starts the release windo
     expect(edge(true)).toBe(false);
     expect(edge(false)).toBe(true);
   });
+
+  test('a shutdown reset (edge(false), result ignored) leaves no stale "was open" behind', () => {
+    const edge = createSurfaceCloseEdge();
+    edge(true); // Mail open when the scene shuts down
+    edge(false); // SHUTDOWN handler: reset, return value discarded
+    expect(edge(false)).toBe(false); // first change after the restart is not a close
+  });
 });
 
 describe('rating popup: only a popup that is on screen blocks Start', () => {
@@ -131,6 +138,10 @@ describe('front-door Start gate wiring in MenuScene (source pin)', () => {
     expect(mail).toContain('this.noteFrontDoorSurfaceClosed();');
     // the old form re-stamped on every onChanged while Mail was closed (unread flips, catalog refresh)
     expect(mail).not.toContain('if (!this.mailHook.isOpen())');
+  });
+
+  test('a scene shutdown resets the Mail close edge (the field survives a restart, destroy() fires no change callback)', () => {
+    expect(source).toContain('this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.frontDoorMailCloseEdge(false); });');
   });
 
   test('Help stamps on close; the rating popup stamps on close only when it was shown', () => {
