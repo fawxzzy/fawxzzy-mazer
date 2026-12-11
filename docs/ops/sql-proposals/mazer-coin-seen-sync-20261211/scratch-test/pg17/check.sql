@@ -233,8 +233,14 @@ begin
     '[{"id":"level-1.controls","revision":3},{"id":"guide-viewed/bleed-gate","revision":1},{"id":"tip.trail"}]');
   if pg_temp.statuses(r) <> 'raised,unchanged,added' then raise exception 'CHECK_FAILED merge push: %', pg_temp.statuses(r); end if;
   r := pg_temp.seen('00000000-0000-0000-0000-0000000000a1', '[]');
-  if r -> 'markers' <> '[{"id":"guide-viewed/bleed-gate","revision":2},{"id":"guide-viewed/pulseGate","revision":1},{"id":"level-1.controls","revision":3},{"id":"met/mechanic.wrap","revision":1},{"id":"tip.trail","revision":1}]'::jsonb then
+  -- Order of the returned set is collation-dependent (production en_US.UTF-8, scratch C): compare as a set.
+  if (select string_agg((e ->> 'id') || '@' || (e ->> 'revision'), ',' order by (e ->> 'id') collate "C")
+      from jsonb_array_elements(r -> 'markers') e)
+     <> 'guide-viewed/bleed-gate@2,guide-viewed/pulseGate@1,level-1.controls@3,met/mechanic.wrap@1,tip.trail@1' then
     raise exception 'CHECK_FAILED pull after union: %', r -> 'markers';
+  end if;
+  if exists (select 1 from jsonb_array_elements(r -> 'markers') e where not (e ? 'first_seen_at')) then
+    raise exception 'CHECK_FAILED pull lacks first_seen_at';
   end if;
   perform pg_temp.ok('seen: union of two devices, revision = max, lower revision ignored, nothing removed, [] pulls the set');
 end $$;

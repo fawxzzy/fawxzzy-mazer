@@ -65,8 +65,10 @@ ledger with per-account unique ids makes every retry, replay and two-device merg
 - Status precedence per event: `invalid` (shape, level < 2) -> `duplicate` -> `level_ahead` -> `rate_limited` ->
   `quota` -> `applied`. Duplicate comes first so a retry of an already-banked coin is always "done", whatever limits
   say now.
-- Seen markers are idempotent by construction (upsert with `revision = greatest(old, new)`; statuses `added`,
-  `raised`, `unchanged`, `limit`, `invalid`).
+- Seen markers are idempotent by construction: under the per-user lock the function reads the row, then either
+  inserts it (`added`, or `limit` past 512) or raises it (`raised` when the new revision is higher, else `unchanged`).
+  The insert itself is `on conflict do update set revision = greatest(old, new)`, so even without the lock a race
+  could only keep the higher revision, never fail or lower it.
 - Invalid entries are never echoed back (results are positional) and nothing is written for them.
 
 ## 4. Offline and merge rules
@@ -80,7 +82,9 @@ ledger with per-account unique ids makes every retry, replay and two-device merg
   the balance. When spends arrive (ECON-001), the contract's "spends held if balance would go negative" rule needs a
   v2 RPC; this table already has `kind` for that.
 - Seen: union by id, revision = max, never removes. Push on change (debounced), pull at hydrate, merge locally as union
-  with the same max/min rules the store already uses for guest merge.
+  with the same max/min rules the store already uses for guest merge. The server keeps only `revision` and
+  `first_seen_at` (the pull returns both); `count` and `lastAckedAt` stay device-local, because nothing on screen reads
+  them across devices. A pulled marker merges as revision = max, firstAckedAt = min(local, server first_seen_at).
 
 ## 5. Reset semantics
 
@@ -167,6 +171,33 @@ The privacy/data page should mention "coin balance and tutorial progress are sav
   replace local `levels` when higher (so another device's banked coins are hidden on this device's board).
 - **Seen:** push changed markers debounced (~1 s, like settings), pull at hydrate with `[]`, union locally.
 
+## 10b. Accepted deviations (recorded after the independent review, 2026-12-11)
+
+- **RLS enabled, not forced.** The older mazer user tables force RLS. These tables have no client privilege at all and
+  the only writer is the owner's SECURITY DEFINER code; forcing would make that code depend on the runner keeping
+  BYPASSRLS. The apply postcondition aborts if a client role gains any table privilege or a policy appears.
+- **Coin id instead of a UUID `clientEventId`.** `docs/architecture/MAZER-OFFLINE-SYNC-CONTRACT.md:114` asks for a
+  client UUID per outbox entry plus a schema `version`. A coin's natural id (`L<level>:<seed>:<cell>`) is used instead
+  because it is deterministic: two devices banking the same coin produce the same id, which is what makes the union
+  exact; a random UUID per device would double-credit. The version lives in the RPC name (`_v1`) and the outbox key
+  (`.v1`). The contract should gain a line allowing a deterministic natural key when it is stable across devices.
+- **`authenticated` includes Supabase anonymous users and Fitness/Web accounts** (one shared auth project). Any such
+  session can call the RPCs for its own id only: it can bank coins only on levels its own `player_level` allows (no
+  progression row = level 1 = nothing bankable) and write at most 512 markers. Exposure: a few small rows per account;
+  no read or write of anyone else's data (tested).
+- **Rollback dead end.** After a rollback that kept tables with rows, apply.sql refuses forever
+  (`MAZER_COINSYNC_PREIMAGE_TABLE_EXISTS`, tested). The way forward is a separate functions-only re-create file
+  (the function section of apply.sql plus a preflight that requires the kept tables), written and scratch-tested
+  only if that rollback ever happens.
+- **No call budget for no-write calls.** A batch of only duplicate / invalid / level_ahead events writes nothing and is
+  not counted against the daily cap. Each call is bounded (<= 100 events, <= 16 KB, index lookups, 3 s lock wait, 15 s
+  statement cap at apply time; the function sets lock_timeout 3s), and PostgREST rate limits sit in front. A per-call
+  budget is the upgrade path if abuse is seen.
+- **Lock window on `auth.users`** (measured on PG17 scratch): apply holds SHARE ROW EXCLUSIVE until commit (blocks
+  auth.users row writes such as sign-up and sign-in timestamps for Fitness and Web too); rollback's table drop holds
+  ACCESS EXCLUSIVE (blocks reads too). Both last milliseconds once granted and give up after 3 s queued. Run either in
+  a low-traffic window right after a fresh waiting-locks read.
+
 ## 11. OPEN DECISIONS (Zac)
 
 1. **Seen markers on reset.** Recommend: survive reset for signed-in players (spec D7 says reset clears). If cleared
@@ -185,4 +216,6 @@ The privacy/data page should mention "coin balance and tutorial progress are sav
 - `level_ahead` coins after a reset wait until the level is re-reached.
 - Every behaviour here needs client work (outbox, flush, sign-in move, reset change); until it ships the tables stay
   empty.
-- Independent review of the SQL has not been done yet (required before the owner box).
+- Independent review: first pass HOLD (SQL sound, evidence and docs gaps); fixes in section 10b and the proposal
+  README; a re-review at the final hashes is still required before the owner box.
+- The apply and the rollback each briefly lock `auth.users`, which Fitness and Web share (section 10b).

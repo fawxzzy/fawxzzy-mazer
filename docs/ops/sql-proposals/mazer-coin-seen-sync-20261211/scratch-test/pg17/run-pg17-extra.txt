@@ -1,11 +1,11 @@
-﻿# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-11T21:17Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
-### tested_file=apply.sql sha256=d5f69bde2abcbef245a9e992eb8cb78ca971365cfd67d313650ce7eb56d3288f
-### tested_file=rollback.sql sha256=162959c3b2c767557c11981bf97f85da2726e2fb2ca7078cf3fbd975b0792b6a
+﻿# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-11T21:30Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale en_US.UTF-8 (matches production)
+### tested_file=apply.sql sha256=4baf2a81757fcfe6ecc1ce0da86c72af897f03ea6dd930f8866c555dd2b65630
+### tested_file=rollback.sql sha256=54dab161b5ad89628fbac72d7adbba8e5076ed817193694dbfa989b6d75f11a4
 ### tested_file=scratch-test/pg17/app-stub.sql sha256=d728e74fbe68a84feb3cc13baca54ea2aeb5b7738daf7bcacc404b18c5ef1a3e
 ### tested_file=scratch-test/pg17/stub-super.sql sha256=8153d574a85f7a9106b9d7a5f16aaee3dfb569edb6296b14e65d9f11ea8efc3f
 ### tested_file=scratch-test/pg17/seed.sql sha256=431b56c1b1e0a886d54d0b4df849ddbd1b608f3bdd0e8a50a61fcbd10671b522
-### tested_file=scratch-test/pg17/check.sql sha256=b1446de7b6c05be702656ab99951fa225d74df2093a71f369ff3fd209c185c74
-### tested_file=scratch-test/pg17/extra-cases.ps1 sha256=c4db656b7ee604de84dbf497985a883920ce97371827cbc46f95da223b82e1bb
+### tested_file=scratch-test/pg17/check.sql sha256=efc90fc0375d02d8472b6b99aa20797a22183bcaa2d0f6f162852e88202518f1
+### tested_file=scratch-test/pg17/extra-cases.ps1 sha256=70d51dbf62c80a3576bc9fa62a4a44d7ce3822adde0ece0ee4cd4135aca70974
 # command: powershell -File scratch-test/pg17/extra-cases.ps1 -Dir <scratch>
 
 === 1. check.sql on a fresh clone (expect 14 CHECK_PASS, 0 CHECK_FAILED)
@@ -25,9 +25,30 @@ CHECK_PASS RLS/ACL as authenticated: 7 of 7 direct reads/writes denied; RPC work
 CHECK_PASS anon: tables and all three RPCs denied
 CHECK_PASS count=14 CHECK_FAILED count=0
 rows left after check (expect 0 0): 0|0
-=== 2. MUTANT quota disabled (expect check.sql to FAIL with CHECK_FAILED on the quota)
-mutant result: CHECK_FAILED level-2 quota
-PASS  mutant without quota is caught by check.sql
+=== 2. MUTANTS: each guard removed in turn; the apply postcondition or check.sql must catch every one
+PASS  mutant quota caught by check.sql (CHECK_FAILED level-2 quota)
+PASS  mutant level_ahead caught by check.sql (CHECK_FAILED level ahead (A at 10))
+PASS  mutant daily-cap caught by check.sql (CHECK_FAILED daily cap 3000)
+PASS  mutant coin-binding caught by check.sql (CHECK_FAILED coin push for another account was accepted)
+PASS  mutant seen-binding caught by check.sql (CHECK_FAILED seen push for another account was accepted)
+PASS  mutant state-binding caught by check.sql (CHECK_FAILED coin state read for another account was accepted)
+PASS  mutant seen-512-cap caught by check.sql (CHECK_FAILED per-user cap 512)
+PASS  mutant seen-max-revision caught by check.sql (CHECK_FAILED merge push)
+PASS  mutant batch-size caught by check.sql (CHECK_FAILED payload limits)
+PASS  mutant anon-execute caught by the apply postcondition (MAZER_COINSYNC_POSTCONDITION_FUNCTION_ACL)
+PASS  mutant client-table-grant caught by the apply postcondition (MAZER_COINSYNC_POSTCONDITION_CLIENT_TABLE_PRIVILEGE)
+PASS  mutant rls-off caught by the apply postcondition (MAZER_COINSYNC_POSTCONDITION_RLS)
+mutants caught=12 of 12
+=== 2b. preflight aborts (expect each named ERROR and nothing created)
+PASS  preflight abort MAZER_COINSYNC_PREIMAGE_MISSING_SCHEMA (functions created=0)
+PASS  preflight abort MAZER_COINSYNC_PREIMAGE_MISSING_AUTH_USERS (functions created=0)
+PASS  preflight abort MAZER_COINSYNC_PREIMAGE_MISSING_PROGRESSION (functions created=0)
+PASS  preflight abort MAZER_COINSYNC_PREIMAGE_TABLE_EXISTS (functions created=0)
+PASS  preflight abort MAZER_COINSYNC_PREIMAGE_FUNCTION_EXISTS (functions created=0)
+=== 2c. lock modes on auth.users (apply and rollback run with their final COMMIT swapped for a pg_locks read + ROLLBACK)
+apply    auth.users lock: AccessShareLock,ShareRowExclusiveLock
+rollback auth.users lock: AccessExclusiveLock
+rollback + apply wall time on the stub incl. 2 node/psql starts: 495 ms
 === 3. rollback with rows present
 wrote (expect balance=1, markers=1): balance=1
 wrote (expect balance=1, markers=1): markers=1

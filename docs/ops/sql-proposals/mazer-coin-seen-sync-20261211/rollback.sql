@@ -6,8 +6,11 @@
 -- MAZER_COINSYNC_ROLLBACK_KEPT_TABLE is raised; deleting kept rows is a separate, deliberate owner decision.
 -- Clients built against the RPCs must treat "function does not exist" as "sync unavailable" and keep their local
 -- ledger/outbox (design doc, rollback section).
--- Dropping a table drops its foreign key to auth.users (lock on auth.users): the timeouts make a blocked rollback
--- fail fast and change nothing. Nothing outside the objects created by apply.sql is touched.
+-- Dropping a table drops its foreign key to auth.users, which takes ACCESS EXCLUSIVE on auth.users (measured on PG17
+-- scratch, run-pg17-extra.txt section 2c): every sign-in/sign-up read of auth.users (shared with Fitness and Web) waits
+-- while the lock is queued or held. The drop itself is milliseconds; lock_timeout 3s bounds the queue wait and a
+-- blocked rollback fails and changes nothing. Run it in a low-traffic window after a fresh waiting-locks read.
+-- Nothing outside the objects created by apply.sql is touched.
 
 begin;
 

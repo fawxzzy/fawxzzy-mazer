@@ -1,6 +1,7 @@
 # PG17 extra cases for the coin + seen sync proposal, beyond `scratch-pg.mjs pair`:
 #   1. check.sql again on a throwaway clone, counting CHECK_PASS lines (pair only reports pass/fail of the file);
-#   2. MUTANT: apply.sql with the per-level quota line disabled -> check.sql must FAIL (proves the checks bite);
+#   2. MUTANTS: 12 copies of apply.sql, each with one guard removed -> the in-transaction postcondition or check.sql
+#      must catch every one (proves the checks bite); 2b. every preflight abort; 2c. lock modes taken on auth.users;
 #   3. rollback with rows present keeps both tables and their rows, drops the functions; re-apply is refused while
 #      the kept tables exist; emptying + rollback drops them; a clean re-apply then succeeds;
 #   4. two-session race on the last quota slot of a level: with the advisory lock exactly one coin lands; with the
@@ -37,13 +38,63 @@ $out | Select-String 'CHECK_PASS|CHECK_FAILED|ERROR' | ForEach-Object { $_.Line 
 "CHECK_PASS count=$(@($out | Select-String 'CHECK_PASS').Count) CHECK_FAILED count=$(@($out | Select-String 'CHECK_FAILED').Count)"
 "rows left after check (expect 0 0): $(Psql 'coin_x' 'postgres' @('-At', '-c', 'select (select count(*) from mazer.mazer_coin_events), (select count(*) from mazer.mazer_seen_markers)'))"
 
-'=== 2. MUTANT quota disabled (expect check.sql to FAIL with CHECK_FAILED on the quota)'
-$mq = Mutant 'apply-noquota-mutant.sql' 'if v_used >= v_cap then' 'if false then -- MUTANT: quota removed'
-Fresh 'coin_m'
-Psql 'coin_m' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $mq) | Out-Null
-$m = Psql 'coin_m' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $check)
-$m | Select-String 'CHECK_FAILED' | Select-Object -First 1 | ForEach-Object { 'mutant result: ' + ($_.Line -replace '^.*?(CHECK_FAILED[^:]*).*$', '$1') }
-if (@($m | Select-String 'CHECK_FAILED').Count -ge 1) { 'PASS  mutant without quota is caught by check.sql' } else { 'FAIL  mutant without quota passed check.sql' }
+'=== 2. MUTANTS: each guard removed in turn; the apply postcondition or check.sql must catch every one'
+$mutants = @(
+  @('quota', 'if v_used >= v_cap then', 'if false then -- MUTANT'),
+  @('level_ahead', 'elsif v_level > v_player_level then', 'elsif false then -- MUTANT'),
+  @('daily-cap', 'elsif v_day_count >= c_daily_cap then', 'elsif false then -- MUTANT'),
+  @('coin-binding', "raise exception 'mazer_coin_sync_v1 account mismatch' using errcode = '28000';", 'null; -- MUTANT'),
+  @('seen-binding', "raise exception 'mazer_seen_sync_v1 account mismatch' using errcode = '28000';", 'null; -- MUTANT'),
+  @('state-binding', "raise exception 'mazer_coin_state_v1 account mismatch' using errcode = '28000';", 'null; -- MUTANT'),
+  @('seen-512-cap', 'if v_total >= c_max_per_user then', 'if false then -- MUTANT'),
+  @('seen-max-revision', 'elsif v_rev > v_old then', 'elsif v_rev <> v_old then -- MUTANT'),
+  @('batch-size', 'if pg_catalog.jsonb_array_length(p_events) > c_max_events then', 'if false then -- MUTANT'),
+  @('anon-execute', 'revoke all on function mazer.mazer_coin_sync_v1(uuid, jsonb) from public, anon, service_role;', 'revoke all on function mazer.mazer_coin_sync_v1(uuid, jsonb) from service_role; -- MUTANT'),
+  @('client-table-grant', 'grant select on table mazer.mazer_coin_events to service_role;', 'grant select on table mazer.mazer_coin_events to service_role, authenticated; -- MUTANT'),
+  @('rls-off', 'alter table mazer.mazer_seen_markers enable row level security;', 'select 1; -- MUTANT')
+)
+$caught = 0
+foreach ($mu in $mutants) {
+  $mname, $mline, $mrep = $mu
+  $mf = Mutant "apply-mutant-$mname.sql" $mline $mrep
+  Fresh 'coin_m'
+  $ap = Psql 'coin_m' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $mf)
+  $apErr = @($ap | Select-String 'MAZER_COINSYNC_POSTCONDITION_[A-Z_]+' | ForEach-Object { $_.Matches[0].Value }) | Select-Object -First 1
+  if ($apErr) { $caught++; "PASS  mutant $mname caught by the apply postcondition ($apErr)"; continue }
+  $m = Psql 'coin_m' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $check)
+  $hit = @($m | Select-String 'CHECK_FAILED[^:]*' | ForEach-Object { $_.Matches[0].Value }) | Select-Object -First 1
+  if ($hit) { $caught++; "PASS  mutant $mname caught by check.sql ($hit)" } else { "FAIL  mutant $mname passed apply and check.sql" }
+}
+"mutants caught=$caught of $($mutants.Count)"
+
+'=== 2b. preflight aborts (expect each named ERROR and nothing created)'
+$aborts = @(
+  @('MAZER_COINSYNC_PREIMAGE_MISSING_SCHEMA', 'scratch_super', 'drop schema mazer cascade'),
+  @('MAZER_COINSYNC_PREIMAGE_MISSING_AUTH_USERS', 'scratch_super', 'drop table auth.users cascade'),
+  @('MAZER_COINSYNC_PREIMAGE_MISSING_PROGRESSION', 'postgres', 'drop table mazer.mazer_progression_states'),
+  @('MAZER_COINSYNC_PREIMAGE_TABLE_EXISTS', 'postgres', 'create table mazer.mazer_seen_markers (x int)'),
+  @('MAZER_COINSYNC_PREIMAGE_FUNCTION_EXISTS', 'postgres', 'create function mazer.mazer_coin_state_v1() returns int language sql as $f$ select 1 $f$')
+)
+foreach ($ab in $aborts) {
+  $code, $role, $prep = $ab
+  Fresh 'coin_a'
+  Psql 'coin_a' $role @('-q', '-c', $prep) | Out-Null
+  $o = Psql 'coin_a' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $apply)
+  $made = (Psql 'coin_a' 'postgres' @('-At', '-c', "select count(*) from pg_proc where proname in ('mazer_coin_sync_v1','mazer_seen_sync_v1')")) | Select-Object -First 1
+  if ((@($o | Select-String $code).Count -ge 1) -and $made -eq '0') { "PASS  preflight abort $code (functions created=0)" } else { "FAIL  preflight $code : $($o -join ' ')" }
+}
+
+'=== 2c. lock modes on auth.users (apply and rollback run with their final COMMIT swapped for a pg_locks read + ROLLBACK)'
+$lockq = "select 'auth.users lock: ' || string_agg(mode, ',' order by mode) from pg_locks where pid = pg_backend_pid() and relation = 'auth.users'::regclass;`nrollback;`n"
+$al = Join-Path $Dir 'apply-lockprobe.sql'; $rl = Join-Path $Dir 'rollback-lockprobe.sql'
+[IO.File]::WriteAllText($al, ([regex]::Replace([IO.File]::ReadAllText($apply), "\ncommit;\s*$", "`n$lockq")))
+[IO.File]::WriteAllText($rl, ([regex]::Replace([IO.File]::ReadAllText($rollback), "\ncommit;\s*$", "`n$lockq")))
+Fresh 'coin_l'
+Psql 'coin_l' 'postgres' @('-At', '-v', 'ON_ERROR_STOP=1', '-f', $al) | Select-String 'auth.users lock' | ForEach-Object { 'apply    ' + $_.Line }
+Psql 'coin_l' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $apply) | Out-Null
+Psql 'coin_l' 'postgres' @('-At', '-v', 'ON_ERROR_STOP=1', '-f', $rl) | Select-String 'auth.users lock' | ForEach-Object { 'rollback ' + $_.Line }
+$tm = Measure-Command { Psql 'coin_l' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $rollback) | Out-Null; Psql 'coin_l' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $apply) | Out-Null }
+"rollback + apply wall time on the stub incl. 2 node/psql starts: $([int]$tm.TotalMilliseconds) ms"
 
 '=== 3. rollback with rows present'
 Fresh 'coin_r'
@@ -89,5 +140,7 @@ foreach ($variant in @(@('LOCKED', $apply, 1), @('MUTANT', $ml, 2))) {
 }
 Psql 'postgres' 'scratch_super' @('-c', 'drop database coin_x') | Out-Null
 Psql 'postgres' 'scratch_super' @('-c', 'drop database coin_m') | Out-Null
+Psql 'postgres' 'scratch_super' @('-c', 'drop database coin_a') | Out-Null
+Psql 'postgres' 'scratch_super' @('-c', 'drop database coin_l') | Out-Null
 Psql 'postgres' 'scratch_super' @('-c', 'drop database coin_r') | Out-Null
 Psql 'postgres' 'scratch_super' @('-c', 'drop database coin_race') | Out-Null

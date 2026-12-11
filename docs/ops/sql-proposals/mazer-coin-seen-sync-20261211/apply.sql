@@ -36,8 +36,10 @@
 -- Privacy: no PII. Coin ids hold a level, a maze seed and a cell index; markers hold registry ids. No IP, device id,
 -- user agent, email or free text. Error messages never echo the payload.
 --
--- Locks: the two foreign keys to auth.users take SHARE ROW EXCLUSIVE on auth.users while the tables are created;
--- lock_timeout 3s makes a blocked apply fail fast and change nothing.
+-- Locks: the two foreign keys take SHARE ROW EXCLUSIVE (+ ACCESS SHARE) on auth.users until COMMIT (measured on PG17
+-- scratch, run-pg17-extra.txt section 2c). That blocks auth.users row writes (sign-up, sign-in last_sign_in_at, for
+-- Fitness and Web too) for the length of this transaction (~milliseconds); lock_timeout 3s bounds the queue wait and
+-- a blocked apply fails and changes nothing. Apply in a low-traffic window after a fresh waiting-locks read.
 
 begin;
 
@@ -114,6 +116,9 @@ comment on table mazer.mazer_seen_markers is
   'First-time cards record per account as a grow-only set (<cardId>, met/<cardId>, guide-viewed/<rowId>). Merge = union, revision = max. Written only by mazer_seen_sync_v1.';
 
 -- Client roles: nothing. RLS on, no policy. Support reads through service_role.
+-- RLS is enabled, not forced (unlike the older mazer user tables): the only writer is the owner's SECURITY DEFINER
+-- code, and forcing would make these functions depend on the runner keeping BYPASSRLS. Clients are kept out by
+-- having no privilege at all; RLS-with-no-policy is the second wall.
 revoke all on table mazer.mazer_coin_events from public, anon, authenticated, service_role;
 revoke all on table mazer.mazer_seen_markers from public, anon, authenticated, service_role;
 grant select on table mazer.mazer_coin_events to service_role;
@@ -354,7 +359,9 @@ begin
         if v_total >= c_max_per_user then
           v_status := 'limit';
         else
-          insert into mazer.mazer_seen_markers (user_id, marker_id, revision) values (v_user_id, v_id, v_rev);
+          insert into mazer.mazer_seen_markers (user_id, marker_id, revision) values (v_user_id, v_id, v_rev)
+          on conflict (user_id, marker_id) do update
+            set revision = greatest(mazer.mazer_seen_markers.revision, excluded.revision), updated_at = now();
           v_total := v_total + 1;
           v_status := 'added';
         end if;
@@ -374,7 +381,7 @@ begin
 
   return pg_catalog.jsonb_build_object(
     'markers', (
-      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', m.marker_id, 'revision', m.revision) order by m.marker_id), '[]'::jsonb)
+      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', m.marker_id, 'revision', m.revision, 'first_seen_at', m.first_seen_at) order by m.marker_id), '[]'::jsonb)
       from mazer.mazer_seen_markers m
       where m.user_id = v_user_id
     ),
@@ -388,5 +395,36 @@ grant execute on function mazer.mazer_seen_sync_v1(uuid, jsonb) to authenticated
 
 comment on function mazer.mazer_seen_sync_v1(uuid, jsonb) is
   'Auth-bound first-time-card marker push/pull. Union by id, revision = max, never removes. Empty array = pull. Per marker: added | raised | unchanged | limit | invalid.';
+
+-- Postcondition, inside the transaction: any miss (for example a default ACL in schema mazer that the preimage did
+-- not capture) aborts the whole apply and nothing is created.
+do $postcondition$
+declare
+  v_table text;
+  v_fn text;
+begin
+  foreach v_table in array array['mazer.mazer_coin_events', 'mazer.mazer_seen_markers'] loop
+    if has_table_privilege('anon', v_table, 'select,insert,update,delete,truncate,references,trigger')
+       or has_table_privilege('authenticated', v_table, 'select,insert,update,delete,truncate,references,trigger') then
+      raise exception 'MAZER_COINSYNC_POSTCONDITION_CLIENT_TABLE_PRIVILEGE %', v_table;
+    end if;
+    if not has_table_privilege('service_role', v_table, 'select')
+       or has_table_privilege('service_role', v_table, 'insert,update,delete,truncate,references,trigger') then
+      raise exception 'MAZER_COINSYNC_POSTCONDITION_SERVICE_ROLE %', v_table;
+    end if;
+    if not (select c.relrowsecurity from pg_catalog.pg_class c where c.oid = v_table::regclass)
+       or exists (select 1 from pg_catalog.pg_policy p where p.polrelid = v_table::regclass) then
+      raise exception 'MAZER_COINSYNC_POSTCONDITION_RLS %', v_table;
+    end if;
+  end loop;
+  foreach v_fn in array array['mazer.mazer_coin_sync_v1(uuid,jsonb)', 'mazer.mazer_coin_state_v1(uuid)', 'mazer.mazer_seen_sync_v1(uuid,jsonb)'] loop
+    if not has_function_privilege('authenticated', v_fn, 'execute')
+       or has_function_privilege('anon', v_fn, 'execute')
+       or has_function_privilege('service_role', v_fn, 'execute') then
+      raise exception 'MAZER_COINSYNC_POSTCONDITION_FUNCTION_ACL %', v_fn;
+    end if;
+  end loop;
+end;
+$postcondition$;
 
 commit;
