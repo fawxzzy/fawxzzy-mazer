@@ -1,8 +1,9 @@
 {
   "id": "2026-12-11-a",
   "releasedOn": "2026-12-11",
-  "headline": "Menus no longer start a game",
+  "headline": "Menu tap fix, Switch beams",
   "lines": [
-    "Tapping inside Mail, Help or the menu list can no longer trigger TAP TO PLAY by mistake."
+    "Tapping inside Mail, Help or the menu list can no longer trigger TAP TO PLAY by mistake.",
+    "The demo on the main menu now shows the light beams when a Switch lights."
   ]
 }

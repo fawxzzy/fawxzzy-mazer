@@ -9867,10 +9867,9 @@ export class MenuScene extends Phaser.Scene {
         fieldColor: this.settings.darkMode ? SHARED_BACKDROP_PHASER : resolveLegacyMenuBackdropPalette(this.settings.darkMode).fieldColor,
         isVisible: (point) => this.isLegacyMenuPointVisibleInStaticDraw(point),
         brackets: this.boardTileLayer.snappedOrigin && { origin: this.boardTileLayer.snappedOrigin, plans: this.boardTileLayer.bleedGateBrackets },
-        // Switch beams (play only) in the player colour, like the edge lasers.
-        beams: this.mode === 'play'
-          ? { colour: resolvePlayerColour(this.trailPaletteHead, time, this.prefersLegacyReducedMotion()), devicePixelRatio: this.resolveBoardTileBackingScale() }
-          : null
+        // Switch beams in the player colour, like the edge lasers. BOTH surfaces (play and the main-menu AI demo): the demo's
+        // walker lights Switches through the same pass-over, so it must show the same beams (Zac 2026-12-11: not seen on the menu).
+        beams: { colour: resolvePlayerColour(this.trailPaletteHead, time, this.prefersLegacyReducedMotion()), devicePixelRatio: this.resolveBoardTileBackingScale() }
       });
     }
     this.drawLegacyProgressionBadge();
