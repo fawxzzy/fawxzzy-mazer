@@ -1,0 +1,47 @@
+﻿# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-11T21:17Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale C
+### tested_file=apply.sql sha256=d5f69bde2abcbef245a9e992eb8cb78ca971365cfd67d313650ce7eb56d3288f
+### tested_file=rollback.sql sha256=162959c3b2c767557c11981bf97f85da2726e2fb2ca7078cf3fbd975b0792b6a
+### tested_file=scratch-test/pg17/app-stub.sql sha256=d728e74fbe68a84feb3cc13baca54ea2aeb5b7738daf7bcacc404b18c5ef1a3e
+### tested_file=scratch-test/pg17/stub-super.sql sha256=8153d574a85f7a9106b9d7a5f16aaee3dfb569edb6296b14e65d9f11ea8efc3f
+### tested_file=scratch-test/pg17/seed.sql sha256=431b56c1b1e0a886d54d0b4df849ddbd1b608f3bdd0e8a50a61fcbd10671b522
+### tested_file=scratch-test/pg17/check.sql sha256=b1446de7b6c05be702656ab99951fa225d74df2093a71f369ff3fd209c185c74
+### tested_file=scratch-test/pg17/extra-cases.ps1 sha256=c4db656b7ee604de84dbf497985a883920ce97371827cbc46f95da223b82e1bb
+# command: powershell -File scratch-test/pg17/extra-cases.ps1 -Dir <scratch>
+
+=== 1. check.sql on a fresh clone (expect 14 CHECK_PASS, 0 CHECK_FAILED)
+CHECK_PASS tables: no client privilege, service_role select-only, RLS on, no policy, owner postgres, cascade
+CHECK_PASS functions: authenticated only, security definer, search_path empty, owner postgres
+CHECK_PASS account binding: mismatched or missing session refused with 28000, nothing written
+CHECK_PASS coin: grant applied once; replayed id and in-batch duplicate answered duplicate, balance unchanged
+CHECK_PASS coin: per-level quota enforced (L2 cap 3, L10 cap 9), extra coin answered quota
+CHECK_PASS coin: level above the account's level answered level_ahead and accepted after progress; absolute cap 30
+CHECK_PASS coin: malformed ids, level 1, bad seq answered invalid, never echoed, nothing written
+CHECK_PASS coin: >100 events, >16384 bytes, non-array and null refused with 22023, nothing written
+CHECK_PASS coin: accounts isolated (same id is separate per account; state shows only the caller)
+CHECK_PASS coin: 3000 grants per rolling 24 h, next answered rate_limited, accepted once the window rolls
+CHECK_PASS seen: union of two devices, revision = max, lower revision ignored, nothing removed, [] pulls the set
+CHECK_PASS seen: invalid ids/revisions refused, >200 batch and non-array refused, 512 per account, accounts isolated
+CHECK_PASS RLS/ACL as authenticated: 7 of 7 direct reads/writes denied; RPC works for own account; A cannot read or write B
+CHECK_PASS anon: tables and all three RPCs denied
+CHECK_PASS count=14 CHECK_FAILED count=0
+rows left after check (expect 0 0): 0|0
+=== 2. MUTANT quota disabled (expect check.sql to FAIL with CHECK_FAILED on the quota)
+mutant result: CHECK_FAILED level-2 quota
+PASS  mutant without quota is caught by check.sql
+=== 3. rollback with rows present
+wrote (expect balance=1, markers=1): balance=1
+wrote (expect balance=1, markers=1): markers=1
+--- rollback (expect two NOTICE MAZER_COINSYNC_ROLLBACK_KEPT_TABLE rows=1)
+NOTICE:  MAZER_COINSYNC_ROLLBACK_KEPT_TABLE table=mazer.mazer_coin_events rows=1
+NOTICE:  MAZER_COINSYNC_ROLLBACK_KEPT_TABLE table=mazer.mazer_seen_markers rows=1
+after rollback (expect coin_rows=1 seen_rows=1 functions=0): coin_rows=1 seen_rows=1 functions=0
+--- re-apply while kept tables exist (expect ERROR MAZER_COINSYNC_PREIMAGE_TABLE_EXISTS)
+ERROR:  MAZER_COINSYNC_PREIMAGE_TABLE_EXISTS
+after refused apply (expect coin_rows=1 seen_rows=1 functions=0): coin_rows=1 seen_rows=1 functions=0
+--- empty the kept tables, rollback again, then a clean re-apply
+after second rollback (expect f f): f|f
+PASS  re-apply after a clean rollback succeeds
+after re-apply (expect t t 3): t|t|3
+=== 4. two-session race on the last level-2 quota slot (cap 3, 2 pre-banked)
+PASS  LOCKED race: S1 applied / S2 quota / level-2 rows=3 (expect 3)
+PASS  MUTANT race: S1 applied / S2 applied / level-2 rows=4 (expect 4)
