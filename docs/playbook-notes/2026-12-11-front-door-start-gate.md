@@ -6,4 +6,6 @@ Rule: Any surface drawn over the front door must make Start inert while it is op
 
 Evidence: `tests/legacy-runtime/legacy-front-door-start-gate.test.ts` (gate truth table, release window, wiring source pin) and `tests/scenes/menu-switch-beams-both-surfaces.test.ts` (beams not mode-gated). Phone-emulated probes under `C:/ATLAS/tmp/menu-tap-probe/{before,after}/` and `C:/ATLAS/tmp/menu-switch-probe/{before,.}`: after the change a menu-demo frame at a lit Switch shows two pink beams running to the top and bottom edge openings.
 
-Status: source change; local gates and CI pending at time of writing. Not verified on a real phone or with Reduce Motion.
+Failure Mode caught by the full local run: `tests/reset/legacy-auth-gate.test.ts` pins the exact Enter-key source line, so changing it from `!this.menuDropdown.isShown()` to `!this.isFrontDoorStartBlocked()` failed that one pin (the targeted runs of the files I touched never loaded it). The pin now asserts the gate call, which still covers the dropdown. Local run on the first head: 8037 passed, 1 failed (that pin); after the pin fix that file and the two new test files pass (23 tests) and `npm run lint` is clean; the full suite is re-run by CI on the pushed head, not locally.
+
+Status: source change; CI pending at time of writing. Not verified on a real phone or with Reduce Motion.
