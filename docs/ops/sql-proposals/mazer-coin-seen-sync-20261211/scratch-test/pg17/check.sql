@@ -172,6 +172,22 @@ begin
 end $$;
 
 do $$
+declare r jsonb; n bigint;
+begin
+  -- Canonical ids only: one coin has one spelling, so leading zeros cannot mint copies of the same coin.
+  select count(*) into n from mazer.mazer_coin_events;
+  r := pg_temp.coin('00000000-0000-0000-0000-0000000000a1',
+    '[{"id":"L9:1:1"},{"id":"L9:01:1"},{"id":"L9:001:01"},{"id":"L9:0:0"}]');
+  if pg_temp.statuses(r) <> 'applied,invalid,invalid,applied' then
+    raise exception 'CHECK_FAILED canonical coin ids: %', pg_temp.statuses(r);
+  end if;
+  if (select count(*) from mazer.mazer_coin_events) <> n + 2 then raise exception 'CHECK_FAILED canonical coin ids row count'; end if;
+  -- Undo the two test coins so the exact-state checks further down keep A's earlier balance.
+  delete from mazer.mazer_coin_events where user_id = '00000000-0000-0000-0000-0000000000a1' and level = 9;
+  perform pg_temp.ok('coin: zero-padded seed/cell spellings refused as invalid, canonical L9:1:1 and L9:0:0 applied');
+end $$;
+
+do $$
 declare caught int := 0;
 begin
   begin perform pg_temp.coin('00000000-0000-0000-0000-0000000000a1', (select jsonb_agg(jsonb_build_object('id', 'L2:5:' || g)) from generate_series(1, 101) g));

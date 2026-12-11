@@ -1,6 +1,6 @@
 # PG17 extra cases for the coin + seen sync proposal, beyond `scratch-pg.mjs pair`:
 #   1. check.sql again on a throwaway clone, counting CHECK_PASS lines (pair only reports pass/fail of the file);
-#   2. MUTANTS: 12 copies of apply.sql, each with one guard removed -> the in-transaction postcondition or check.sql
+#   2. MUTANTS: 13 copies of apply.sql, each with one guard removed -> the in-transaction postcondition or check.sql
 #      must catch every one (proves the checks bite); 2b. every preflight abort; 2c. lock modes taken on auth.users;
 #   3. rollback with rows present keeps both tables and their rows, drops the functions; re-apply is refused while
 #      the kept tables exist; emptying + rollback drops them; a clean re-apply then succeeds;
@@ -15,6 +15,8 @@ $apply = (Resolve-Path "$p\apply.sql").Path
 $rollback = (Resolve-Path "$p\rollback.sql").Path
 $seed = (Resolve-Path "$t\seed.sql").Path
 $check = (Resolve-Path "$t\check.sql").Path
+$readback = (Resolve-Path "$p\readback-after-rollback.sql").Path
+$aclq = (Resolve-Path "$p\preimage-extra-acl-members.sql").Path
 $A = '00000000-0000-0000-0000-0000000000a1'
 function Psql($db, $role, $argv) { & node scripts\db-scratch\scratch-pg.mjs psql --dir $Dir --db $db --as $role -- @argv 2>&1 | ForEach-Object { "$_" } }
 function Fresh($db) {
@@ -22,15 +24,15 @@ function Fresh($db) {
   Psql 'postgres' 'scratch_super' @('-c', "create database $db template stub") | Out-Null
   Psql $db 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $seed) | Out-Null
 }
-function Mutant($name, $line, $replacement) {
+function Mutant($name, $line, $replacement, [int]$times = 1) {
   $src = [IO.File]::ReadAllText($apply)
-  if (($src.Split([string[]]@($line), [StringSplitOptions]::None)).Count -ne 2) { throw "mutant line not found exactly once: $line" }
+  if (($src.Split([string[]]@($line), [StringSplitOptions]::None)).Count -ne ($times + 1)) { throw "mutant line not found exactly $times time(s): $line" }
   $out = Join-Path $Dir $name
   [IO.File]::WriteAllText($out, $src.Replace($line, $replacement))
   return $out
 }
 
-'=== 1. check.sql on a fresh clone (expect 14 CHECK_PASS, 0 CHECK_FAILED)'
+'=== 1. check.sql on a fresh clone (expect 15 CHECK_PASS, 0 CHECK_FAILED)'
 Fresh 'coin_x'
 Psql 'coin_x' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $apply) | Out-Null
 $out = Psql 'coin_x' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $check)
@@ -51,12 +53,14 @@ $mutants = @(
   @('batch-size', 'if pg_catalog.jsonb_array_length(p_events) > c_max_events then', 'if false then -- MUTANT'),
   @('anon-execute', 'revoke all on function mazer.mazer_coin_sync_v1(uuid, jsonb) from public, anon, service_role;', 'revoke all on function mazer.mazer_coin_sync_v1(uuid, jsonb) from service_role; -- MUTANT'),
   @('client-table-grant', 'grant select on table mazer.mazer_coin_events to service_role;', 'grant select on table mazer.mazer_coin_events to service_role, authenticated; -- MUTANT'),
-  @('rls-off', 'alter table mazer.mazer_seen_markers enable row level security;', 'select 1; -- MUTANT')
+  @('rls-off', 'alter table mazer.mazer_seen_markers enable row level security;', 'select 1; -- MUTANT'),
+  @('non-canonical-id', ':(0|[1-9][0-9]{0,9}):(0|[1-9][0-9]{0,6})$', ':[0-9]{1,10}:[0-9]{1,7}$', 2)
 )
 $caught = 0
 foreach ($mu in $mutants) {
-  $mname, $mline, $mrep = $mu
-  $mf = Mutant "apply-mutant-$mname.sql" $mline $mrep
+  $mname, $mline, $mrep = $mu[0..2]
+  $mtimes = if ($mu.Count -gt 3) { $mu[3] } else { 1 }
+  $mf = Mutant "apply-mutant-$mname.sql" $mline $mrep $mtimes
   Fresh 'coin_m'
   $ap = Psql 'coin_m' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $mf)
   $apErr = @($ap | Select-String 'MAZER_COINSYNC_POSTCONDITION_[A-Z_]+' | ForEach-Object { $_.Matches[0].Value }) | Select-Object -First 1
@@ -107,6 +111,7 @@ Psql 'coin_r' 'postgres' @('-At', '-v', 'ON_ERROR_STOP=1', '-f', $w) | Select-Ob
 Psql 'coin_r' 'postgres' @('-v', 'ON_ERROR_STOP=1', '-f', $rollback) | Select-String 'NOTICE|ERROR' | ForEach-Object { $_.Line -replace '^.*?(NOTICE|ERROR)', '$1' }
 $q = "select 'coin_rows=' || (select count(*) from mazer.mazer_coin_events) || ' seen_rows=' || (select count(*) from mazer.mazer_seen_markers) || ' functions=' || (select count(*) from pg_proc where pronamespace = 'mazer'::regnamespace and proname like 'mazer_%_v1')"
 "after rollback (expect coin_rows=1 seen_rows=1 functions=0): $(Psql 'coin_r' 'postgres' @('-At', '-c', $q))"
+"readback-after-rollback.sql (expect t|1|t|1|0): $(Psql 'coin_r' 'postgres' @('-At', '-f', $readback))"
 '--- re-apply while kept tables exist (expect ERROR MAZER_COINSYNC_PREIMAGE_TABLE_EXISTS)'
 Psql 'coin_r' 'postgres' @('-v', 'ON_ERROR_STOP=1', '-f', $apply) | Select-String 'MAZER_COINSYNC' | ForEach-Object { $_.Line -replace '^.*?(ERROR)', '$1' }
 "after refused apply (expect coin_rows=1 seen_rows=1 functions=0): $(Psql 'coin_r' 'postgres' @('-At', '-c', $q))"
@@ -114,6 +119,8 @@ Psql 'coin_r' 'postgres' @('-v', 'ON_ERROR_STOP=1', '-f', $apply) | Select-Strin
 Psql 'coin_r' 'postgres' @('-q', '-c', 'delete from mazer.mazer_coin_events; delete from mazer.mazer_seen_markers;') | Out-Null
 Psql 'coin_r' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $rollback) | Out-Null
 "after second rollback (expect f f): $(Psql 'coin_r' 'postgres' @('-At', '-c', "select to_regclass('mazer.mazer_coin_events') is not null, to_regclass('mazer.mazer_seen_markers') is not null"))"
+"readback-after-rollback.sql (expect f||f||0): $(Psql 'coin_r' 'postgres' @('-At', '-f', $readback))"
+"preimage-extra-acl-members.sql runs read-only on the stub (rows): $(@(Psql 'coin_r' 'postgres' @('-At', '-f', $aclq)).Count)"
 $re = Psql 'coin_r' 'postgres' @('-q', '-v', 'ON_ERROR_STOP=1', '-f', $apply)
 if ($LASTEXITCODE -eq 0) { 'PASS  re-apply after a clean rollback succeeds' } else { 'FAIL  re-apply after rollback'; $re }
 "after re-apply (expect t t 3): $(Psql 'coin_r' 'postgres' @('-At', '-c', "select to_regclass('mazer.mazer_coin_events') is not null, to_regclass('mazer.mazer_seen_markers') is not null, (select count(*) from pg_proc where pronamespace = 'mazer'::regnamespace and proname like 'mazer_%_v1')"))"
@@ -131,8 +138,10 @@ foreach ($variant in @(@('LOCKED', $apply, 1), @('MUTANT', $ml, 2))) {
   "select pg_sleep(1.5);`nselect set_config('request.jwt.claim.sub','$A',false);`nselect 'S2 ' || (mazer.mazer_coin_sync_v1('$A','[{""id"":""L2:9:4""}]') -> 'results' -> 0 ->> 'status');" | Set-Content -Encoding ascii $s2
   $j1 = Start-Job -ScriptBlock { param($r, $d, $f) Set-Location $r; & node scripts\db-scratch\scratch-pg.mjs psql --dir $d --db coin_race --as postgres -- -At -f $f 2>&1 | ForEach-Object { "$_" } } -ArgumentList (Get-Location).Path, $Dir, $s1
   $j2 = Start-Job -ScriptBlock { param($r, $d, $f) Set-Location $r; & node scripts\db-scratch\scratch-pg.mjs psql --dir $d --db coin_race --as postgres -- -At -f $f 2>&1 | ForEach-Object { "$_" } } -ArgumentList (Get-Location).Path, $Dir, $s2
-  $r1 = Receive-Job -Wait -AutoRemoveJob $j1 | Where-Object { $_ -like 'S1 *' }
-  $r2 = Receive-Job -Wait -AutoRemoveJob $j2 | Where-Object { $_ -like 'S2 *' }
+  # Wait-Job then Remove-Job: -AutoRemoveJob on PowerShell 5.1 prints a spurious ReceiveJobAutoRemovalError.
+  $r1 = Receive-Job -Job (Wait-Job $j1) | Where-Object { $_ -like 'S1 *' }
+  $r2 = Receive-Job -Job (Wait-Job $j2) | Where-Object { $_ -like 'S2 *' }
+  Remove-Job -Job $j1, $j2 -Force
   $n = (Psql 'coin_race' 'postgres' @('-At', '-c', "select count(*) from mazer.mazer_coin_events where user_id = '$A' and level = 2")) | Select-Object -First 1
   $newRows = [int]$n - 2
   $verdict = if ($newRows -eq $want) { 'PASS' } else { 'FAIL' }

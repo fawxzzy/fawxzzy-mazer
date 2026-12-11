@@ -42,7 +42,7 @@ function ACL pattern `{postgres=X, authenticated=X}`; PG 17.6, collation en_US.U
 
 | Object | Purpose |
 |---|---|
-| `mazer.mazer_coin_events` | Append-only grant ledger. PK `(user_id, event_id)`; `event_id` must match `^L[1-9][0-9]{0,11}:[0-9]{1,10}:[0-9]{1,7}$` and its `L<level>` prefix must equal `level`; `kind='grant'`, `amount=1`, `level>=2`, `client_seq` (hint), `created_at`. FK to `auth.users` on delete cascade. |
+| `mazer.mazer_coin_events` | Append-only grant ledger. PK `(user_id, event_id)`; `event_id` must match `^L[1-9][0-9]{0,11}:(0|[1-9][0-9]{0,9}):(0|[1-9][0-9]{0,6})$` (canonical, no leading zeros) and its `L<level>` prefix must equal `level`; `kind='grant'`, `amount=1`, `level>=2`, `client_seq` (hint), `created_at`. FK to `auth.users` on delete cascade. |
 | `mazer.mazer_seen_markers` | Grow-only marker set. PK `(user_id, marker_id)`; id `^(met/|guide-viewed/)?[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` (camelCase allowed for hazard guide rows like `pulseGate`); `revision` 1..1000; `first_seen_at`, `updated_at`. FK cascade. |
 | `mazer.mazer_coin_sync_v1(p_expected_user_id uuid, p_events jsonb) -> jsonb` | Push grants `[{id, seq?}]`. Returns `{balance, player_level, levels{L:n for touched levels}, results[{id,status}]}` positionally. |
 | `mazer.mazer_coin_state_v1(p_expected_user_id uuid) -> jsonb` | Pull `{balance, levels{L:n}}`. |
@@ -198,6 +198,16 @@ The privacy/data page should mention "coin balance and tutorial progress are sav
   ACCESS EXCLUSIVE (blocks reads too). Both last milliseconds once granted and give up after 3 s queued. Run either in
   a low-traffic window right after a fresh waiting-locks read.
 
+- **Canonical coin ids only.** Seed and cell must be written without leading zeros (`0` or `[1-9]...`), as the level
+  already was, so `L2:1:1`, `L2:01:1` and `L2:001:01` cannot bank three copies of one coin (scratch check + mutant).
+  The lab id builder (`legacyCoinPlan.ts:202`, `` `L${level}:${mazeSeed}:${index}` `` with `mazeSeed = seed >>> 0` and
+  an integer cell index) always emits the canonical form, so no real client id is refused.
+- **Unreachable on-conflict branch.** The seen insert's `on conflict do update` (apply.sql, seen function) cannot fire
+  while the per-user advisory lock is held, because the row was just read as absent. It stays as a defence in depth
+  if the lock is ever removed.
+- **PostgreSQL 17.6 on production, 17.9 on scratch.** Minor releases of 17 share catalog and SQL semantics; nothing
+  here uses a feature changed between them. The fresh preimage records the live version again.
+
 ## 11. OPEN DECISIONS (Zac)
 
 1. **Seen markers on reset.** Recommend: survive reset for signed-in players (spec D7 says reset clears). If cleared
@@ -206,8 +216,11 @@ The privacy/data page should mention "coin balance and tutorial progress are sav
    override (no server change). B: a server clear RPC (more surface, cross-device replays).
 3. **Guest coins on sign-in.** Recommend MOVE only when guest progression is adopted (section 6). Alternative: never
    move guest coins (simplest, players lose pre-sign-in coins).
-4. **Numbers:** daily cap 3000 and the per-level envelope (generous curve, cap 30). Envelope only, never shown to
-   players. Recommend as proposed.
+4. **Numbers:** daily cap 3000 and the per-level envelope (generous curve, cap 30). The numbers are not displayed,
+   but players can feel them: a `quota` answer drops the local grant (section 10), so a player whose devices bank
+   more coins on one level than the envelope allows (for example two devices with different maze seeds for the same
+   level) sees the balance settle down to the server number after sync. The generous curve keeps this rare for one
+   device. Recommend as proposed.
 5. **Coin reset semantics.** Recommend A (keep balance and quota).
 
 ## 12. Risks
@@ -216,6 +229,6 @@ The privacy/data page should mention "coin balance and tutorial progress are sav
 - `level_ahead` coins after a reset wait until the level is re-reached.
 - Every behaviour here needs client work (outbox, flush, sign-in move, reset change); until it ships the tables stay
   empty.
-- Independent review: first pass HOLD (SQL sound, evidence and docs gaps); fixes in section 10b and the proposal
-  README; a re-review at the final hashes is still required before the owner box.
+- Independent review: first pass HOLD, second pass PASS at 91c7dc07 with 6 P3 notes, all fixed after it (section 10b,
+  proposal README). The apply hash changed with the canonical-id fix, so the owner box must name the final hash.
 - The apply and the rollback each briefly lock `auth.users`, which Fitness and Web share (section 10b).

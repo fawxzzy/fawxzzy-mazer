@@ -1,14 +1,16 @@
-﻿# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-11T21:30Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale en_US.UTF-8 (matches production)
-### tested_file=apply.sql sha256=4baf2a81757fcfe6ecc1ce0da86c72af897f03ea6dd930f8866c555dd2b65630
-### tested_file=rollback.sql sha256=54dab161b5ad89628fbac72d7adbba8e5076ed817193694dbfa989b6d75f11a4
+# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-11T22:06Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale en_US.UTF-8 (matches production)
+### tested_file=apply.sql sha256=c44a6c537cc179cea0d3b3c607645829074102b92f2989cd3e19ac2385253542
+### tested_file=rollback.sql sha256=0e86009288f74fe40d018e68b97f3e9265261ccd511934dde4230b353bcc0936
 ### tested_file=scratch-test/pg17/app-stub.sql sha256=d728e74fbe68a84feb3cc13baca54ea2aeb5b7738daf7bcacc404b18c5ef1a3e
 ### tested_file=scratch-test/pg17/stub-super.sql sha256=8153d574a85f7a9106b9d7a5f16aaee3dfb569edb6296b14e65d9f11ea8efc3f
 ### tested_file=scratch-test/pg17/seed.sql sha256=431b56c1b1e0a886d54d0b4df849ddbd1b608f3bdd0e8a50a61fcbd10671b522
-### tested_file=scratch-test/pg17/check.sql sha256=efc90fc0375d02d8472b6b99aa20797a22183bcaa2d0f6f162852e88202518f1
-### tested_file=scratch-test/pg17/extra-cases.ps1 sha256=70d51dbf62c80a3576bc9fa62a4a44d7ce3822adde0ece0ee4cd4135aca70974
+### tested_file=scratch-test/pg17/check.sql sha256=318d4d767828f3fe620486fbdbe0046dfc0f3a13f81becb8b54cb97262a2f993
+### tested_file=scratch-test/pg17/extra-cases.ps1 sha256=75629e0e8eb21b93db079d86f66017f426e64de622c8e20f8b381ce7eef39da5
+### tested_file=readback-after-rollback.sql sha256=c4ea5b5e45f695705b7a56c648a41575afa0dc3843cc289d31317ffe20a86727
+### tested_file=preimage-extra-acl-members.sql sha256=4092576b1df79ca1470f5e14360d06dd5abda1145434682618ad44680cbe67cf
 # command: powershell -File scratch-test/pg17/extra-cases.ps1 -Dir <scratch>
 
-=== 1. check.sql on a fresh clone (expect 14 CHECK_PASS, 0 CHECK_FAILED)
+=== 1. check.sql on a fresh clone (expect 15 CHECK_PASS, 0 CHECK_FAILED)
 CHECK_PASS tables: no client privilege, service_role select-only, RLS on, no policy, owner postgres, cascade
 CHECK_PASS functions: authenticated only, security definer, search_path empty, owner postgres
 CHECK_PASS account binding: mismatched or missing session refused with 28000, nothing written
@@ -16,6 +18,7 @@ CHECK_PASS coin: grant applied once; replayed id and in-batch duplicate answered
 CHECK_PASS coin: per-level quota enforced (L2 cap 3, L10 cap 9), extra coin answered quota
 CHECK_PASS coin: level above the account's level answered level_ahead and accepted after progress; absolute cap 30
 CHECK_PASS coin: malformed ids, level 1, bad seq answered invalid, never echoed, nothing written
+CHECK_PASS coin: zero-padded seed/cell spellings refused as invalid, canonical L9:1:1 and L9:0:0 applied
 CHECK_PASS coin: >100 events, >16384 bytes, non-array and null refused with 22023, nothing written
 CHECK_PASS coin: accounts isolated (same id is separate per account; state shows only the caller)
 CHECK_PASS coin: 3000 grants per rolling 24 h, next answered rate_limited, accepted once the window rolls
@@ -23,7 +26,7 @@ CHECK_PASS seen: union of two devices, revision = max, lower revision ignored, n
 CHECK_PASS seen: invalid ids/revisions refused, >200 batch and non-array refused, 512 per account, accounts isolated
 CHECK_PASS RLS/ACL as authenticated: 7 of 7 direct reads/writes denied; RPC works for own account; A cannot read or write B
 CHECK_PASS anon: tables and all three RPCs denied
-CHECK_PASS count=14 CHECK_FAILED count=0
+CHECK_PASS count=15 CHECK_FAILED count=0
 rows left after check (expect 0 0): 0|0
 === 2. MUTANTS: each guard removed in turn; the apply postcondition or check.sql must catch every one
 PASS  mutant quota caught by check.sql (CHECK_FAILED level-2 quota)
@@ -38,7 +41,8 @@ PASS  mutant batch-size caught by check.sql (CHECK_FAILED payload limits)
 PASS  mutant anon-execute caught by the apply postcondition (MAZER_COINSYNC_POSTCONDITION_FUNCTION_ACL)
 PASS  mutant client-table-grant caught by the apply postcondition (MAZER_COINSYNC_POSTCONDITION_CLIENT_TABLE_PRIVILEGE)
 PASS  mutant rls-off caught by the apply postcondition (MAZER_COINSYNC_POSTCONDITION_RLS)
-mutants caught=12 of 12
+PASS  mutant non-canonical-id caught by check.sql (CHECK_FAILED canonical coin ids)
+mutants caught=13 of 13
 === 2b. preflight aborts (expect each named ERROR and nothing created)
 PASS  preflight abort MAZER_COINSYNC_PREIMAGE_MISSING_SCHEMA (functions created=0)
 PASS  preflight abort MAZER_COINSYNC_PREIMAGE_MISSING_AUTH_USERS (functions created=0)
@@ -48,7 +52,7 @@ PASS  preflight abort MAZER_COINSYNC_PREIMAGE_FUNCTION_EXISTS (functions created
 === 2c. lock modes on auth.users (apply and rollback run with their final COMMIT swapped for a pg_locks read + ROLLBACK)
 apply    auth.users lock: AccessShareLock,ShareRowExclusiveLock
 rollback auth.users lock: AccessExclusiveLock
-rollback + apply wall time on the stub incl. 2 node/psql starts: 495 ms
+rollback + apply wall time on the stub incl. 2 node/psql starts: 1480 ms
 === 3. rollback with rows present
 wrote (expect balance=1, markers=1): balance=1
 wrote (expect balance=1, markers=1): markers=1
@@ -56,11 +60,14 @@ wrote (expect balance=1, markers=1): markers=1
 NOTICE:  MAZER_COINSYNC_ROLLBACK_KEPT_TABLE table=mazer.mazer_coin_events rows=1
 NOTICE:  MAZER_COINSYNC_ROLLBACK_KEPT_TABLE table=mazer.mazer_seen_markers rows=1
 after rollback (expect coin_rows=1 seen_rows=1 functions=0): coin_rows=1 seen_rows=1 functions=0
+readback-after-rollback.sql (expect t|1|t|1|0): t|1|t|1|0
 --- re-apply while kept tables exist (expect ERROR MAZER_COINSYNC_PREIMAGE_TABLE_EXISTS)
 ERROR:  MAZER_COINSYNC_PREIMAGE_TABLE_EXISTS
 after refused apply (expect coin_rows=1 seen_rows=1 functions=0): coin_rows=1 seen_rows=1 functions=0
 --- empty the kept tables, rollback again, then a clean re-apply
 after second rollback (expect f f): f|f
+readback-after-rollback.sql (expect f||f||0): f||f||0
+preimage-extra-acl-members.sql runs read-only on the stub (rows): 3
 PASS  re-apply after a clean rollback succeeds
 after re-apply (expect t t 3): t|t|3
 === 4. two-session race on the last level-2 quota slot (cap 3, 2 pre-banked)

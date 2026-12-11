@@ -82,7 +82,7 @@ create table mazer.mazer_coin_events (
   client_seq bigint,
   created_at timestamptz not null default now(),
   constraint mazer_coin_events_pkey primary key (user_id, event_id),
-  constraint mazer_coin_events_event_id_check check (event_id ~ '^L[1-9][0-9]{0,11}:[0-9]{1,10}:[0-9]{1,7}$'),
+  constraint mazer_coin_events_event_id_check check (event_id ~ '^L[1-9][0-9]{0,11}:(0|[1-9][0-9]{0,9}):(0|[1-9][0-9]{0,6})$'),
   constraint mazer_coin_events_level_check check (level >= 2 and event_id like ('L' || level::text || ':%')),
   constraint mazer_coin_events_kind_check check (kind = 'grant'),
   constraint mazer_coin_events_amount_check check (amount = 1),
@@ -185,7 +185,7 @@ begin
     if pg_catalog.jsonb_typeof(v_event) = 'object' and pg_catalog.jsonb_typeof(v_event -> 'id') = 'string' then
       v_id := v_event ->> 'id';
     end if;
-    if v_id is null or v_id !~ '^L[1-9][0-9]{0,11}:[0-9]{1,10}:[0-9]{1,7}$' then
+    if v_id is null or v_id !~ '^L[1-9][0-9]{0,11}:(0|[1-9][0-9]{0,9}):(0|[1-9][0-9]{0,6})$' then
       v_status := 'invalid';
     elsif v_event ? 'seq' then
       if pg_catalog.jsonb_typeof(v_event -> 'seq') = 'number'

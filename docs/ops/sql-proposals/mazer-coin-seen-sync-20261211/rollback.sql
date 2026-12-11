@@ -36,6 +36,7 @@ begin
     if v_rows = 0 then
       execute format('drop table %s', v_table);
     else
+      -- The wrapper may not show NOTICEs: the README post-rollback read-back counts tables and rows itself.
       raise notice 'MAZER_COINSYNC_ROLLBACK_KEPT_TABLE table=% rows=%', v_table, v_rows;
     end if;
   end loop;
