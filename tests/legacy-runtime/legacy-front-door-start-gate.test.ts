@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
+import { createLegacyFeedbackLauncher } from '../../src/legacy-runtime/legacyFeedbackLauncher';
 import {
   FRONT_DOOR_START_RELEASE_GUARD_MS,
+  createSurfaceCloseEdge,
   isFrontDoorStartBlocked,
   type FrontDoorStartGateFacts
 } from '../../src/legacy-runtime/legacyFrontDoorStartGate';
@@ -48,6 +50,69 @@ describe('front-door Start gate (TAP TO PLAY off while a dropdown or sub menu is
   });
 });
 
+describe('close edge: only a real open -> closed change starts the release window', () => {
+  test('fires once per close, never while the surface stays closed or stays open', () => {
+    const edge = createSurfaceCloseEdge();
+    // Mail's onChanged also fires on unread flips and the async catalog refresh while it is closed.
+    expect(edge(false)).toBe(false);
+    expect(edge(false)).toBe(false);
+    expect(edge(true)).toBe(false);
+    expect(edge(true)).toBe(false);
+    expect(edge(false)).toBe(true);
+    expect(edge(false)).toBe(false);
+    expect(edge(true)).toBe(false);
+    expect(edge(false)).toBe(true);
+  });
+});
+
+describe('rating popup: only a popup that is on screen blocks Start', () => {
+  const SIGNED_IN = { status: 'authenticated', userId: 'u1' } as const;
+  const context = { gameMode: 'menu', level: 1, source: 'menu' } as const;
+
+  test('isShown is false while the popup code loads, true while it is up, false after it closes', async () => {
+    let release: (() => void) | null = null;
+    let popupOnClose: (() => void) | null = null;
+    const onClosed = vi.fn();
+    const launcher = createLegacyFeedbackLauncher({
+      getAuthSnapshot: () => SIGNED_IN,
+      loadMount: () => new Promise((resolve) => {
+        release = () => resolve({
+          mountFeedbackPopup: ((options: { onClose: () => void }) => {
+            popupOnClose = options.onClose;
+            return { close: () => options.onClose() };
+          }) as never
+        });
+      }),
+      onClosed
+    });
+    expect(launcher.open(context)).toBe(true);
+    // The chunk is still loading: nothing is on screen, so Start must stay live.
+    expect(launcher.isOpen()).toBe(true);
+    expect(launcher.isShown()).toBe(false);
+    release!();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(launcher.isShown()).toBe(true);
+    popupOnClose!();
+    expect(launcher.isShown()).toBe(false);
+    expect(onClosed).toHaveBeenCalledWith({ shown: true });
+  });
+
+  test('a popup that never appears (chunk failed) reports shown false, so no release window starts', async () => {
+    const onClosed = vi.fn();
+    const launcher = createLegacyFeedbackLauncher({
+      getAuthSnapshot: () => SIGNED_IN,
+      loadMount: async () => { throw new Error('chunk'); },
+      onClosed
+    });
+    expect(launcher.open(context)).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(launcher.isShown()).toBe(false);
+    expect(onClosed).toHaveBeenCalledWith({ shown: false });
+  });
+});
+
 describe('front-door Start gate wiring in MenuScene (source pin)', () => {
   const source = readFileSync('src/scenes/MenuScene.ts', 'utf8');
 
@@ -60,15 +125,25 @@ describe('front-door Start gate wiring in MenuScene (source pin)', () => {
     expect(source).toContain('this.hasLegacyPlayAccess() && !this.isFrontDoorStartBlocked()');
   });
 
-  test('Mail, Help and the rating popup stamp the close time', () => {
-    const stamps = source.match(/noteFrontDoorSurfaceClosed\(\)/g) ?? [];
-    // 1 definition + 3 launchers (Mail onChanged, Help onClosed, feedback onClosed)
-    expect(stamps.length).toBeGreaterThanOrEqual(4);
+  test('Mail stamps the close time only on a real close, not on every change', () => {
+    const mail = source.slice(source.indexOf('private readonly mailHook = createMenuMailHook('), source.indexOf('private readonly modeSelectLayer'));
+    expect(mail).toContain('if (this.frontDoorMailCloseEdge(this.mailHook.isOpen())) {');
+    expect(mail).toContain('this.noteFrontDoorSurfaceClosed();');
+    // the old form re-stamped on every onChanged while Mail was closed (unread flips, catalog refresh)
+    expect(mail).not.toContain('if (!this.mailHook.isOpen())');
   });
 
-  test('the gate reads every sub menu surface', () => {
+  test('Help stamps on close; the rating popup stamps on close only when it was shown', () => {
+    const help = source.slice(source.indexOf('private readonly helpLauncher = createLegacyHelpLauncher('), source.indexOf('private readonly mailHook'));
+    expect(help).toContain('onClosed: () => { this.uiDirty = true; this.noteFrontDoorSurfaceClosed(); }');
+    const feedback = source.slice(source.indexOf('private readonly feedbackLauncher = createLegacyFeedbackLauncher('), source.indexOf('private readonly helpLauncher'));
+    expect(feedback).toContain('onClosed: ({ shown }) => { this.uiDirty = true; if (shown) { this.noteFrontDoorSurfaceClosed(); } }');
+  });
+
+  test('the gate reads every sub menu surface (the rating popup only while on screen)', () => {
     const gate = source.slice(source.indexOf('private isFrontDoorStartBlocked()'), source.indexOf('private handleFrontDoorTapAnywhere('));
-    for (const probe of ['mailHook.isOpen()', 'helpLauncher.isOpen()', 'feedbackLauncher.isOpen()', 'modeSelectLayer.isOpen()', 'menuDropdown?.isShown()']) {
+    expect(gate).not.toContain('feedbackLauncher.isOpen()');
+    for (const probe of ['mailHook.isOpen()', 'helpLauncher.isOpen()', 'feedbackLauncher.isShown()', 'modeSelectLayer.isOpen()', 'menuDropdown?.isShown()']) {
       expect(gate).toContain(probe);
     }
   });

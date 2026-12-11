@@ -32,6 +32,20 @@ export interface FrontDoorStartGateFacts {
   overlay: string;
 }
 
+/**
+ * Remembers whether a surface was open and answers true exactly once per open -> closed change. A surface's change
+ * callback can also fire while it stays closed (Mail's unread dot flips, its async catalog refresh lands); only the
+ * real close may start the post-close release window, or a tap at boot would be dropped for nothing.
+ */
+export const createSurfaceCloseEdge = (): ((isOpen: boolean) => boolean) => {
+  let wasOpen = false;
+  return (isOpen) => {
+    const justClosed = wasOpen && !isOpen;
+    wasOpen = isOpen;
+    return justClosed;
+  };
+};
+
 export const isFrontDoorStartBlocked = (facts: FrontDoorStartGateFacts): boolean => {
   if (facts.overlay !== 'none' || facts.dropdownShown || facts.domSurfaceOpen) {
     return true;

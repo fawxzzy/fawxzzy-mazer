@@ -431,7 +431,7 @@ import { drawMenuPlayLabelBorder, resolveMenuPlayLabelBorderBox } from '../rende
 import { primeLegacyUiButtonFrame } from '../legacy-runtime/legacyUiButtonFrame';
 import { resolveLegacyMinHitRect } from '../legacy-runtime/legacyHitTarget';
 import { resolveLegacyFrontDoorHitZone, shouldFrontDoorTapAnywhereStartRun } from '../legacy-runtime/legacyFrontDoorHitZone';
-import { isFrontDoorStartBlocked } from '../legacy-runtime/legacyFrontDoorStartGate';
+import { createSurfaceCloseEdge, isFrontDoorStartBlocked } from '../legacy-runtime/legacyFrontDoorStartGate';
 import {
   resolveLegacyTapRecoveryTarget,
   shouldRecoverLegacyTapAfterUiRebuild
@@ -2030,7 +2030,8 @@ export class MenuScene extends Phaser.Scene {
   private readonly feedbackLauncher = createLegacyFeedbackLauncher({
     getAuthSnapshot: () => this.authSnapshot,
     isDarkTheme: () => this.darkModeEnabled,
-    onClosed: () => { this.uiDirty = true; this.noteFrontDoorSurfaceClosed(); }
+    // shown false = the popup never appeared (chunk failed, or Play was tapped while it loaded): nothing to release.
+    onClosed: ({ shown }) => { this.uiDirty = true; if (shown) { this.noteFrontDoorSurfaceClosed(); } }
   });
   // Help screen (MAZER-ONB-001 family, `?lab=help`, build default on in browsers): the Help row after Guide opens a DOM sheet
   // (loaded on demand) with topic tiles, Quick fixes and the form. While it is open the pause surfaces behind it are
@@ -2041,12 +2042,14 @@ export class MenuScene extends Phaser.Scene {
     onClosed: () => { this.uiDirty = true; this.noteFrontDoorSurfaceClosed(); }
   });
   // MAIL HOOK (MAZER-MSG-003): the Mail row, the Menu-button envelope and the inbox sheet live in legacyMailHook.ts.
+  private readonly frontDoorMailCloseEdge = createSurfaceCloseEdge();
   private readonly mailHook = createMenuMailHook({
     getScope: () => (this.authSnapshot.status === 'authenticated' ? this.authSnapshot.userId : null),
     isDarkTheme: () => this.darkModeEnabled,
     onChanged: () => {
       this.uiDirty = true;
-      if (!this.mailHook.isOpen()) {
+      // onChanged also fires while Mail stays closed (unread flips, async catalog refresh): only a real close counts.
+      if (this.frontDoorMailCloseEdge(this.mailHook.isOpen())) {
         this.noteFrontDoorSurfaceClosed();
       }
     },
@@ -5240,7 +5243,7 @@ export class MenuScene extends Phaser.Scene {
   private isFrontDoorStartBlocked(): boolean {
     return isFrontDoorStartBlocked({
       domSurfaceClosedAtMs: this.frontDoorSurfaceClosedAtMs,
-      domSurfaceOpen: this.mailHook.isOpen() || this.helpLauncher.isOpen() || this.feedbackLauncher.isOpen() || this.modeSelectLayer.isOpen(),
+      domSurfaceOpen: this.mailHook.isOpen() || this.helpLauncher.isOpen() || this.feedbackLauncher.isShown() || this.modeSelectLayer.isOpen(),
       dropdownShown: this.menuDropdown?.isShown() === true,
       nowMs: performance.now(),
       overlay: this.overlay
