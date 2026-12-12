@@ -49,8 +49,11 @@ export const isLegacyFeedbackAvailable = (snapshot: Pick<LegacyAuthSessionSnapsh
 
 export interface LegacyFeedbackLauncherDeps {
   getAuthSnapshot: () => Pick<LegacyAuthSessionSnapshot, 'status' | 'userId'>;
-  /** Called after the popup is gone (the scene marks its UI dirty so a hidden dropdown comes back). */
-  onClosed: () => void;
+  /**
+   * Called after the popup is gone (the scene marks its UI dirty so a hidden dropdown comes back). shown false = it never
+   * appeared (the chunk failed to load, or the open was aborted before mounting).
+   */
+  onClosed: (info: { shown: boolean }) => void;
   isDarkTheme?: () => boolean;
   /** Test seam: replaces the dynamic import of the DOM mount. */
   loadMount?: () => Promise<{ mountFeedbackPopup: (options: FeedbackMountOptions) => FeedbackMountHandle }>;
@@ -75,6 +78,8 @@ export interface LegacyFeedbackOpenHooks {
 export interface LegacyFeedbackLauncher {
   /** True from the moment open() is accepted until the popup is gone. The scene hides what sits behind it. */
   isOpen: () => boolean;
+  /** True only while the popup is actually on screen (not while its code is still loading). */
+  isShown: () => boolean;
   open: (context: LegacyFeedbackContextInput, hooks?: LegacyFeedbackOpenHooks) => boolean;
   /** Closes the popup if open (scene shutdown). Never calls onClosed after destroy. */
   destroy: () => void;
@@ -100,7 +105,7 @@ export const createLegacyFeedbackLauncher = (deps: LegacyFeedbackLauncherDeps): 
     open = false;
     handle = null;
     takeHooks().onClosed?.({ shown });
-    if (!destroyed) deps.onClosed();
+    if (!destroyed) deps.onClosed({ shown });
   };
 
   const loadMount = deps.loadMount ?? (() => import('../ui/feedback/feedbackMount'));
@@ -122,6 +127,7 @@ export const createLegacyFeedbackLauncher = (deps: LegacyFeedbackLauncherDeps): 
       if (wasOpen) currentHooks.onClosed?.({ shown });
     },
     isOpen: () => open,
+    isShown: () => open && shown,
     open: (context, openHooks = {}) => {
       if (open || destroyed || !isLegacyFeedbackAvailable(deps.getAuthSnapshot())) {
         return false;

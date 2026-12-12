@@ -13,7 +13,8 @@
 //
 // Zac's picks 2026-12-09: an ASLEEP Switch also gets its breathing halo, and now and then the guide line to its two
 // openings (switchAsleepLook.ts), under its chevrons; a Switch that just lit sends a beam of light in the player colour to
-// each opening (switchBeamHint.ts, play only: the caller passes `beams`), drawn first so the opening covers sit on top.
+// each opening (switchBeamHint.ts; the caller passes `beams`, in play and in the main-menu AI demo), drawn first so the
+// opening covers sit on top.
 
 import {
   readLegacyBleedGateTriggeredAtMs,
@@ -73,8 +74,8 @@ export interface BleedGateSceneLayerInput {
    */
   brackets?: { origin: { x: number; y: number }; plans: ReadonlyMap<string, BleedGateBracketPlan> } | null;
   /**
-   * The Switch beams (play only): this frame's player colour (the edge lasers' colour) and the board's device pixel
-   * ratio. Absent or null: no beams.
+   * The Switch beams (play and the menu AI demo): this frame's player colour (the edge lasers' colour) and the board's
+   * device pixel ratio. Absent or null: no beams.
    */
   beams?: { colour: number; devicePixelRatio: number } | null;
 }

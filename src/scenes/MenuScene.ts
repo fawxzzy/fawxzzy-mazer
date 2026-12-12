@@ -431,6 +431,7 @@ import { drawMenuPlayLabelBorder, resolveMenuPlayLabelBorderBox } from '../rende
 import { primeLegacyUiButtonFrame } from '../legacy-runtime/legacyUiButtonFrame';
 import { resolveLegacyMinHitRect } from '../legacy-runtime/legacyHitTarget';
 import { resolveLegacyFrontDoorHitZone, shouldFrontDoorTapAnywhereStartRun } from '../legacy-runtime/legacyFrontDoorHitZone';
+import { createSurfaceCloseEdge, isFrontDoorStartBlocked } from '../legacy-runtime/legacyFrontDoorStartGate';
 import {
   resolveLegacyTapRecoveryTarget,
   shouldRecoverLegacyTapAfterUiRebuild
@@ -1847,6 +1848,8 @@ export class MenuScene extends Phaser.Scene {
   // MAZER-PWA-009: whether the main menu shows the gold "Update ready" row and the Menu badge (legacyUpdateReady.ts).
   private menuUpdateReadyShown = false;
   private guestPlayGranted = false;
+  // Front-door Start gate (legacyFrontDoorStartGate.ts): performance.now() of the last DOM surface close (Mail, Help, rating popup).
+  private frontDoorSurfaceClosedAtMs: number | null = null;
   private playerMessageToastGraphics!: Phaser.GameObjects.Graphics;
   // MAZER-MOTION-002: fading snapshot cover for Start / overlay open / overlay close (src/render/uiTransition.ts).
   private uiTransitionGhost: UiTransitionGhost | null = null;
@@ -2027,7 +2030,8 @@ export class MenuScene extends Phaser.Scene {
   private readonly feedbackLauncher = createLegacyFeedbackLauncher({
     getAuthSnapshot: () => this.authSnapshot,
     isDarkTheme: () => this.darkModeEnabled,
-    onClosed: () => { this.uiDirty = true; }
+    // shown false = the popup never appeared (chunk failed, or Play was tapped while it loaded): nothing to release.
+    onClosed: ({ shown }) => { this.uiDirty = true; if (shown) { this.noteFrontDoorSurfaceClosed(); } }
   });
   // Help screen (MAZER-ONB-001 family, `?lab=help`, build default on in browsers): the Help row after Guide opens a DOM sheet
   // (loaded on demand) with topic tiles, Quick fixes and the form. While it is open the pause surfaces behind it are
@@ -2035,13 +2039,20 @@ export class MenuScene extends Phaser.Scene {
   private readonly helpLauncher = createLegacyHelpLauncher({
     isDarkTheme: () => this.darkModeEnabled,
     isSignedIn: () => this.authSnapshot.status === 'authenticated',
-    onClosed: () => { this.uiDirty = true; }
+    onClosed: () => { this.uiDirty = true; this.noteFrontDoorSurfaceClosed(); }
   });
   // MAIL HOOK (MAZER-MSG-003): the Mail row, the Menu-button envelope and the inbox sheet live in legacyMailHook.ts.
+  private readonly frontDoorMailCloseEdge = createSurfaceCloseEdge();
   private readonly mailHook = createMenuMailHook({
     getScope: () => (this.authSnapshot.status === 'authenticated' ? this.authSnapshot.userId : null),
     isDarkTheme: () => this.darkModeEnabled,
-    onChanged: () => { this.uiDirty = true; },
+    onChanged: () => {
+      this.uiDirty = true;
+      // onChanged also fires while Mail stays closed (unread flips, async catalog refresh): only a real close counts.
+      if (this.frontDoorMailCloseEdge(this.mailHook.isOpen())) {
+        this.noteFrontDoorSurfaceClosed();
+      }
+    },
     prefersReducedMotion: () => this.prefersLegacyReducedMotion()
   });
   // MAZER-MODE-002 look D: the game-mode selector is a DOM layer over the dimmed menu canvas (loaded on demand).
@@ -2695,6 +2706,9 @@ export class MenuScene extends Phaser.Scene {
     this.mailHook.activate(); // MAIL HOOK
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.helpLauncher.destroy());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.mailHook.destroy()); // MAIL HOOK
+    // destroy() closes Mail without a change callback and this field survives a scene restart: reset the edge so a stale
+    // "was open" never reads as a close (and drops one tap) on the first change after the restart.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.frontDoorMailCloseEdge(false); });
     // MAZER-PWA-009: a new version starts waiting -> rebuild, so the main menu shows the row and badge. Only on the bare
     // main menu: a run, the pause or an open overlay is never rebuilt mid-gesture; closeOverlay() and enterMenuMode()
     // rebuild later and pick the ready state up then.
@@ -4716,7 +4730,7 @@ export class MenuScene extends Phaser.Scene {
     if (event.key === 'Enter' && this.mode === 'menu' && this.overlay === 'none') {
       event.preventDefault();
       // MAZER-MODE-002: Enter is the keyboard Play button, so it opens the mode-select sheet like a tap does.
-      if (this.hasLegacyPlayAccess() && !this.menuDropdown.isShown()) {
+      if (this.hasLegacyPlayAccess() && !this.isFrontDoorStartBlocked()) {
         this.requestLegacyPlayStart();
       }
       return true;
@@ -5223,13 +5237,29 @@ export class MenuScene extends Phaser.Scene {
     return true;
   }
 
+  private noteFrontDoorSurfaceClosed(): void {
+    this.frontDoorSurfaceClosedAtMs = performance.now();
+  }
+
+  // TAP TO PLAY / Login stay off while the dropdown (open or closing) or any sub menu (Mail, Help, rating popup, mode
+  // selector) is up, and for a short window after a DOM one closes. Every front-door start path asks this one gate.
+  private isFrontDoorStartBlocked(): boolean {
+    return isFrontDoorStartBlocked({
+      domSurfaceClosedAtMs: this.frontDoorSurfaceClosedAtMs,
+      domSurfaceOpen: this.mailHook.isOpen() || this.helpLauncher.isOpen() || this.feedbackLauncher.isShown() || this.modeSelectLayer.isOpen(),
+      dropdownShown: this.menuDropdown?.isShown() === true,
+      nowMs: performance.now(),
+      overlay: this.overlay
+    });
+  }
+
   // Tap anywhere on the front door starts a run, except within a margin of any other UI button.
   private handleFrontDoorTapAnywhere(pointer: Phaser.Input.Pointer, objectsUnderPointer: number): boolean {
     const start = this.uiButtons.find((button) => button.semanticAction === 'Start');
     if (!shouldFrontDoorTapAnywhereStartRun({
       hasStartButton: start !== undefined,
       levelPreviewActive: this.levelPreviewLevel !== null,
-      menuOpen: this.menuDropdown.isShown(),
+      menuOpen: this.isFrontDoorStartBlocked(),
       mode: this.mode,
       objectsUnderPointer,
       otherButtonBounds: this.uiButtons.filter((button) => button !== start).map((button) => button.bounds),
@@ -9843,10 +9873,9 @@ export class MenuScene extends Phaser.Scene {
         fieldColor: this.settings.darkMode ? SHARED_BACKDROP_PHASER : resolveLegacyMenuBackdropPalette(this.settings.darkMode).fieldColor,
         isVisible: (point) => this.isLegacyMenuPointVisibleInStaticDraw(point),
         brackets: this.boardTileLayer.snappedOrigin && { origin: this.boardTileLayer.snappedOrigin, plans: this.boardTileLayer.bleedGateBrackets },
-        // Switch beams (play only) in the player colour, like the edge lasers.
-        beams: this.mode === 'play'
-          ? { colour: resolvePlayerColour(this.trailPaletteHead, time, this.prefersLegacyReducedMotion()), devicePixelRatio: this.resolveBoardTileBackingScale() }
-          : null
+        // Switch beams in the player colour, like the edge lasers. BOTH surfaces (play and the main-menu AI demo): the demo's
+        // walker lights Switches through the same pass-over, so it must show the same beams (Zac 2026-12-11: not seen on the menu).
+        beams: { colour: resolvePlayerColour(this.trailPaletteHead, time, this.prefersLegacyReducedMotion()), devicePixelRatio: this.resolveBoardTileBackingScale() }
       });
     }
     this.drawLegacyProgressionBadge();
@@ -14486,7 +14515,14 @@ export class MenuScene extends Phaser.Scene {
 
     background.on('pointerover', () => setActive(true));
     background.on('pointerout', () => setActive(false));
-    background.on('pointerdown', onClick);
+    // The front-door primary action (TAP TO PLAY / Login) is off while a dropdown or sub menu is up (legacyFrontDoorStartGate.ts).
+    background.on('pointerdown', options.explicitHitZone === true
+      ? () => {
+        if (!this.isFrontDoorStartBlocked()) {
+          onClick();
+        }
+      }
+      : onClick);
 
     // Rebuild-frame snap fix: a button built mid-frame shows its current frame at once (legacyUiButtonFrame.ts).
     return primeLegacyUiButtonFrame<UiButton>({
