@@ -1,4 +1,4 @@
-# Coin ledger + seen markers account sync (proposal, NOT applied)
+# Coin ledger + seen markers account sync (APPLIED 2026-12-12T15:59:59Z; see docs/ops/MAZER-COIN-SEEN-SYNC-APPLIED-2026-12-12.md)
 
 Design: `docs/ops/MAZER-COIN-AND-SEEN-SYNC-DESIGN-2026-12-11.md`. Process: `docs/ops/MAZER-SQL-CHANGE-PROCESS.md`.
 Target: Supabase master project, schema `mazer`. New objects only: tables `mazer_coin_events`, `mazer_seen_markers`;

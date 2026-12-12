@@ -1,7 +1,7 @@
 # Mazer coin balance + first-time "seen" set: account sync design (2026-12-11)
 
-Status: **design + SQL proposal, scratch-tested, NOT applied.** Nothing in production changed. The SQL needs an
-independent review and Zac's yes on the exact sha256 before any apply (docs/ops/MAZER-SQL-CHANGE-PROCESS.md).
+Status: **APPLIED to production 2026-12-12T15:59:59Z** (additive; readback clean). See
+`docs/ops/MAZER-COIN-SEEN-SYNC-APPLIED-2026-12-12.md`. No client calls the new functions yet.
 
 Owner decision behind it (Zac, 2026-12-11): "coin balance sync to account, approved, follow account not device yes".
 
