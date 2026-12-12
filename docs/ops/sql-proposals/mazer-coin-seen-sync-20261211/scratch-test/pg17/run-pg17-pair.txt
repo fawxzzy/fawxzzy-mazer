@@ -1,0 +1,19 @@
+# PostgreSQL 17.9 scratch (scripts/db-scratch/scratch-pg.mjs), run 2026-12-11T22:06Z, runner role postgres (non-superuser), auth.users owned by supabase_auth_admin, locale en_US.UTF-8 (matches production)
+### tested_file=apply.sql sha256=c44a6c537cc179cea0d3b3c607645829074102b92f2989cd3e19ac2385253542
+### tested_file=rollback.sql sha256=0e86009288f74fe40d018e68b97f3e9265261ccd511934dde4230b353bcc0936
+### tested_file=scratch-test/pg17/app-stub.sql sha256=d728e74fbe68a84feb3cc13baca54ea2aeb5b7738daf7bcacc404b18c5ef1a3e
+### tested_file=scratch-test/pg17/stub-super.sql sha256=8153d574a85f7a9106b9d7a5f16aaee3dfb569edb6296b14e65d9f11ea8efc3f
+### tested_file=scratch-test/pg17/seed.sql sha256=431b56c1b1e0a886d54d0b4df849ddbd1b608f3bdd0e8a50a61fcbd10671b522
+### tested_file=scratch-test/pg17/check.sql sha256=318d4d767828f3fe620486fbdbe0046dfc0f3a13f81becb8b54cb97262a2f993
+### tested_file=scratch-test/pg17/extra-cases.ps1 sha256=75629e0e8eb21b93db079d86f66017f426e64de622c8e20f8b381ce7eef39da5
+### tested_file=readback-after-rollback.sql sha256=c4ea5b5e45f695705b7a56c648a41575afa0dc3843cc289d31317ffe20a86727
+### tested_file=preimage-extra-acl-members.sql sha256=4092576b1df79ca1470f5e14360d06dd5abda1145434682618ad44680cbe67cf
+# command: node scripts/db-scratch/scratch-pg.mjs pair --dir <scratch> --apply apply.sql --rollback rollback.sql --seed seed.sql --check check.sql --reapply --schemas mazer
+
+PASS  apply file runs clean as the runner role (postgres)
+PASS  apply changed the catalog (not a no-op)
+PASS  check file passes after apply
+PASS  second apply either aborts by its own guard or changes nothing - refused by its guard
+PASS  rollback file runs clean as the runner role (postgres)
+PASS  catalog after rollback equals the catalog before apply
+# exit=0
